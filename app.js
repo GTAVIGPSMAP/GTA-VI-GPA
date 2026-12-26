@@ -112,7 +112,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='CARVIS-1226H';
+const RUNTIME_BUILD='COUPE-1226K';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
@@ -172,48 +172,45 @@ function syncMiniMap(){
 }
 function makeVehicleModel(){
   const T=THREE,g=new T.Group();
-  const paint=new T.MeshPhysicalMaterial({color:0xd9f0f7,metalness:.72,roughness:.24,clearcoat:1,clearcoatRoughness:.12});
-  const darkPaint=new T.MeshPhysicalMaterial({color:0x142331,metalness:.55,roughness:.28,clearcoat:.8});
-  const glass=new T.MeshPhysicalMaterial({color:0x071522,metalness:.28,roughness:.12,transparent:true,opacity:.96});
-  const rubber=new T.MeshStandardMaterial({color:0x090d12,roughness:.88});
-  const alloy=new T.MeshStandardMaterial({color:0x9caebc,metalness:.88,roughness:.22});
-  const red=new T.MeshBasicMaterial({color:0xff153e});
-  const head=new T.MeshBasicMaterial({color:0xdff7ff});
-  function add(mesh,x,y,z){mesh.position.set(x,y,z);mesh.frustumCulled=false;g.add(mesh);return mesh}
-  function box(w,h,d,m,x,y,z,bevel=.08){
-    const shape=new T.Shape();
-    const r=Math.min(bevel,w*.18,d*.18);
-    shape.moveTo(-w/2+r,-h/2);shape.lineTo(w/2-r,-h/2);shape.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
-    shape.lineTo(w/2,h/2-r);shape.quadraticCurveTo(w/2,h/2,w/2-r,h/2);shape.lineTo(-w/2+r,h/2);
-    shape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);shape.lineTo(-w/2,-h/2+r);shape.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
-    const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:Math.min(.045,bevel*.35),bevelThickness:Math.min(.045,bevel*.35),curveSegments:5});
-    geo.rotateX(Math.PI/2);geo.translate(0,h/2,0);
-    return add(new T.Mesh(geo,m),x,y,z);
+  const paint=new T.MeshPhysicalMaterial({color:0xd9f0f7,metalness:.58,roughness:.24,clearcoat:1});
+  const dark=new T.MeshPhysicalMaterial({color:0x101b28,metalness:.42,roughness:.22,clearcoat:.8});
+  const glass=new T.MeshPhysicalMaterial({color:0x06121e,metalness:.25,roughness:.12});
+  const rubber=new T.MeshStandardMaterial({color:0x080b10,roughness:.92});
+  const alloy=new T.MeshStandardMaterial({color:0x9baebc,metalness:.9,roughness:.2});
+  const red=new T.MeshBasicMaterial({color:0xff123e});
+  const white=new T.MeshBasicMaterial({color:0xdff7ff});
+  function addBox(w,h,d,mat,x,y,z,rx=0){
+    const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
+    mesh.position.set(x,y,z);mesh.rotation.x=rx;mesh.frustumCulled=false;g.add(mesh);return mesh;
   }
-  // Low, wide sports coupe. Front points toward local -Z; rear LED faces +Z.
-  box(1.92,.48,4.35,paint,0,.62,0,.18);
-  box(1.98,.24,1.05,darkPaint,0,.43,1.72,.12);
-  box(1.88,.22,.95,paint,0,.53,-1.72,.12);
-  // Sloping roof/cabin and dark panoramic glazing.
-  box(1.58,.66,1.95,glass,0,1.02,-.05,.2);
-  box(1.48,.13,1.12,paint,0,1.39,-.1,.12);
-  const frontScreen=box(1.48,.055,.78,glass,0,1.17,-.91,.08);frontScreen.rotation.x=-.48;
-  const rearScreen=box(1.48,.055,.68,glass,0,1.13,.91,.08);rearScreen.rotation.x=.48;
-  // Wheel arches, tires and metallic multi-spoke-style hubs.
-  for(const x of [-1,1])for(const z of [-1.38,1.38]){
-    const tire=add(new T.Mesh(new T.CylinderGeometry(.37,.37,.25,24),rubber),x,.37,z);tire.rotation.z=Math.PI/2;
-    const rim=add(new T.Mesh(new T.CylinderGeometry(.235,.235,.265,24),alloy),x,.37,z);rim.rotation.z=Math.PI/2;
-    const hub=add(new T.Mesh(new T.CylinderGeometry(.075,.075,.275,16),darkPaint),x,.37,z);hub.rotation.z=Math.PI/2;
-    const arch=add(new T.Mesh(new T.TorusGeometry(.39,.045,7,24,Math.PI),darkPaint),x,.39,z);arch.rotation.z=Math.PI/2;
+  // Body proportions are authored directly in world-local XYZ: X=width, Y=height, Z=length.
+  addBox(1.92,.48,4.35,paint,0,.62,0);
+  addBox(1.86,.22,1.05,dark,0,.43,1.63);
+  addBox(1.82,.20,.88,paint,0,.54,-1.72);
+  // Raised cabin and clearly sloped front/rear glass.
+  addBox(1.58,.62,1.92,glass,0,1.02,-.02);
+  addBox(1.50,.12,1.08,paint,0,1.39,-.08);
+  addBox(1.48,.055,.78,glass,0,1.18,-.91,-.48);
+  addBox(1.48,.055,.68,glass,0,1.16,.91,.48);
+  // Front/rear bumpers, side skirts and mirrors.
+  addBox(1.72,.13,.16,dark,0,.42,-2.14);
+  addBox(1.72,.13,.16,dark,0,.42,2.14);
+  addBox(.12,.16,2.75,dark,-.94,.39,0);addBox(.12,.16,2.75,dark,.94,.39,0);
+  addBox(.20,.13,.30,paint,-1.03,.91,-.66);addBox(.20,.13,.30,paint,1.03,.91,-.66);
+  // Four visible wheels with alloy hubs.
+  for(const x of [-.99,.99])for(const z of [-1.38,1.38]){
+    const tire=new T.Mesh(new T.CylinderGeometry(.37,.37,.25,24),rubber);
+    tire.rotation.z=Math.PI/2;tire.position.set(x,.37,z);tire.frustumCulled=false;g.add(tire);
+    const rim=new T.Mesh(new T.CylinderGeometry(.235,.235,.265,24),alloy);
+    rim.rotation.z=Math.PI/2;rim.position.set(x,.37,z);rim.frustumCulled=false;g.add(rim);
+    const hub=new T.Mesh(new T.CylinderGeometry(.075,.075,.275,16),dark);
+    hub.rotation.z=Math.PI/2;hub.position.set(x,.37,z);hub.frustumCulled=false;g.add(hub);
   }
-  // Full-width rear light bar, separate brake lamps and front LED signatures.
-  box(1.68,.105,.07,red,0,.82,2.19,.035);
-  box(.52,.12,.08,head,-.64,.78,-2.16,.035);box(.52,.12,.08,head,.64,.78,-2.16,.035);
-  box(1.45,.08,.08,darkPaint,0,.48,2.2,.03);
-  // Side mirrors and subtle lower diffuser.
-  for(const x of [-1.02,1.02])box(.18,.12,.32,paint,x,.91,-.68,.05);
-  box(1.25,.12,.28,darkPaint,0,.35,2.12,.04);
-  g.scale.setScalar(1.18);
+  // Rear LED light bar and front headlamps.
+  addBox(1.62,.105,.075,red,0,.83,2.20);
+  addBox(.50,.12,.08,white,-.64,.78,-2.18);addBox(.50,.12,.08,white,.64,.78,-2.18);
+  addBox(1.42,.09,.10,dark,0,.37,2.17);
+  g.scale.setScalar(1.15);
   g.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
   return g;
 }
