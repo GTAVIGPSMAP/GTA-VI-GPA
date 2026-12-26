@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 let map,position=null,destination=null,route=null,marker=null,watchId=null,driving=false,currentHeading=0,lastAccuracy=null,voiceEnabled=false,stepList=[],stepIndex=0,lastSpoken=-1,lastRecalcAt=0,recalcBusy=false,lastOffRouteNotice=0;
 const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
-map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:75,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
+map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:82,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
 map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();add3DBuildings();});
 map.on('error',e=>{console.error('[MapLibre]',e?.error||e);if($('three-d-status')&&$('view3d')?.classList.contains('active'))set3DDiagnostic('3D: MAP ERR · kafelki / WebGL','error')});
