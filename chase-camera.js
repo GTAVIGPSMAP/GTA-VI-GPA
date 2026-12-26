@@ -47,7 +47,7 @@
    const accelOffset=Math.max(-.35,Math.min(.65,(vehicle.userData.longitudinalAccel||0)*c.accelLag));
    const lateralOffset=Math.max(-.55,Math.min(.55,lateralAccel*.012));
    const rear=c.rear+speed01*.8+Math.max(0,accelOffset);
-   const targetPos=vehicle.position.clone().addScaledVector(forward,rear).addScaledVector(right,lateralOffset).add(new T.Vector3(0,c.height+speed01*.12,0));
+   const targetPos=vehicle.position.clone().addScaledVector(forward,-rear).addScaledVector(right,lateralOffset).add(new T.Vector3(0,c.height+speed01*.12,0));
    // Road grade subtly changes camera pitch; turn anticipation raises and advances the look point.
    const pitchTarget=-.045+Math.max(-.09,Math.min(.09,grade*.16))-Math.min(.055,Math.abs(lateralAccel)*.006);
    [this.pitch,this.pitchVelocity]=this._spring(this.pitch,this.pitchVelocity,pitchTarget,c.pitchDamping,c.damping,dt);
