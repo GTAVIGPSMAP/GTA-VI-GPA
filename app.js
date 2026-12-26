@@ -115,23 +115,43 @@ function initGameplay3D(){
  const T=THREE,canvas=$('game3d');if(!canvas)throw Error('Brak canvas #game3d');
  gameRenderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
  gameRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));gameRenderer.setSize(innerWidth,innerHeight,false);
- gameRenderer.outputColorSpace=T.SRGBColorSpace;gameRenderer.toneMapping=T.ACESFilmicToneMapping;gameRenderer.toneMappingExposure=1.12;
- gameScene=new T.Scene();gameScene.background=new T.Color(0xf0a078);gameScene.fog=new T.FogExp2(0xf0a078,.0024);
+ gameRenderer.outputColorSpace=T.SRGBColorSpace;gameRenderer.toneMapping=T.ACESFilmicToneMapping;gameRenderer.toneMappingExposure=1.35;
+ gameScene=new T.Scene();gameScene.background=new T.Color(0x34445e);gameScene.fog=new T.FogExp2(0x9a6871,.0011);
  gameCamera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.1,850);
  chaseCamera=window.ChaseCamera3D?new window.ChaseCamera3D(gameCamera,{rear:8.5,height:3.1,lookAhead:22,spring:5.2,damping:1.05,yawDamping:4.2,pitchDamping:3.2,fovIdle:58,fovFast:66,shake:.004}):null;
  gameSky=new T.Mesh(new T.SphereGeometry(800,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;void main(){float h=normalize(v).y;vec3 c=mix(vec3(1.,.55,.29),vec3(.86,.31,.43),smoothstep(-.16,.02,h));c=mix(c,vec3(.3,.2,.4),smoothstep(.02,.24,h));c=mix(c,vec3(.045,.065,.16),smoothstep(.24,.7,h));gl_FragColor=vec4(c,1.);}'}));gameScene.add(gameSky);
- gameScene.add(new T.HemisphereLight(0xffdfd1,0x263244,1.4));
- const sun=new T.DirectionalLight(0xffb477,2.1);sun.position.set(-80,45,-120);gameScene.add(sun);
- const fill=new T.DirectionalLight(0x9bbce8,.8);fill.position.set(20,70,30);gameScene.add(fill);
- gameWorld=new T.Group();gameScene.add(gameWorld);buildGameplayCar();if(route)updateGameplayRoute();
+ gameScene.add(new T.HemisphereLight(0xffe6d5,0x46505c,2.1));
+ const sun=new T.DirectionalLight(0xffc18c,3.2);sun.position.set(-80,45,-120);gameScene.add(sun);
+ const fill=new T.DirectionalLight(0xc5ddff,1.7);fill.position.set(20,70,30);gameScene.add(fill);
+ gameWorld=new T.Group();gameScene.add(gameWorld);buildGameplayCar();buildFallbackRoad();if(route)updateGameplayRoute();
  addEventListener('resize',resizeGameplay3D);gameLastFrame=performance.now();
 }
 function resizeGameplay3D(){if(!gameRenderer)return;gameRenderer.setSize(innerWidth,innerHeight,false);gameCamera.aspect=innerWidth/innerHeight;gameCamera.updateProjectionMatrix();map?.resize()}
 function gameMat(color,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function makeRoadTexture(){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#343b43';ctx.fillRect(0,0,512,512);
+ // Fine procedural asphalt grain: generated locally, no image requests or CORS.
+ let seed=8127;for(let i=0;i<18000;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%512;seed=(seed*1664525+1013904223)>>>0;const y=seed%512;const v=90+(seed%65);ctx.fillStyle='rgba('+v+','+v+','+v+',.13)';ctx.fillRect(x,y,1+(seed%2),1)}
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,24);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=1;return tex;
+}
+function buildFallbackRoad(){
+ if(!gameWorld)return;
+ const T=THREE,asphalt=new T.MeshStandardMaterial({map:makeRoadTexture(),color:0xffffff,roughness:.96,metalness:0});
+ const shoulder=gameMat(0x646b68,.98),paint=new T.MeshStandardMaterial({color:0xf4e8d0,roughness:.8});
+ const ground=new T.Mesh(new T.PlaneGeometry(240,900),gameMat(0x35463e,1));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.32,-360);gameWorld.add(ground);
+ const road=new T.Mesh(new T.PlaneGeometry(12,900),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.12,-360);gameWorld.add(road);
+ for(const x of [-6.25,6.25]){const curb=new T.Mesh(new T.BoxGeometry(.5,.22,900),shoulder);curb.position.set(x,-.02,-360);gameWorld.add(curb)}
+ for(const x of [-4.35,4.35]){const edge=new T.Mesh(new T.PlaneGeometry(.13,900),paint);edge.rotation.x=-Math.PI/2;edge.position.set(x,-.105,-360);gameWorld.add(edge)}
+ const dashGeo=new T.BoxGeometry(.14,.025,5.5),dashMat=paint;for(let z=-12;z>-890;z-=15){const dash=new T.Mesh(dashGeo,dashMat);dash.position.set(0,-.095,z);gameWorld.add(dash)}
+ const railMat=gameMat(0x89949a,.42,.55);for(const x of [-7,7]){const rail=new T.Mesh(new T.BoxGeometry(.14,.18,900),railMat);rail.position.set(x,.85,-360);gameWorld.add(rail);for(let z=-10;z>-890;z-=10){const post=new T.Mesh(new T.BoxGeometry(.14,1.05,.14),railMat);post.position.set(x,.3,z);gameWorld.add(post)}}
+ const lampMat=new T.MeshStandardMaterial({color:0xffd5a0,emissive:0xffa05a,emissiveIntensity:1.5});
+ for(const x of [-9,9])for(let z=-30;z>-880;z-=70){const pole=new T.Mesh(new T.CylinderGeometry(.07,.1,6,7),railMat);pole.position.set(x,3,z);gameWorld.add(pole);const arm=new T.Mesh(new T.BoxGeometry(1.2,.09,.12),railMat);arm.position.set(x+(x<0?.55:-.55),5.8,z);gameWorld.add(arm);const bulb=new T.Mesh(new T.BoxGeometry(.38,.12,.28),lampMat);bulb.position.set(x+(x<0?1:-1),5.72,z);gameWorld.add(bulb)}
+}
 function buildGameplayCar(){
  const T=THREE;gameCar=new T.Group();
- const paint=new T.MeshPhysicalMaterial({color:0x172b3e,roughness:.2,metalness:.62,clearcoat:1,clearcoatRoughness:.12});
- const glass=new T.MeshPhysicalMaterial({color:0x102b3b,roughness:.12,metalness:.35,clearcoat:1});
+ const paint=new T.MeshPhysicalMaterial({color:0x477fa3,roughness:.24,metalness:.32,clearcoat:1,clearcoatRoughness:.16});
+ const glass=new T.MeshPhysicalMaterial({color:0x315b70,roughness:.16,metalness:.12,clearcoat:1});
  const rubber=gameMat(0x101116,.95),rim=gameMat(0xb9c6cb,.2,.9);
  const tail=new T.MeshStandardMaterial({color:0xff163d,emissive:0xff123b,emissiveIntensity:3.2});
  const red=new T.MeshStandardMaterial({color:0xff536d,emissive:0xff153e,emissiveIntensity:2});
