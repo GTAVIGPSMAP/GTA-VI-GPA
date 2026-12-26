@@ -62,3 +62,9 @@ body.gameplay-3d .map-credit{display:none}
 body.gameplay-3d #game-mini-hud{display:flex}
 body.gameplay-3d.driving-mode .nav-banner{display:none}
 @media(max-height:700px){#game-mini-hud{bottom:calc(132px + env(safe-area-inset-bottom))}}
+
+/* Temporary automated drive-test control */
+.actions{display:grid;grid-template-columns:1fr 1fr}
+.actions #test-drive{grid-column:1 / -1;background:linear-gradient(110deg,#43d5d0,#91e1ce);color:#08252b;box-shadow:0 4px 16px #43d5d044}
+.actions #test-drive:disabled{opacity:.3}
+body.gameplay-3d #game-mini-hud small{max-width:155px}
