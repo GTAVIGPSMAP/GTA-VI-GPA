@@ -171,29 +171,51 @@ function syncMiniMap(){
  }catch(error){console.warn('[mini-map] position sync failed',error)}
 }
 function makeVehicleModel(){
- const T=THREE,g=new T.Group();
- const paint=new T.MeshBasicMaterial({color:0xe8f7ff});
- const accent=new T.MeshBasicMaterial({color:0x55cfff});
- const glass=new T.MeshBasicMaterial({color:0x102638});
- const rubber=new T.MeshBasicMaterial({color:0x101318});
- const alloy=new T.MeshBasicMaterial({color:0xb8c4cc});
- const red=new T.MeshBasicMaterial({color:0xff173e});
- const head=new T.MeshBasicMaterial({color:0xffefce});
- function box(w,h,d,m,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.frustumCulled=false;g.add(o);return o}
- // Simple sports-coupe body; local +Y is up and local -Z is forward.
- box(1.92,.48,4.35,paint,0,.62,0);
- box(1.82,.22,1.08,paint,0,.84,-1.55);box(1.82,.2,.9,paint,0,.82,1.62);
- const cabin=box(1.56,.66,2.0,glass,0,1.08,-.08);
- box(1.5,.12,1.1,paint,0,1.45,-.12);
- const windshield=box(1.48,.045,.72,glass,0,1.2,-1.03);windshield.rotation.x=-.48;
- const rearGlass=box(1.48,.045,.66,glass,0,1.18,.92);rearGlass.rotation.x=.52;
- for(const x of [-1,1])for(const z of [-1.38,1.38]){
-  const tire=new T.Mesh(new T.CylinderGeometry(.36,.36,.23,20),rubber);tire.rotation.z=Math.PI/2;tire.position.set(x,.36,z);tire.frustumCulled=false;g.add(tire);
-  const rim=new T.Mesh(new T.CylinderGeometry(.22,.22,.245,20),alloy);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);rim.frustumCulled=false;g.add(rim);
- }
- box(1.72,.16,.12,red,0,.83,2.28);
- box(.52,.12,.1,head,-.66,.84,-2.28);box(.52,.12,.1,head,.66,.84,-2.28);
- return g;
+  const T=THREE,g=new T.Group();
+  const paint=new T.MeshPhysicalMaterial({color:0xd9f0f7,metalness:.72,roughness:.24,clearcoat:1,clearcoatRoughness:.12});
+  const darkPaint=new T.MeshPhysicalMaterial({color:0x142331,metalness:.55,roughness:.28,clearcoat:.8});
+  const glass=new T.MeshPhysicalMaterial({color:0x071522,metalness:.28,roughness:.12,transparent:true,opacity:.96});
+  const rubber=new T.MeshStandardMaterial({color:0x090d12,roughness:.88});
+  const alloy=new T.MeshStandardMaterial({color:0x9caebc,metalness:.88,roughness:.22});
+  const red=new T.MeshBasicMaterial({color:0xff153e});
+  const head=new T.MeshBasicMaterial({color:0xdff7ff});
+  function add(mesh,x,y,z){mesh.position.set(x,y,z);mesh.frustumCulled=false;g.add(mesh);return mesh}
+  function box(w,h,d,m,x,y,z,bevel=.08){
+    const shape=new T.Shape();
+    const r=Math.min(bevel,w*.18,h*.3);
+    shape.moveTo(-w/2+r,-h/2);shape.lineTo(w/2-r,-h/2);shape.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
+    shape.lineTo(w/2,h/2-r);shape.quadraticCurveTo(w/2,h/2,w/2-r,h/2);shape.lineTo(-w/2+r,h/2);
+    shape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);shape.lineTo(-w/2,-h/2+r);shape.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
+    const geo=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:Math.min(.045,bevel*.35),bevelThickness:Math.min(.045,bevel*.35),curveSegments:5});
+    geo.rotateX(Math.PI/2);geo.translate(0,0,0);
+    return add(new T.Mesh(geo,m),x,y,z);
+  }
+  // Low, wide sports coupe. Front points toward local -Z; rear LED faces +Z.
+  box(1.92,.48,4.35,paint,0,.62,0,.18);
+  box(1.98,.24,1.05,darkPaint,0,.43,1.72,.12);
+  box(1.88,.22,.95,paint,0,.53,-1.72,.12);
+  // Sloping roof/cabin and dark panoramic glazing.
+  box(1.58,.66,1.95,glass,0,1.02,-.05,.2);
+  box(1.48,.13,1.12,paint,0,1.39,-.1,.12);
+  const frontScreen=box(1.48,.055,.78,glass,0,1.17,-.91,.08);frontScreen.rotation.x=-.48;
+  const rearScreen=box(1.48,.055,.68,glass,0,1.13,.91,.08);rearScreen.rotation.x=.48;
+  // Wheel arches, tires and metallic multi-spoke-style hubs.
+  for(const x of [-1,1])for(const z of [-1.38,1.38]){
+    const tire=add(new T.Mesh(new T.CylinderGeometry(.37,.37,.25,24),rubber),x,.37,z);tire.rotation.z=Math.PI/2;
+    const rim=add(new T.Mesh(new T.CylinderGeometry(.235,.235,.265,24),alloy),x,.37,z);rim.rotation.z=Math.PI/2;
+    const hub=add(new T.Mesh(new T.CylinderGeometry(.075,.075,.275,16),darkPaint),x,.37,z);hub.rotation.z=Math.PI/2;
+    const arch=add(new T.Mesh(new T.TorusGeometry(.39,.045,7,24,Math.PI),darkPaint),x,.39,z);arch.rotation.z=Math.PI/2;
+  }
+  // Full-width rear light bar, separate brake lamps and front LED signatures.
+  box(1.68,.105,.07,red,0,.82,2.19,.035);
+  box(.52,.12,.08,head,-.64,.78,-2.16,.035);box(.52,.12,.08,head,.64,.78,-2.16,.035);
+  box(1.45,.08,.08,darkPaint,0,.48,2.2,.03);
+  // Side mirrors and subtle lower diffuser.
+  for(const x of [-1.02,1.02])box(.18,.12,.32,paint,x,.91,-.68,.05);
+  box(1.25,.12,.28,darkPaint,0,.35,2.12,.04);
+  g.scale.setScalar(1.18);
+  g.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
+  return g;
 }
 function createVehicleCustomLayer(){
  // A JS layer object is not proof that MapLibre mounted it. The previous
@@ -321,7 +343,7 @@ function updateChaseCamera(force=false){
  const speed=Math.max(0,currentSpeedKmh),headingRad=chaseCameraHeading*Math.PI/180;
  const ahead=Math.min(18,7+speed*.13);
  const center=[position[0]+Math.sin(headingRad)*ahead/(111320*Math.max(.2,Math.cos(position[1]*Math.PI/180))),position[1]+Math.cos(headingRad)*ahead/111320];
-  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:17.65-Math.min(.25,speed/150*.25),pitch:69,bearing:chaseCameraHeading,padding:{top:145,bottom:275,left:0,right:0}});
+  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:18.35-Math.min(.22,speed/150*.22),pitch:72,bearing:chaseCameraHeading,padding:{top:145,bottom:315,left:0,right:0}});
 }
 function advanceTestDrive(now){
  if(testDriveActive&&route?.geometry?.coordinates?.length){
