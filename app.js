@@ -42,39 +42,41 @@ function applyViceCityMapPalette(){
 }
 function add3DBuildings(){
   if(!map.isStyleLoaded())return;
-  // OpenFreeMap's public vector tiles expose OSM building footprints and
-  // render_height/render_min_height. Liberty's style uses openmaptiles data.
-  if(!map.getSource('openfreemap-3d')){
-    map.addSource('openfreemap-3d',{
-      type:'vector',
-      url:'https://tiles.openfreemap.org/planet'
-    });
-  }
-  if(!map.getLayer('ofm-buildings-3d')){
+  try{
+    // Liberty already loads OpenFreeMap's vector source as "openmaptiles".
+    // Reuse it instead of creating a second source, so source-layer names and
+    // tile metadata exactly match the base style.
+    const sourceId='openmaptiles';
+    if(!map.getSource(sourceId)){
+      status('Brak źródła kafelków OpenFreeMap — budynki 3D niedostępne.');
+      return;
+    }
+    if(map.getLayer('ofm-buildings-3d'))map.removeLayer('ofm-buildings-3d');
     const layers=map.getStyle().layers||[];
     const labelLayer=layers.find(layer=>layer.type==='symbol'&&layer.layout&&layer.layout['text-field']);
-    const beforeId=labelLayer?.id;
     map.addLayer({
       id:'ofm-buildings-3d',
       type:'fill-extrusion',
-      source:'openfreemap-3d',
+      source:sourceId,
       'source-layer':'building',
-      minzoom:14.5,
-      filter:['!=',['get','hide_3d'],true],
+      minzoom:14,
+      filter:['has','render_height'],
       paint:{
-        'fill-extrusion-color':[
-          'interpolate',['linear'],['coalesce',['get','render_height'],8],
-          0,'#c7c8c1',20,'#b7c1c0',60,'#9eafb2',140,'#879da7'
-        ],
-        'fill-extrusion-height':['interpolate',['linear'],['zoom'],14.5,0,['coalesce',['get','render_height'],8]],
-        'fill-extrusion-base':['interpolate',['linear'],['zoom'],14.5,0,['coalesce',['get','render_min_height'],0]],
-        'fill-extrusion-opacity':0.96,
+        'fill-extrusion-color':'#b9c3c2',
+        'fill-extrusion-height':['coalesce',['get','render_height'],6],
+        'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
+        'fill-extrusion-opacity':0.94,
         'fill-extrusion-vertical-gradient':true
       }
-    },beforeId);
+    },labelLayer?.id);
+    try{
+      map.setLight({anchor:'map',position:[1.15,235,35],color:'#fff0dc',intensity:0.55});
+    }catch(e){}
+    status('Mapa 3D: wczytano warstwę budynków OpenFreeMap.');
+  }catch(e){
+    console.error('OpenFreeMap 3D buildings error',e);
+    status('Nie udało się uruchomić budynków 3D: '+(e.message||'błąd warstwy'));
   }
-  // Keep the map's own roads, roundabouts and intersections. Remove only
-  // the obsolete synthetic Three.js street scene; it is not part of the map.
 }
 
 /* Independent Three.js gameplay scene. MapLibre remains the navigation/map engine. */
@@ -204,7 +206,7 @@ function updateChaseCamera(force=false){
  map.easeTo({
    center,
    zoom:is3d?17.5-speedZoom:16, 
-   pitch:is3d?66:0,
+   pitch:is3d?70:0,
    bearing:is3d?chaseCameraHeading:0,
    padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.27)}:{top:0,bottom:0},
    duration:force?650:820,
