@@ -55,7 +55,8 @@ function add3DBuildings(){try{
 /* Independent Three.js gameplay scene. MapLibre remains the navigation/map engine. */
 let gameRenderer=null,gameScene=null,gameCamera=null,gameCar=null,gameRoad=null,gameWorld=null,gameObstacles=[],gameLastBuild=0,chaseCamera=null,lastRenderTime=0,currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 function initGameplay3D(){
- if(!window.THREE||gameRenderer)return;
+ if(!window.THREE)throw new Error('Biblioteka Three.js nie została załadowana');
+ if(gameRenderer)return;
  const T=window.THREE,canvas=$('game3d');
  gameRenderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  gameRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
@@ -151,7 +152,7 @@ function renderGameplay3D(now=performance.now()){
  }
  requestAnimationFrame(renderGameplay3D);
 }
-function enterGameplay3D(){initGameplay3D();document.body.classList.add('gameplay-3d');map.resize();if(gameCar){gameCar.position.set(0,0,0);gameCar.rotation.y=0}chaseCamera?.reset();}
+function enterGameplay3D(){document.body.classList.add('gameplay-3d');try{initGameplay3D();if(!gameRenderer)throw new Error('Renderer Three.js nie został uruchomiony');map.resize();if(gameCar){gameCar.position.set(0,0,0);gameCar.rotation.y=0}chaseCamera?.reset();status('Widok pościgowy 3D aktywny.');}catch(e){document.body.classList.remove('gameplay-3d');document.body.classList.add('camera-3d');status('Nie udało się uruchomić kamery 3D na tym urządzeniu: '+e.message);console.error('Gameplay 3D init failed',e);}}
 function leaveGameplay3D(){document.body.classList.remove('gameplay-3d');}
 
 function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D();updateGameplayRoute()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17.5):Math.max(map.getZoom(),14),pitch:is3d?68:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:800})}
