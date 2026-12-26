@@ -94,7 +94,8 @@ function add3DBuildings(){
         'fill-extrusion-vertical-gradient':true
       }
     },before);
-    try{map.setLight({anchor:'map',position:[1.15,235,35],color:'#fff0dc',intensity:0.55})}catch(lightError){console.warn('[3D] Lighting unavailable',lightError)}
+    try{map.setLight({anchor:'map',position:[1.15,235,35],color:'#ffe0d0',intensity:0.62})}catch(lightError){console.warn('[3D] Lighting unavailable',lightError)}
+    try{map.setFog({color:'#202638','high-color':'#69465f','space-color':'#171a2a','horizon-blend':0.16,'star-intensity':0})}catch(fogError){console.info('[3D] Fog not supported by this style',fogError)}
     const active=map.getLayer('ofm-buildings-3d');
     if(!active)throw new Error('Warstwa budynków nie została zamontowana');
     set3DDiagnostic('3D: MAP + BUDYNKI OK','ok');
@@ -107,10 +108,10 @@ function add3DBuildings(){
 
 /* MapLibre owns all roads, intersections, roundabouts and buildings.
    Three.js contributes only a sports-car custom layer in MapLibre's WebGL context. */
-let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false;
+let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='AUDIT26B';
+const RUNTIME_BUILD='VICE3D-1226';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false;
@@ -118,7 +119,7 @@ function updateRuntimeAudit(){
  const modelExists=!!(vehicleModel&&vehicleRoot&&vehicleScene&&vehicleModel.children?.length>0&&vehicleRoot.children?.includes(vehicleModel));
  const attached=!!(vehicleScene&&vehicleScene.children?.includes(vehicleRoot));
  const layerPresent=!!(vehicleLayer&&map?.getLayer(vehicleLayer.id));
- const carYes=modelExists&&attached&&layerPresent&&vehicleReady&&!!vehicleProbeMesh&&vehicleRoot.children.includes(vehicleProbeMesh);
+ const carYes=modelExists&&attached&&layerPresent&&vehicleReady&&!!vehicleProbeMesh&&vehicleRoot.children.includes(vehicleProbeMesh)&&vehicleRenderCount>0&&!vehicleRenderError;
  el.textContent='GL: '+(glOK?'OK':'ERR')+' | CAR: '+(carYes?'YES':'NO')+' | BUILD: '+RUNTIME_BUILD;
  el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';
 }
@@ -185,8 +186,8 @@ function createVehicleCustomLayer(){
     vehicleRoot=new THREE.Group();vehicleModel=makeVehicleModel();vehicleRoot.add(vehicleModel);vehicleProbeMesh=new THREE.Mesh(new THREE.BoxGeometry(1.15,.85,1.15),new THREE.MeshStandardMaterial({color:0xff00d4,emissive:0xff00a8,emissiveIntensity:2.2,roughness:.28}));vehicleProbeMesh.position.set(0,1.65,0);vehicleRoot.add(vehicleProbeMesh);vehicleScene.add(vehicleRoot);
     vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false,alpha:true});
     vehicleRenderer.autoClear=false;vehicleRenderer.setPixelRatio(1);
-    vehicleReady=true;console.info('[3D CAR] custom layer mounted', {children:vehicleModel.children.length,rootAttached:vehicleScene.children.includes(vehicleRoot)});updateRuntimeAudit();
-   }catch(error){vehicleReady=false;console.error('[3D CAR] onAdd failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
+    vehicleReady=true;vehicleRenderCount=0;vehicleRenderError='';console.info('[3D CAR] custom layer mounted', {children:vehicleModel.children.length,rootAttached:vehicleScene.children.includes(vehicleRoot)});updateRuntimeAudit();
+   }catch(error){vehicleReady=false;vehicleRenderError=String(error.message||error);console.error('[3D CAR] onAdd failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
   },
   render(gl,matrix){
    if(!vehicleReady||!vehicleModel||!position)return;
@@ -198,27 +199,27 @@ function createVehicleCustomLayer(){
     // Convert metres to Mercator units, flip Mercator Y, then orient to compass bearing.
     const modelTransform=new THREE.Matrix4()
       .makeTranslation(merc.x,merc.y,merc.z)
-      .multiply(new THREE.Matrix4().makeScale(unit,-unit,unit))
+      .multiply(new THREE.Matrix4().makeRotationZ(Math.PI+bearing))
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI/2))
-      .multiply(new THREE.Matrix4().makeRotationZ(-bearing));
+      .multiply(new THREE.Matrix4().makeScale(unit,-unit,unit));
     vehicleCamera.projectionMatrix.fromArray(matrix).multiply(modelTransform);
     vehicleCamera.projectionMatrixInverse.copy(vehicleCamera.projectionMatrix).invert();
     vehicleRoot.position.set(0,0,0);vehicleRoot.rotation.set(0,0,0);vehicleRoot.scale.set(1,1,1);
-    vehicleRenderer.resetState();vehicleRenderer.render(vehicleScene,vehicleCamera);vehicleRenderer.resetState();updateRuntimeAudit();
-   }catch(error){console.error('[3D CAR] render failed',error);set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
+    vehicleRenderer.resetState();vehicleRenderer.render(vehicleScene,vehicleCamera);vehicleRenderer.resetState();vehicleRenderCount++;if(vehicleRenderCount===1)console.info('[3D CAR] first frame rendered');updateRuntimeAudit();
+   }catch(error){vehicleRenderError=String(error.message||error);console.error('[3D CAR] render failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
   },
-  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;vehicleReady=false;updateRuntimeAudit();}
+  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;vehicleReady=false;vehicleRenderCount=0;updateRuntimeAudit();}
  };
  try{
   const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;
   map.addLayer(vehicleLayer,before);
   console.info('[3D CAR] layer added to MapLibre');updateRuntimeAudit();
- }catch(error){vehicleLayer=null;console.error('[3D CAR] addLayer failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
+ }catch(error){vehicleLayer=null;vehicleRenderError=String(error.message||error);console.error('[3D CAR] addLayer failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
 }
 function refreshVehicleLayer(){if(vehicleLayer&&map.getLayer(vehicleLayer.id))map.triggerRepaint()}
 function enterGameplay3D(){
  try{
-  document.body.classList.add('camera-3d');document.body.classList.remove('gameplay-3d');map.resize();
+  document.body.classList.add('camera-3d','gameplay-3d');map.resize();
   if(!map.isStyleLoaded())throw Error('Styl mapy jeszcze się ładuje');
   add3DBuildings();createVehicleCustomLayer();setPoiClutter(true);
   if(position)updateChaseCamera(true);
@@ -235,9 +236,9 @@ function updateChaseCamera(force=false){
  if(chaseCameraHeading===null)chaseCameraHeading=raw;
  const delta=((raw-chaseCameraHeading+540)%360)-180;chaseCameraHeading=(chaseCameraHeading+delta*.32+360)%360;
  const speed=Math.max(0,currentSpeedKmh),headingRad=chaseCameraHeading*Math.PI/180;
- const ahead=Math.min(24,10+speed*.18);
+ const ahead=Math.min(18,7+speed*.13);
  const center=[position[0]+Math.sin(headingRad)*ahead/(111320*Math.max(.2,Math.cos(position[1]*Math.PI/180))),position[1]+Math.cos(headingRad)*ahead/111320];
-  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:18.65-Math.min(.35,speed/150*.35),pitch:72,bearing:chaseCameraHeading,padding:{top:130,bottom:230,left:0,right:0}});
+  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:18.25-Math.min(.3,speed/150*.3),pitch:76,bearing:chaseCameraHeading,padding:{top:165,bottom:205,left:0,right:0}});
 }
 function advanceTestDrive(now){
  if(testDriveActive&&route?.geometry?.coordinates?.length){
@@ -259,7 +260,7 @@ function advanceTestDrive(now){
  }
  requestAnimationFrame(advanceTestDrive);
 }
-function setView(mode){try{const is3d=mode==='3d';$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));if(is3d){enterGameplay3D();setPoiClutter(true);document.body.classList.add('camera-3d');document.body.classList.remove('gameplay-3d')}else{document.body.classList.remove('camera-3d','gameplay-3d','test-drive-mode');setPoiClutter(false);set3DDiagnostic('3D: OFF','off')}const center=position||map.getCenter().toArray();map.stop();map.easeTo({center,zoom:is3d?19:14,pitch:is3d?78:0,bearing:is3d?currentHeading:0,padding:is3d?{top:200,bottom:80,left:0,right:0}:{top:0,bottom:0,left:0,right:0},duration:650,essential:true});if(is3d){createVehicleCustomLayer();if(position)updateChaseCamera(true)}}catch(e){console.error('[3D] toggle failed',e);set3DDiagnostic('3D: ERR · '+String(e.message||e).slice(0,44),'error');status('Nie udało się przełączyć widoku 3D: '+(e.message||e))}}
+function setView(mode){try{const is3d=mode==='3d';$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));if(is3d){enterGameplay3D();setPoiClutter(true);document.body.classList.add('camera-3d','gameplay-3d')}else{document.body.classList.remove('camera-3d','gameplay-3d','test-drive-mode');setPoiClutter(false);set3DDiagnostic('3D: OFF','off')}const center=position||map.getCenter().toArray();map.stop();map.easeTo({center,zoom:is3d?19:14,pitch:is3d?78:0,bearing:is3d?currentHeading:0,padding:is3d?{top:200,bottom:80,left:0,right:0}:{top:0,bottom:0,left:0,right:0},duration:650,essential:true});if(is3d){createVehicleCustomLayer();initMiniMap();if(position)updateChaseCamera(true);updateRuntimeAudit()}}catch(e){console.error('[3D] toggle failed',e);set3DDiagnostic('3D: ERR · '+String(e.message||e).slice(0,44),'error');status('Nie udało się przełączyć widoku 3D: '+(e.message||e))}}
 $('view2d').onclick=()=>setView('2d');$('view3d').onclick=()=>setView('3d');
 $('search-toggle').onclick=()=>{const open=document.body.classList.toggle('search-open');$('search-toggle').setAttribute('aria-expanded',String(open));$('search-toggle').textContent=open?'×':'⌕';};
 
@@ -270,7 +271,7 @@ function headingLabel(h){return ['N','NE','E','SE','S','SW','W','NW'][Math.round
 $('locate').onclick=locate;
 async function search(){const q=$('destination').value.trim();if(!q)return;status('Wyszukiwanie miejsca…');$('results').innerHTML='';try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+encodeURIComponent(q),{headers:{'Accept-Language':'pl'}});if(!r.ok)throw Error('Wyszukiwarka chwilowo niedostępna');const items=await r.json();if(!items.length){status('Nie znaleziono miejsca.');return}items.forEach(item=>{const d=document.createElement('div');d.className='result';d.textContent=item.display_name;d.onclick=()=>{destination=[+item.lon,+item.lat];$('destination').value=item.name||item.display_name.split(',')[0];$('results').innerHTML='';$('route').disabled=false;map.flyTo({center:destination,zoom:13,pitch:$('view3d').classList.contains('active')?55:0});status('Cel wybrany. Możesz wyznaczyć trasę.')};$('results').appendChild(d)});status('Wybierz miejsce z listy wyników.')}catch(e){status('Błąd wyszukiwania: '+e.message)}}
 $('search').onclick=search;$('destination').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
-function drawRoute(geometry){const feature={type:'Feature',properties:{},geometry};if(map.getSource('route-line-source'))map.getSource('route-line-source').setData(feature);else{map.addSource('route-line-source',{type:'geojson',data:feature});const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;map.addLayer({id:'route-casing',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#20202b','line-width':['interpolate',['linear'],['zoom'],12,5,19,13],'line-opacity':.98}},before);map.addLayer({id:'route-glow',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff4f91','line-width':['interpolate',['linear'],['zoom'],12,3,19,9],'line-opacity':.35,'line-blur':2.2}},before);map.addLayer({id:'route-line',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff6da9','line-width':['interpolate',['linear'],['zoom'],12,2.5,19,6],'line-opacity':1}},before)}}
+function drawRoute(geometry){drawMiniRoute(geometry);const feature={type:'Feature',properties:{},geometry};if(map.getSource('route-line-source'))map.getSource('route-line-source').setData(feature);else{map.addSource('route-line-source',{type:'geojson',data:feature});const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;map.addLayer({id:'route-casing',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#20202b','line-width':['interpolate',['linear'],['zoom'],12,5,19,13],'line-opacity':.98}},before);map.addLayer({id:'route-glow',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff4f91','line-width':['interpolate',['linear'],['zoom'],12,3,19,9],'line-opacity':.35,'line-blur':2.2}},before);map.addLayer({id:'route-line',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff6da9','line-width':['interpolate',['linear'],['zoom'],12,2.5,19,6],'line-opacity':1}},before)}}
 async function requestRoute(from,to,announce){const url=routeSource+from.join(',')+';'+to.join(',')+'?overview=full&geometries=geojson&steps=true';const r=await fetch(url);if(!r.ok)throw Error('Serwer tras nie odpowiada');const data=await r.json();if(data.code!=='Ok'||!data.routes?.length)throw Error('Nie znaleziono trasy samochodowej');route=data.routes[0];stepList=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(s=>s.maneuver);stepIndex=0;lastSpoken=-1;drawRoute(route.geometry);if(vehicleLayer)refreshVehicleLayer();$('test-drive').disabled=false;$('remaining').textContent=formatDistance(route.distance);$('eta').textContent=formatDuration(route.duration);$('start').disabled=false;updateInstruction();drawMiniRoute(route.geometry);if(announce&&voiceEnabled)speak('Trasa została przeliczona. Kontynuuj jazdę.')}
 async function makeRoute(){if(!position){locate();
 requestAnimationFrame(advanceTestDrive);status('Czekam na GPS. Po uzyskaniu pozycji kliknij ponownie WYZNACZ TRASĘ.');return}if(!destination)return;status('Wyznaczanie trasy samochodowej…');try{await requestRoute(position,destination,false);const bounds=new maplibregl.LngLatBounds();route.geometry.coordinates.forEach(c=>bounds.extend(c));map.fitBounds(bounds,{padding:{top:250,bottom:210,left:35,right:35},duration:850,pitch:0});status('Trasa gotowa. Włącz lektora i sprawdź trasę przed jazdą.')}catch(e){status('Nie udało się wyznaczyć trasy: '+e.message)}}
@@ -287,7 +288,7 @@ function updateProgressAndManeuver(){if(!route||!position)return;const coords=ro
 function distanceToRoute(point,coords){let min=Infinity;for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i],lat=point[1]*Math.PI/180,scaleX=111320*Math.cos(lat),scaleY=111320,px=point[0]*scaleX,py=point[1]*scaleY,ax=a[0]*scaleX,ay=a[1]*scaleY,bx=b[0]*scaleX,by=b[1]*scaleY,dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(px-(ax+t*dx),py-(ay+t*dy));if(d<min)min=d}return min}
 function checkOffRoute(){if(!driving||!route||recalcBusy||Date.now()-lastRecalcAt<15000)return;const off=distanceToRoute(position,route.geometry.coordinates);if(off>85){recalcBusy=true;lastRecalcAt=Date.now();status('Poza trasą. Przeliczanie…');requestRoute(position,destination,true).then(()=>status('Trasa została przeliczona.')).catch(e=>status('Nie udało się przeliczyć trasy: '+e.message)).finally(()=>recalcBusy=false)}}
 $('route').onclick=makeRoute;
-$('test-drive').onclick=()=>{if(!route||!route.geometry?.coordinates?.length){status('Najpierw wpisz adres, wybierz wynik i wyznacz trasę.');return}if(!position){status('Czekam na lokalizację początkową GPS.');return}setView('3d');document.body.classList.add('driving-mode','test-drive-mode');testDriveDistance=0;testDriveTotal=0;for(let n=1;n<route.geometry.coordinates.length;n++)testDriveTotal+=distanceMeters(route.geometry.coordinates[n-1],route.geometry.coordinates[n]);advanceTestDrive.last=performance.now();testDriveActive=true;driving=true;document.body.classList.add('camera-3d','gameplay-3d');position=route.geometry.coordinates[0].slice();if(marker){marker.setLngLat(position);marker.getElement().style.display='grid'}syncMiniMap();updateChaseCamera(true);refreshVehicleLayer();$('test-drive').textContent='TEST W TOKU';$('stop').disabled=false;status('TRYB TESTOWY: samochód jedzie automatycznie po wyznaczonej trasie.');};
+$('test-drive').onclick=()=>{if(!route||!route.geometry?.coordinates?.length){status('Najpierw wpisz adres, wybierz wynik i wyznacz trasę.');return}if(!position){status('Czekam na lokalizację początkową GPS.');return}setView('3d');document.body.classList.add('driving-mode','test-drive-mode');testDriveDistance=0;testDriveTotal=0;for(let n=1;n<route.geometry.coordinates.length;n++)testDriveTotal+=distanceMeters(route.geometry.coordinates[n-1],route.geometry.coordinates[n]);advanceTestDrive.last=performance.now();testDriveActive=true;driving=true;document.body.classList.add('camera-3d','gameplay-3d','test-drive-mode');initMiniMap();position=route.geometry.coordinates[0].slice();if(marker){marker.setLngLat(position);marker.getElement().style.display='grid'}syncMiniMap();updateChaseCamera(true);refreshVehicleLayer();$('test-drive').textContent='TEST W TOKU';$('stop').disabled=false;status('TRYB TESTOWY: samochód jedzie automatycznie po wyznaczonej trasie.');};
 $('start').onclick=()=>{if(!route)return;driving=true;document.body.classList.add('driving-mode');if($('view3d').classList.contains('active'))enterGameplay3D();$('stop').disabled=false;locate();setView($('view3d').classList.contains('active')?'3d':'2d');status('Nawigacja uruchomiona. To prototyp — nie zastępuje certyfikowanej nawigacji.')};
 $('stop').onclick=()=>{testDriveActive=false;currentSpeedKmh=0;$('speed').textContent='0';driving=false;document.body.classList.remove('driving-mode','test-drive-mode');chaseCamera?.reset();$('stop').disabled=true;window.speechSynthesis?.cancel();status('Nawigacja zakończona. Trasa pozostaje na mapie.')};
 locate();
