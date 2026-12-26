@@ -4,7 +4,7 @@ const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
 map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:85,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();});
+map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();updateRuntimeAudit();});
 map.on('error',e=>{console.error('[MapLibre]',e?.error||e);if($('three-d-status')&&$('view3d')?.classList.contains('active'))set3DDiagnostic('3D: MAP ERR · kafelki / WebGL','error')});
 function applyViceCityMapPalette(){
   try{
@@ -110,13 +110,26 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleReady=false;
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
+const RUNTIME_BUILD='AUDIT26B';
+function updateRuntimeAudit(){
+ const el=$('runtime-audit');if(!el)return;
+ let glOK=false;
+ try{const gl=map?.getCanvas()?.getContext('webgl2')||map?.getCanvas()?.getContext('webgl');glOK=!!gl&&!gl.isContextLost()}catch(e){}
+ const modelExists=!!(vehicleModel&&vehicleRoot&&vehicleScene&&vehicleModel.children?.length>0&&vehicleRoot.children?.includes(vehicleModel));
+ const attached=!!(vehicleScene&&vehicleScene.children?.includes(vehicleRoot));
+ const layerPresent=!!(vehicleLayer&&map?.getLayer(vehicleLayer.id));
+ const carYes=modelExists&&attached&&layerPresent&&vehicleReady;
+ el.textContent='GL: '+(glOK?'OK':'ERR')+' | CAR: '+(carYes?'YES':'NO')+' | BUILD: '+RUNTIME_BUILD;
+ el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';
+}
 function initMiniMap(){
  try{
-  if(miniMap||!$('mini-map'))return;
+  if(miniMap||!$('mini-map')){updateRuntimeAudit();return}
   miniMap=new maplibregl.Map({container:'mini-map',style:'https://tiles.openfreemap.org/styles/liberty',center:position||[19,52],zoom:16,pitch:0,bearing:0,interactive:false,attributionControl:false,fadeDuration:0,antialias:false,pixelRatio:1});
   miniMap.on('load',()=>{
    if(route?.geometry)drawMiniRoute(route.geometry);
    if(position)miniMap.setCenter(position);
+   updateRuntimeAudit();
   });
  }catch(e){console.warn('[mini-map] init failed',e)}
 }
@@ -162,7 +175,7 @@ function makeVehicleModel(){
  return g;
 }
 function createVehicleCustomLayer(){
- if(vehicleLayer||!window.THREE||!map.isStyleLoaded())return;
+ if(vehicleLayer||!window.THREE||!map.isStyleLoaded()){updateRuntimeAudit();return}
  vehicleLayer={id:'gtavi-procedural-car',type:'custom',renderingMode:'3d',
   onAdd(mapInstance,gl){
    try{
@@ -172,8 +185,8 @@ function createVehicleCustomLayer(){
     vehicleRoot=new THREE.Group();vehicleModel=makeVehicleModel();vehicleRoot.add(vehicleModel);vehicleScene.add(vehicleRoot);
     vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false,alpha:true});
     vehicleRenderer.autoClear=false;vehicleRenderer.setPixelRatio(1);
-    vehicleReady=true;console.info('[3D CAR] custom layer mounted');
-   }catch(error){vehicleReady=false;console.error('[3D CAR] onAdd failed',error);set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
+    vehicleReady=true;console.info('[3D CAR] custom layer mounted', {children:vehicleModel.children.length,rootAttached:vehicleScene.children.includes(vehicleRoot)});updateRuntimeAudit();
+   }catch(error){vehicleReady=false;console.error('[3D CAR] onAdd failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
   },
   render(gl,matrix){
    if(!vehicleReady||!vehicleModel||!position)return;
@@ -185,22 +198,22 @@ function createVehicleCustomLayer(){
     // Convert metres to Mercator units, flip Mercator Y, then orient to compass bearing.
     const modelTransform=new THREE.Matrix4()
       .makeTranslation(merc.x,merc.y,merc.z)
-      .multiply(new THREE.Matrix4().makeRotationZ(-bearing))
+      .multiply(new THREE.Matrix4().makeScale(unit,-unit,unit))
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI/2))
-      .multiply(new THREE.Matrix4().makeScale(unit,-unit,unit));
+      .multiply(new THREE.Matrix4().makeRotationZ(-bearing));
     vehicleCamera.projectionMatrix.fromArray(matrix).multiply(modelTransform);
     vehicleCamera.projectionMatrixInverse.copy(vehicleCamera.projectionMatrix).invert();
     vehicleRoot.position.set(0,0,0);vehicleRoot.rotation.set(0,0,0);vehicleRoot.scale.set(1,1,1);
-    vehicleRenderer.resetState();vehicleRenderer.render(vehicleScene,vehicleCamera);vehicleRenderer.resetState();
+    vehicleRenderer.resetState();vehicleRenderer.render(vehicleScene,vehicleCamera);vehicleRenderer.resetState();updateRuntimeAudit();
    }catch(error){console.error('[3D CAR] render failed',error);set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
   },
-  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleReady=false;}
+  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleReady=false;updateRuntimeAudit();}
  };
  try{
   const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;
   map.addLayer(vehicleLayer,before);
-  console.info('[3D CAR] layer added to MapLibre');
- }catch(error){vehicleLayer=null;console.error('[3D CAR] addLayer failed',error);set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
+  console.info('[3D CAR] layer added to MapLibre');updateRuntimeAudit();
+ }catch(error){vehicleLayer=null;console.error('[3D CAR] addLayer failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
 }
 function refreshVehicleLayer(){if(vehicleLayer&&map.getLayer(vehicleLayer.id))map.triggerRepaint()}
 function enterGameplay3D(){
@@ -236,11 +249,12 @@ function advanceTestDrive(now){
   position=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
   currentHeading=(Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI+360)%360;
   if(marker){marker.setLngLat(position);marker.getElement().style.display='grid'}
+  if(miniMap&&now-lastMiniMapUpdate>280){syncMiniMap();lastMiniMapUpdate=now}
   currentSpeedKmh=Math.round(testDriveSpeed*3.6);$('speed').textContent=currentSpeedKmh;
   const remain=Math.max(0,testDriveTotal-testDriveDistance);$('remaining').textContent=formatDistance(remain);$('eta').textContent=formatDuration(remain/testDriveSpeed);
   $('gpsState').textContent='TRYB TESTOWY';$('accuracy').textContent='SYMULACJA GPS';
   updateChaseCamera();if(now-lastMiniMapUpdate>280){syncMiniMap();lastMiniMapUpdate=now}
-  if(marker){marker.setLngLat(position);marker.setRotation(currentHeading)}refreshVehicleLayer();
+  if(marker){marker.setLngLat(position);marker.setRotation(currentHeading)}refreshVehicleLayer();updateRuntimeAudit();
   if(testDriveDistance>=testDriveTotal){testDriveActive=false;$('gpsState').textContent='TEST ZAKOŃCZONY';$('speed').textContent='0';status('Test jazdy zakończony.')}
  }
  requestAnimationFrame(advanceTestDrive);
