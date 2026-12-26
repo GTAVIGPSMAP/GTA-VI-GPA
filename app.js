@@ -207,7 +207,8 @@ function makeVehicleModel(){
     hub.rotation.z=Math.PI/2;hub.position.set(x,.37,z);hub.frustumCulled=false;g.add(hub);
   }
   // Rear LED light bar and front headlamps.
-  addBox(1.88,.16,.095,red,0,.91,2.30);\n  addBox(1.98,.055,.12,new T.MeshBasicMaterial({color:0xff5570}),0,.91,2.36);
+  addBox(1.88,.16,.095,red,0,.91,2.30);
+  addBox(1.98,.055,.12,new T.MeshBasicMaterial({color:0xff5570}),0,.91,2.36);
   addBox(.50,.12,.08,white,-.64,.78,-2.18);addBox(.50,.12,.08,white,.64,.78,-2.18);
   addBox(1.82,.20,.18,dark,0,.40,2.22);
   g.scale.setScalar(1.48);
