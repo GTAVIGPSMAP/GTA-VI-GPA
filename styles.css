@@ -74,3 +74,12 @@ body.gameplay-3d #game-mini-hud small{max-width:155px}
 .actions #test-drive{grid-column:1 / -1;background:linear-gradient(110deg,#43d5d0,#91e1ce);color:#08252b;box-shadow:0 4px 16px #43d5d044}
 .actions #test-drive:disabled{opacity:.3}
 body.gameplay-3d #game-mini-hud small{max-width:155px}
+
+#game3d{display:none!important}
+body.gameplay-3d #map{visibility:visible!important}
+body.gameplay-3d #game3d{display:none!important}
+body.camera-3d #map{background:#d8d5ca}
+body.camera-3d .car-marker{opacity:1!important;z-index:3}
+body.camera-3d .maplibregl-canvas{filter:saturate(.9) contrast(1.035)}
+body.camera-3d .maplibregl-ctrl-top-right{display:block}
+body.camera-3d .map-credit{display:block}
