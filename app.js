@@ -53,7 +53,7 @@ function add3DBuildings(){try{
 }catch(e){console.warn('3D buildings unavailable',e)}}
 
 /* Independent Three.js gameplay scene. MapLibre remains the navigation/map engine. */
-let gameRenderer=null,gameScene=null,gameCamera=null,gameCar=null,gameRoad=null,gameWorld=null,gameLastBuild=0,chaseCamera=null,lastRenderTime=0,currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lateralAcceleration=0;
+let gameRenderer=null,gameScene=null,gameCamera=null,gameCar=null,gameRoad=null,gameWorld=null,gameObstacles=[],gameLastBuild=0,chaseCamera=null,lastRenderTime=0,currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lateralAcceleration=0;
 function initGameplay3D(){
  if(!window.THREE||gameRenderer)return;
  const T=window.THREE,canvas=$('game3d');
@@ -93,7 +93,7 @@ function buildGameplayCar(){
  gameCar.position.set(0,0,0);
 }
 function buildGameplayStreet(){
- const T=THREE;while(gameWorld.children.length) {const o=gameWorld.children.pop();if(o.geometry)o.geometry.dispose()}
+ const T=THREE;gameObstacles=[];while(gameWorld.children.length) {const o=gameWorld.children.pop();if(o.geometry)o.geometry.dispose()}
  const asphalt=mat(0x30363a,.96),line=mat(0xe8e5d7,.8),sidewalk=mat(0xb9b8ad,.95),grass=mat(0x54866b,1),facades=[0xb9b7ac,0x9eaaa9,0xc8b6a8,0x899da0,0xd0c7b5].map(c=>mat(c,.9)),windowMat=new THREE.MeshStandardMaterial({color:0x31505a,emissive:0x10232b,roughness:.3}),trunk=mat(0x66503c),leaf=mat(0x3e8066);
  const road=new T.Mesh(new T.PlaneGeometry(15,260),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.04,-85);gameWorld.add(road);
  for(const x of [-3.6,3.6]){const stripe=new T.Mesh(new T.PlaneGeometry(.12,250),line);stripe.rotation.x=-Math.PI/2;stripe.position.set(x,.005,-85);gameWorld.add(stripe)}
@@ -113,7 +113,7 @@ function buildGameplayStreet(){
 }
 function updateGameplayRoute(){
  if(!gameWorld||!position)return;
- const T=THREE;while(gameWorld.children.length) {const o=gameWorld.children.pop();if(o.geometry)o.geometry.dispose()}
+ const T=THREE;gameObstacles=[];while(gameWorld.children.length) {const o=gameWorld.children.pop();if(o.geometry)o.geometry.dispose()}
  if(!route||!route.geometry?.coordinates?.length){buildGameplayStreet();return}
  const coords=route.geometry.coordinates,lat0=position[1],lon0=position[0],sx=111320*Math.cos(lat0*Math.PI/180),sy=111320;
  const heading=currentHeading*Math.PI/180;
@@ -129,24 +129,24 @@ function updateGameplayRoute(){
   for(const sign of [-1,1]){
    const p=a.clone().lerp(b,.5).addScaledVector(side,sign*(12+(i%4)*2));
    const w=8+(i%3)*2,d=8+(i%4)*2,h=7+(i*7%18);
-   const building=new T.Mesh(new T.BoxGeometry(w,h,d),facades[(i+(sign>0?2:0))%facades.length]);building.position.set(p.x,h/2,p.z);gameWorld.add(building);
+   const building=new T.Mesh(new T.BoxGeometry(w,h,d),facades[(i+(sign>0?2:0))%facades.length]);building.position.set(p.x,h/2,p.z);gameWorld.add(building);gameObstacles.push(building);
    const front=new T.Mesh(new T.PlaneGeometry(w*.72,h*.55),glass);front.position.set(p.x,p.y+1.1,p.z+sign*(d/2+.01));front.rotation.y=sign>0?0:Math.PI;gameWorld.add(front);
    const treeP=a.clone().lerp(b,.5).addScaledVector(side,sign*7.2);
    const stem=new T.Mesh(new T.CylinderGeometry(.16,.23,2.4,7),trunk);stem.position.set(treeP.x,1.2,treeP.z);gameWorld.add(stem);
-   const crown=new T.Mesh(new T.SphereGeometry(1.55,9,7),green);crown.position.set(treeP.x,3.15,treeP.z);gameWorld.add(crown);
+   const crown=new T.Mesh(new T.SphereGeometry(1.55,9,7),green);crown.position.set(treeP.x,3.15,treeP.z);gameWorld.add(crown);gameObstacles.push(stem,crown);
   }
  }
  // dashed centre markings along route
  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],len=a.distanceTo(b),count=Math.max(1,Math.floor(len/8));for(let j=0;j<count;j++){const p=a.clone().lerp(b,(j+.18)/count);const q=a.clone().lerp(b,(j+.48)/count);const dash=new T.Mesh(new T.BoxGeometry(.13,.025,p.distanceTo(q)),dashMat);dash.position.copy(p.clone().lerp(q,.5));dash.position.y=.025;dash.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);gameWorld.add(dash)}}
 }
-function renderGameplay3D(){
+function renderGameplay3D(now=performance.now()){
  if(!gameRenderer)return;
- const visible=document.body.classList.contains('gameplay-3d');
- if(visible){
-  const h=currentHeading*Math.PI/180,forward=new THREE.Vector3(Math.sin(h),0,-Math.cos(h));
-  const target=gameCar.position.clone().add(new THREE.Vector3(0,1.15,0));
-  gameCamera.position.copy(gameCar.position).addScaledVector(forward,-10).add(new THREE.Vector3(0,5.3,0));
-  gameCamera.lookAt(target.clone().addScaledVector(forward,13));
+ const dt=lastRenderTime?Math.min((now-lastRenderTime)/1000,.05):1/60;lastRenderTime=now;
+ if(document.body.classList.contains('gameplay-3d')){
+  if(chaseCamera&&gameCar){
+   chaseCamera.setObstacles(gameObstacles);
+   chaseCamera.update({vehicle:gameCar,heading:0,speed:currentSpeedKmh,delta:dt,routeDirection:new THREE.Vector3(0,0,-1),lateralAccel:lateralAcceleration,roadQuality:.28,grade:0,turnAnticipation:0});
+  }
   gameRenderer.render(gameScene,gameCamera);
  }
  requestAnimationFrame(renderGameplay3D);
