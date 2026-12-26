@@ -112,7 +112,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='CARMOUNT-1226G';
+const RUNTIME_BUILD='CARVIS-1226H';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
@@ -172,12 +172,13 @@ function syncMiniMap(){
 }
 function makeVehicleModel(){
  const T=THREE,g=new T.Group();
- const paint=new T.MeshStandardMaterial({color:0x1686c4,metalness:.48,roughness:.27});
- const glass=new T.MeshStandardMaterial({color:0x102b3c,metalness:.15,roughness:.18});
- const rubber=new T.MeshStandardMaterial({color:0x101318,roughness:.92});
- const alloy=new T.MeshStandardMaterial({color:0xb8c4cc,metalness:.82,roughness:.22});
- const red=new T.MeshStandardMaterial({color:0xff173e,emissive:0xff123b,emissiveIntensity:2.6});
- const head=new T.MeshStandardMaterial({color:0xffefce,emissive:0xffd18a,emissiveIntensity:1.4});
+ const paint=new T.MeshBasicMaterial({color:0xe8f7ff});
+ const accent=new T.MeshBasicMaterial({color:0x55cfff});
+ const glass=new T.MeshBasicMaterial({color:0x102638});
+ const rubber=new T.MeshBasicMaterial({color:0x101318});
+ const alloy=new T.MeshBasicMaterial({color:0xb8c4cc});
+ const red=new T.MeshBasicMaterial({color:0xff173e});
+ const head=new T.MeshBasicMaterial({color:0xffefce});
  function box(w,h,d,m,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.frustumCulled=false;g.add(o);return o}
  // Simple sports-coupe body; local +Y is up and local -Z is forward.
  box(1.92,.48,4.35,paint,0,.62,0);
@@ -190,8 +191,8 @@ function makeVehicleModel(){
   const tire=new T.Mesh(new T.CylinderGeometry(.36,.36,.23,20),rubber);tire.rotation.z=Math.PI/2;tire.position.set(x,.36,z);tire.frustumCulled=false;g.add(tire);
   const rim=new T.Mesh(new T.CylinderGeometry(.22,.22,.245,20),alloy);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);rim.frustumCulled=false;g.add(rim);
  }
- box(.7,.13,.09,red,-.55,.76,2.19);box(.7,.13,.09,red,.55,.76,2.19);
- box(.42,.1,.08,head,-.62,.76,-2.18);box(.42,.1,.08,head,.62,.76,-2.18);
+ box(1.72,.16,.12,red,0,.83,2.28);
+ box(.52,.12,.1,head,-.66,.84,-2.28);box(.52,.12,.1,head,.66,.84,-2.28);
  return g;
 }
 function createVehicleCustomLayer(){
@@ -258,7 +259,7 @@ function createVehicleCustomLayer(){
     vehicleCamera.matrixWorldInverse.identity();
     vehicleRoot.position.set(0,0,0);
     vehicleRoot.rotation.set(0,0,0);
-    vehicleRoot.scale.set(1,1,1);
+    vehicleRoot.scale.set(2.2,2.2,2.2);
     vehicleRoot.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
     // MapLibre and Three.js share one WebGL context: reset before and after.
     vehicleRenderer.resetState();
