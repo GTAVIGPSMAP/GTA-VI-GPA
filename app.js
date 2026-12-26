@@ -107,7 +107,7 @@ function add3DBuildings(){
 
 /* MapLibre owns all roads, intersections, roundabouts and buildings.
    Three.js contributes only a sports-car custom layer in MapLibre's WebGL context. */
-let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleReady=false;
+let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false;
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
 const RUNTIME_BUILD='AUDIT26B';
@@ -118,7 +118,7 @@ function updateRuntimeAudit(){
  const modelExists=!!(vehicleModel&&vehicleRoot&&vehicleScene&&vehicleModel.children?.length>0&&vehicleRoot.children?.includes(vehicleModel));
  const attached=!!(vehicleScene&&vehicleScene.children?.includes(vehicleRoot));
  const layerPresent=!!(vehicleLayer&&map?.getLayer(vehicleLayer.id));
- const carYes=modelExists&&attached&&layerPresent&&vehicleReady;
+ const carYes=modelExists&&attached&&layerPresent&&vehicleReady&&!!vehicleProbeMesh&&vehicleRoot.children.includes(vehicleProbeMesh);
  el.textContent='GL: '+(glOK?'OK':'ERR')+' | CAR: '+(carYes?'YES':'NO')+' | BUILD: '+RUNTIME_BUILD;
  el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';
 }
@@ -182,7 +182,7 @@ function createVehicleCustomLayer(){
     vehicleScene=new THREE.Scene();vehicleCamera=new THREE.Camera();
     vehicleScene.add(new THREE.HemisphereLight(0xeaf5ff,0x34404b,1.9));
     const sun=new THREE.DirectionalLight(0xffdfc1,2.0);sun.position.set(-30,60,-40);vehicleScene.add(sun);
-    vehicleRoot=new THREE.Group();vehicleModel=makeVehicleModel();vehicleRoot.add(vehicleModel);vehicleScene.add(vehicleRoot);
+    vehicleRoot=new THREE.Group();vehicleModel=makeVehicleModel();vehicleRoot.add(vehicleModel);vehicleProbeMesh=new THREE.Mesh(new THREE.BoxGeometry(1.15,.85,1.15),new THREE.MeshStandardMaterial({color:0xff00d4,emissive:0xff00a8,emissiveIntensity:2.2,roughness:.28}));vehicleProbeMesh.position.set(0,1.65,0);vehicleRoot.add(vehicleProbeMesh);vehicleScene.add(vehicleRoot);
     vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false,alpha:true});
     vehicleRenderer.autoClear=false;vehicleRenderer.setPixelRatio(1);
     vehicleReady=true;console.info('[3D CAR] custom layer mounted', {children:vehicleModel.children.length,rootAttached:vehicleScene.children.includes(vehicleRoot)});updateRuntimeAudit();
@@ -207,7 +207,7 @@ function createVehicleCustomLayer(){
     vehicleRenderer.resetState();vehicleRenderer.render(vehicleScene,vehicleCamera);vehicleRenderer.resetState();updateRuntimeAudit();
    }catch(error){console.error('[3D CAR] render failed',error);set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
   },
-  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleReady=false;updateRuntimeAudit();}
+  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;vehicleReady=false;updateRuntimeAudit();}
  };
  try{
   const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;
