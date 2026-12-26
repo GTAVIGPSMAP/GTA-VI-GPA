@@ -96,7 +96,7 @@ async function loadCar(){
    modelState='GLB';applyTOD();return;
   }catch(e){console.warn('[DriveScene] model load failed',url,e)}
  }
- car=makeProceduralCar();carRoot.add(car);modelState='PROC';applyTOD();
+ if(!car){car=makeProceduralCar();carRoot.add(car)}modelState='PROC';applyTOD();
 }
 function init(){
  const canvas=$('game3d');if(!canvas||!window.THREE)return;
