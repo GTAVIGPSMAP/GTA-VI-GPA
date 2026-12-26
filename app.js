@@ -112,7 +112,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='COUPE-VIS-1226L';
+const RUNTIME_BUILD='REARCOUPE-1226M';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
@@ -172,26 +172,26 @@ function syncMiniMap(){
 }
 function makeVehicleModel(){
   const T=THREE,g=new T.Group();
-  const paint=new T.MeshBasicMaterial({color:0xd9f0f7});
-  const dark=new T.MeshBasicMaterial({color:0x101b28});
-  const glass=new T.MeshBasicMaterial({color:0x06121e});
+  const paint=new T.MeshBasicMaterial({color:0xfff0d8});
+  const dark=new T.MeshBasicMaterial({color:0x080d16});
+  const glass=new T.MeshBasicMaterial({color:0x030811});
   const rubber=new T.MeshBasicMaterial({color:0x080b10});
   const alloy=new T.MeshBasicMaterial({color:0x9baebc});
-  const red=new T.MeshBasicMaterial({color:0xff123e});
+  const red=new T.MeshBasicMaterial({color:0xff082f});
   const white=new T.MeshBasicMaterial({color:0xdff7ff});
   function addBox(w,h,d,mat,x,y,z,rx=0){
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
     mesh.position.set(x,y,z);mesh.rotation.x=rx;mesh.frustumCulled=false;g.add(mesh);return mesh;
   }
   // Body proportions are authored directly in world-local XYZ: X=width, Y=height, Z=length.
-  addBox(1.92,.48,4.35,paint,0,.62,0);
+  addBox(2.02,.58,4.55,paint,0,.64,0);
   addBox(1.86,.22,1.05,dark,0,.43,1.63);
-  addBox(1.82,.20,.88,paint,0,.54,-1.72);
+  addBox(1.92,.24,.92,paint,0,.56,-1.78);
   // Raised cabin and clearly sloped front/rear glass.
-  addBox(1.58,.62,1.92,glass,0,1.02,-.02);
-  addBox(1.50,.12,1.08,paint,0,1.39,-.08);
+  addBox(1.66,.68,1.98,dark,0,1.05,-.02);
+  addBox(1.54,.12,1.12,dark,0,1.43,-.08);
   addBox(1.48,.055,.78,glass,0,1.18,-.91,-.48);
-  addBox(1.48,.055,.68,glass,0,1.16,.91,.48);
+  addBox(1.55,.075,.78,glass,0,1.19,.96,.48);
   // Front/rear bumpers, side skirts and mirrors.
   addBox(1.72,.13,.16,dark,0,.42,-2.14);
   addBox(1.72,.13,.16,dark,0,.42,2.14);
@@ -207,10 +207,10 @@ function makeVehicleModel(){
     hub.rotation.z=Math.PI/2;hub.position.set(x,.37,z);hub.frustumCulled=false;g.add(hub);
   }
   // Rear LED light bar and front headlamps.
-  addBox(1.62,.105,.075,red,0,.83,2.20);
+  addBox(1.88,.16,.095,red,0,.91,2.30);\n  addBox(1.98,.055,.12,new T.MeshBasicMaterial({color:0xff5570}),0,.91,2.36);
   addBox(.50,.12,.08,white,-.64,.78,-2.18);addBox(.50,.12,.08,white,.64,.78,-2.18);
-  addBox(1.42,.09,.10,dark,0,.37,2.17);
-  g.scale.setScalar(1.28);
+  addBox(1.82,.20,.18,dark,0,.40,2.22);
+  g.scale.setScalar(1.48);
   g.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
   return g;
 }
@@ -278,7 +278,7 @@ function createVehicleCustomLayer(){
     vehicleCamera.matrixWorldInverse.identity();
     vehicleRoot.position.set(0,0,0);
     vehicleRoot.rotation.set(0,0,0);
-    vehicleRoot.scale.set(2.2,2.2,2.2);
+    vehicleRoot.scale.set(2.85,2.85,2.85);
     vehicleRoot.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
     // MapLibre and Three.js share one WebGL context: reset before and after.
     vehicleRenderer.resetState();
@@ -340,7 +340,7 @@ function updateChaseCamera(force=false){
  const speed=Math.max(0,currentSpeedKmh),headingRad=chaseCameraHeading*Math.PI/180;
  const ahead=Math.min(18,7+speed*.13);
  const center=[position[0]+Math.sin(headingRad)*ahead/(111320*Math.max(.2,Math.cos(position[1]*Math.PI/180))),position[1]+Math.cos(headingRad)*ahead/111320];
-  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:18.35-Math.min(.22,speed/150*.22),pitch:72,bearing:chaseCameraHeading,padding:{top:145,bottom:315,left:0,right:0}});
+  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:19.15-Math.min(.18,speed/150*.18),pitch:78,bearing:chaseCameraHeading,padding:{top:175,bottom:245,left:0,right:0}});
 }
 function advanceTestDrive(now){
  if(testDriveActive&&route?.geometry?.coordinates?.length){
@@ -362,7 +362,7 @@ function advanceTestDrive(now){
  }
  requestAnimationFrame(advanceTestDrive);
 }
-function setView(mode){try{const is3d=mode==='3d';$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));if(is3d){enterGameplay3D();setPoiClutter(true);document.body.classList.add('camera-3d','gameplay-3d')}else{document.body.classList.remove('camera-3d','gameplay-3d','test-drive-mode');setPoiClutter(false);set3DDiagnostic('3D: OFF','off')}const center=position||map.getCenter().toArray();map.stop();map.easeTo({center,zoom:is3d?19:14,pitch:is3d?78:0,bearing:is3d?currentHeading:0,padding:is3d?{top:200,bottom:80,left:0,right:0}:{top:0,bottom:0,left:0,right:0},duration:650,essential:true});if(is3d){createVehicleCustomLayer();initMiniMap();if(position)updateChaseCamera(true);updateRuntimeAudit()}}catch(e){console.error('[3D] toggle failed',e);set3DDiagnostic('3D: ERR · '+String(e.message||e).slice(0,44),'error');status('Nie udało się przełączyć widoku 3D: '+(e.message||e))}}
+function setView(mode){try{const is3d=mode==='3d';$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));if(is3d){enterGameplay3D();setPoiClutter(true);document.body.classList.add('camera-3d','gameplay-3d')}else{document.body.classList.remove('camera-3d','gameplay-3d','test-drive-mode');setPoiClutter(false);set3DDiagnostic('3D: OFF','off')}const center=position||map.getCenter().toArray();map.stop();map.easeTo({center,zoom:is3d?19.15:14,pitch:is3d?78:0,bearing:is3d?currentHeading:0,padding:is3d?{top:200,bottom:80,left:0,right:0}:{top:0,bottom:0,left:0,right:0},duration:650,essential:true});if(is3d){createVehicleCustomLayer();initMiniMap();if(position)updateChaseCamera(true);updateRuntimeAudit()}}catch(e){console.error('[3D] toggle failed',e);set3DDiagnostic('3D: ERR · '+String(e.message||e).slice(0,44),'error');status('Nie udało się przełączyć widoku 3D: '+(e.message||e))}}
 $('view2d').onclick=()=>setView('2d');$('view3d').onclick=()=>setView('3d');
 $('search-toggle').onclick=()=>{const open=document.body.classList.toggle('search-open');$('search-toggle').setAttribute('aria-expanded',String(open));$('search-toggle').textContent=open?'×':'⌕';};
 
