@@ -4,8 +4,8 @@ const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
 map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:85,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();if($('view3d')?.classList.contains('active'))createVehicleCustomLayer();updateRuntimeAudit();});
-map.on('style.load',()=>{vehicleLayer=null;vehicleReady=false;vehicleRenderCount=0;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;if($('view3d')?.classList.contains('active'))createVehicleCustomLayer();updateRuntimeAudit();});
+map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();createVehicleCustomLayer();updateRuntimeAudit();});
+map.on('style.load',()=>{vehicleLayer=null;vehicleReady=false;vehicleRenderCount=0;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;window.__carErr='style.load: rebuilding car-3d';createVehicleCustomLayer();updateRuntimeAudit();});
 map.on('error',e=>{console.error('[MapLibre]',e?.error||e);if($('three-d-status')&&$('view3d')?.classList.contains('active'))set3DDiagnostic('3D: MAP ERR · kafelki / WebGL','error')});
 function applyViceCityMapPalette(){
   try{
@@ -112,7 +112,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='CARLAYER-1226F';
+const RUNTIME_BUILD='CARMOUNT-1226G';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
