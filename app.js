@@ -132,7 +132,7 @@ function applyTimeOfDay(force=false){
   badge.title='Lokalny czas: '+new Date().toLocaleTimeString('pl-PL')+' · automatyczny cykl dnia i nocy';
  }
 }
-setInterval(()=>applyTimeOfDay(true),30000);
+setInterval(()=>applyTimeOfDay(false),15000);
 
 function add3DBuildings(){
   if(!map.isStyleLoaded()){set3DDiagnostic('3D: STYLE…','loading');return}
@@ -241,13 +241,13 @@ function syncMiniMap(){
 }
 function makeVehicleModel(){
   const T=THREE,g=new T.Group();
-  const paint=new T.MeshBasicMaterial({color:0xfff0d8});
+  const paint=new T.MeshBasicMaterial({color:0xfff0d8});paint.userData.role='body';
   const dark=new T.MeshBasicMaterial({color:0x080d16});
-  const glass=new T.MeshBasicMaterial({color:0x030811});
+  const glass=new T.MeshBasicMaterial({color:0x030811});glass.userData.role='glass';
   const rubber=new T.MeshBasicMaterial({color:0x080b10});
   const alloy=new T.MeshBasicMaterial({color:0x9baebc});
-  const red=new T.MeshBasicMaterial({color:0xff082f});
-  const white=new T.MeshBasicMaterial({color:0xdff7ff});
+  const red=new T.MeshBasicMaterial({color:0xff082f});red.userData.role='tail';
+  const white=new T.MeshBasicMaterial({color:0xdff7ff});white.userData.role='head';
   function addBox(w,h,d,mat,x,y,z,rx=0){
     const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
     mesh.position.set(x,y,z);mesh.rotation.x=rx;mesh.frustumCulled=false;g.add(mesh);return mesh;
