@@ -68,6 +68,7 @@
    this.camera.position.copy(this.position);
    this.camera.up.set(0,1,0);
    this.camera.lookAt(this.look);
+   this.camera.rotateX(this.pitch);
    this.camera.rotateZ(this.roll);
    const targetFov=c.fovIdle+(c.fovFast-c.fovIdle)*speed01;
    this.lastFov+=(targetFov-this.lastFov)*(1-Math.exp(-2.8*dt));
