@@ -76,6 +76,8 @@ class Vehicle3DLayer {
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
       this.model.position.sub(center);
+      // Lift the centered mesh so its tires sit on the road plane.
+      this.model.position.y += size.y / 2;
       const longest = Math.max(size.x, size.y, size.z);
       this.model.scale.setScalar(4.35 / longest);
       this.model.traverse(obj => {
@@ -111,7 +113,7 @@ class Vehicle3DLayer {
     // Limit custom 3D work on phones to the map's own frame cadence.
     if (now - this.lastRender < 16) return;
     this.lastRender = now;
-    const merc = maplibregl.MercatorCoordinate.fromLngLat(this.lngLat, 0);
+    const merc = maplibregl.MercatorCoordinate.fromLngLat(this.lngLat, 0.12);
     const scale = merc.meterInMercatorCoordinateUnits();
     const projection = new THREE.Matrix4().fromArray(matrix);
     const translate = new THREE.Matrix4().makeTranslation(merc.x, merc.y, merc.z);
