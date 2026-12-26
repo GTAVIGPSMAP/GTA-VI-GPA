@@ -125,6 +125,49 @@ function updateRuntimeAudit(){
  el.textContent='GL: '+(glOK?'OK':'ERR')+' | CAR: '+(carYes?'YES':'NO')+' | BUILD: '+RUNTIME_BUILD;
  el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';
 }
+// Restored 2D minimap helpers. The main MapLibre map remains untouched.
+function initMiniMap(){
+ try{
+  const container=$('mini-map');
+  if(!container)return;
+  if(miniMap){if(miniMap.getContainer()!==container){miniMap.remove();miniMap=null}else{updateRuntimeAudit();return}}
+  miniMap=new maplibregl.Map({
+   container,style:'https://tiles.openfreemap.org/styles/liberty',
+   center:position||[19,52],zoom:16,pitch:0,bearing:0,
+   interactive:false,attributionControl:false,fadeDuration:0,
+   antialias:false,pixelRatio:1,cooperativeGestures:false
+  });
+  miniMap.on('load',()=>{
+   try{
+    if(route?.geometry)drawMiniRoute(route.geometry);
+    if(position)syncMiniMap();
+   }catch(error){console.warn('[mini-map] initial sync failed',error)}
+  });
+  miniMap.on('error',e=>console.warn('[mini-map] map tile/style error',e?.error||e));
+ }catch(error){console.error('[mini-map] init failed',error)}
+}
+function drawMiniRoute(geometry){
+ try{
+  if(!miniMap||!geometry?.coordinates?.length)return;
+  const apply=()=>{
+   if(!miniMap||!miniMap.isStyleLoaded())return;
+   const feature={type:'Feature',properties:{},geometry};
+   if(miniMap.getSource('mini-route'))miniMap.getSource('mini-route').setData(feature);
+   else{
+    miniMap.addSource('mini-route',{type:'geojson',data:feature});
+    miniMap.addLayer({id:'mini-route-casing',type:'line',source:'mini-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#111827','line-width':6}});
+    miniMap.addLayer({id:'mini-route-line',type:'line',source:'mini-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff4f91','line-width':3}});
+   }
+  };
+  if(miniMap.isStyleLoaded())apply();else miniMap.once('load',apply);
+ }catch(error){console.warn('[mini-map] route draw failed',error)}
+}
+function syncMiniMap(){
+ try{
+  if(!miniMap||!position)return;
+  miniMap.jumpTo({center:position,zoom:16.5,pitch:0,bearing:0});
+ }catch(error){console.warn('[mini-map] position sync failed',error)}
+}
 function makeVehicleModel(){
  const T=THREE,g=new T.Group();
  const paint=new T.MeshStandardMaterial({color:0x1686c4,metalness:.48,roughness:.27});
