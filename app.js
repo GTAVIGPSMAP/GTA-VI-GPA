@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 let map,position=null,destination=null,route=null,marker=null,watchId=null,driving=false,currentHeading=0,lastAccuracy=null,voiceEnabled=false,stepList=[],stepIndex=0,lastSpoken=-1,lastRecalcAt=0,recalcBusy=false,lastOffRouteNotice=0;
 const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
-map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:true});
+map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:75,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
 map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');add3DBuildings();});
 function applyViceCityMapPalette(){
@@ -41,22 +41,41 @@ function applyViceCityMapPalette(){
   }catch(e){console.warn('Vice City map palette could not be fully applied',e)}
 }
 function add3DBuildings(){
-  // One pass after the map style loads. Changing layer visibility emits styledata,
-  // so subscribing this operation to styledata can cause repeated work on mobile.
   if(!map.isStyleLoaded())return;
-  for(const layer of map.getStyle().layers||[]){
-    if(layer.type==='fill-extrusion' && map.getLayer(layer.id)){
-      try{
-        if(map.getLayoutProperty(layer.id,'visibility')!=='none'){
-          map.setLayoutProperty(layer.id,'visibility','none');
-        }
-      }catch(e){}
-    }
+  // OpenFreeMap's public vector tiles expose OSM building footprints and
+  // render_height/render_min_height. Liberty's style uses openmaptiles data.
+  if(!map.getSource('openfreemap-3d')){
+    map.addSource('openfreemap-3d',{
+      type:'vector',
+      url:'https://tiles.openfreemap.org/planet'
+    });
   }
-  const custom=map.getLayer('custom-3d-buildings');
-  if(custom)map.removeLayer(custom);
+  if(!map.getLayer('ofm-buildings-3d')){
+    const layers=map.getStyle().layers||[];
+    const labelLayer=layers.find(layer=>layer.type==='symbol'&&layer.layout&&layer.layout['text-field']);
+    const beforeId=labelLayer?.id;
+    map.addLayer({
+      id:'ofm-buildings-3d',
+      type:'fill-extrusion',
+      source:'openfreemap-3d',
+      'source-layer':'building',
+      minzoom:14.5,
+      filter:['!=',['get','hide_3d'],true],
+      paint:{
+        'fill-extrusion-color':[
+          'interpolate',['linear'],['coalesce',['get','render_height'],8],
+          0,'#c7c8c1',20,'#b7c1c0',60,'#9eafb2',140,'#879da7'
+        ],
+        'fill-extrusion-height':['interpolate',['linear'],['zoom'],14.5,0,['coalesce',['get','render_height'],8]],
+        'fill-extrusion-base':['interpolate',['linear'],['zoom'],14.5,0,['coalesce',['get','render_min_height'],0]],
+        'fill-extrusion-opacity':0.96,
+        'fill-extrusion-vertical-gradient':true
+      }
+    },beforeId);
+  }
+  // Keep the map's own roads, roundabouts and intersections. Remove only
+  // the obsolete synthetic Three.js street scene; it is not part of the map.
 }
-
 
 /* Independent Three.js gameplay scene. MapLibre remains the navigation/map engine. */
 let gameRenderer=null,gameScene=null,gameCamera=null,gameCar=null,gameRoad=null,gameWorld=null,gameObstacles=[],gameLastBuild=0,chaseCamera=null,lastRenderTime=0,currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0,testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveLastTime=0,testDriveTotal=0,lastTestCameraUpdate=0;
@@ -159,7 +178,7 @@ function renderGameplay3D(now=performance.now()){
   const remaining=Math.max(0,testDriveTotal-testDriveDistance);currentSpeedKmh=Math.round(testDriveSpeed*3.6);$('speed').textContent=currentSpeedKmh;
   $('remaining').textContent=formatDistance(remaining);$('eta').textContent=formatDuration(remaining/testDriveSpeed);$('progress').style.width=(testDriveTotal?100*testDriveDistance/testDriveTotal:0)+'%';
   $('gpsState').textContent='TRYB TESTOWY';$('accuracy').textContent='SYMULACJA GPS';
-  if(now-lastTestCameraUpdate>650){updateChaseCamera(true);lastTestCameraUpdate=now}
+  if(now-lastTestCameraUpdate>700){updateChaseCamera(true);lastTestCameraUpdate=now}
   if(remaining<=.5){testDriveActive=false;currentSpeedKmh=0;$('speed').textContent='0';$('gpsState').textContent='TEST ZAKOŃCZONY';status('Testowa jazda zakończona.');$('test-drive').textContent='POWTÓRZ TEST'}
  }
  requestAnimationFrame(renderGameplay3D);
@@ -168,7 +187,7 @@ let chaseCameraLastAt=0,chaseCameraHeading=null,chaseCameraCenter=null;
 function updateChaseCamera(force=false){
  if(!position||!map||!map.isStyleLoaded())return;
  const now=performance.now();
- if(!force&&now-chaseCameraLastAt<550)return;
+ if(!force&&now-chaseCameraLastAt<650)return;
  chaseCameraLastAt=now;
  const raw=Number.isFinite(currentHeading)?currentHeading:map.getBearing();
  if(chaseCameraHeading===null)chaseCameraHeading=raw;
@@ -181,13 +200,14 @@ function updateChaseCamera(force=false){
  }
  chaseCameraCenter=center;
  const is3d=$('view3d').classList.contains('active');
+ const speedZoom=Math.min(0.65,Math.max(0,currentSpeedKmh)/150*0.65);
  map.easeTo({
    center,
-   zoom:is3d?17.35:16,
-   pitch:is3d?57:0,
+   zoom:is3d?17.5-speedZoom:16, 
+   pitch:is3d?66:0,
    bearing:is3d?chaseCameraHeading:0,
    padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.27)}:{top:0,bottom:0},
-   duration:force?520:680,
+   duration:force?650:820,
    easing:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,
    essential:true
  });
@@ -195,7 +215,7 @@ function updateChaseCamera(force=false){
 function enterGameplay3D(){document.body.classList.add('camera-3d');map.resize();status('Widok 3D: prawdziwe ulice i budynki mapowe.');}
 function leaveGameplay3D(){document.body.classList.remove('gameplay-3d');}
 
-function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17.1):Math.max(map.getZoom(),14),pitch:is3d?57:0,bearing:is3d?currentHeading:0,padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.27)}:{top:0,bottom:0},duration:900,essential:true});if(is3d&&driving)setTimeout(()=>updateChaseCamera(true),920)}
+function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),16.2):Math.max(map.getZoom(),14),pitch:is3d?66:0,bearing:is3d?currentHeading:0,padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.27)}:{top:0,bottom:0},duration:900,essential:true});if(is3d&&position)setTimeout(()=>updateChaseCamera(true),950)}
 $('view2d').onclick=()=>setView('2d');$('view3d').onclick=()=>setView('3d');
 function locate(){if(!navigator.geolocation){status('Ta przeglądarka nie obsługuje GPS.');return}status('Pobieranie lokalizacji…');navigator.geolocation.getCurrentPosition(p=>{updatePosition(p);if(watchId===null)watchId=navigator.geolocation.watchPosition(updatePosition,onGeoError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})},onGeoError,{enableHighAccuracy:true,timeout:15000,maximumAge:2000})}
 function onGeoError(e){$('gpsState').textContent='GPS · BŁĄD';status(e.code===1?'Brak zgody na lokalizację. Włącz ją dla Safari.':'Nie udało się pobrać GPS: '+e.message)}
@@ -204,7 +224,7 @@ function headingLabel(h){return ['N','NE','E','SE','S','SW','W','NW'][Math.round
 $('locate').onclick=locate;
 async function search(){const q=$('destination').value.trim();if(!q)return;status('Wyszukiwanie miejsca…');$('results').innerHTML='';try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+encodeURIComponent(q),{headers:{'Accept-Language':'pl'}});if(!r.ok)throw Error('Wyszukiwarka chwilowo niedostępna');const items=await r.json();if(!items.length){status('Nie znaleziono miejsca.');return}items.forEach(item=>{const d=document.createElement('div');d.className='result';d.textContent=item.display_name;d.onclick=()=>{destination=[+item.lon,+item.lat];$('destination').value=item.name||item.display_name.split(',')[0];$('results').innerHTML='';$('route').disabled=false;map.flyTo({center:destination,zoom:13,pitch:$('view3d').classList.contains('active')?55:0});status('Cel wybrany. Możesz wyznaczyć trasę.')};$('results').appendChild(d)});status('Wybierz miejsce z listy wyników.')}catch(e){status('Błąd wyszukiwania: '+e.message)}}
 $('search').onclick=search;$('destination').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
-function drawRoute(geometry){const feature={type:'Feature',properties:{},geometry};if(map.getSource('route-line-source'))map.getSource('route-line-source').setData(feature);else{map.addSource('route-line-source',{type:'geojson',data:feature});map.addLayer({id:'route-casing',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#10101d','line-width':10,'line-opacity':.8}});map.addLayer({id:'route-line',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff5b9b','line-width':5,'line-opacity':.96}})}}
+function drawRoute(geometry){const feature={type:'Feature',properties:{},geometry};if(map.getSource('route-line-source'))map.getSource('route-line-source').setData(feature);else{map.addSource('route-line-source',{type:'geojson',data:feature});map.addLayer({id:'route-casing',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#11101b','line-width':12,'line-opacity':.72}});map.addLayer({id:'route-line',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff5b9b','line-width':6,'line-opacity':.78,'line-blur':.55}})}}
 async function requestRoute(from,to,announce){const url=routeSource+from.join(',')+';'+to.join(',')+'?overview=full&geometries=geojson&steps=true';const r=await fetch(url);if(!r.ok)throw Error('Serwer tras nie odpowiada');const data=await r.json();if(data.code!=='Ok'||!data.routes?.length)throw Error('Nie znaleziono trasy samochodowej');route=data.routes[0];stepList=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(s=>s.maneuver);stepIndex=0;lastSpoken=-1;drawRoute(route.geometry);$('test-drive').disabled=false;$('remaining').textContent=formatDistance(route.distance);$('eta').textContent=formatDuration(route.duration);$('start').disabled=false;updateInstruction();if(announce&&voiceEnabled)speak('Trasa została przeliczona. Kontynuuj jazdę.')}
 async function makeRoute(){if(!position){locate();
 requestAnimationFrame(renderGameplay3D);status('Czekam na GPS. Po uzyskaniu pozycji kliknij ponownie WYZNACZ TRASĘ.');return}if(!destination)return;status('Wyznaczanie trasy samochodowej…');try{await requestRoute(position,destination,false);const bounds=new maplibregl.LngLatBounds();route.geometry.coordinates.forEach(c=>bounds.extend(c));map.fitBounds(bounds,{padding:{top:250,bottom:210,left:35,right:35},duration:850,pitch:$('view3d').classList.contains('active')?45:0});status('Trasa gotowa. Włącz lektora i sprawdź trasę przed jazdą.')}catch(e){status('Nie udało się wyznaczyć trasy: '+e.message)}}
