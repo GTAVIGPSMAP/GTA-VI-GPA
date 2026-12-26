@@ -217,15 +217,14 @@ function leaveGameplay3D(){document.body.classList.remove('gameplay-3d');setPoiC
 let chaseCameraLastAt=0,chaseCameraHeading=null,chaseCameraCenter=null;
 function updateChaseCamera(force=false){
  if(!position||!map||!map.isStyleLoaded())return;
- const now=performance.now();if(!force&&now-chaseCameraLastAt<90)return;chaseCameraLastAt=now;
+ const now=performance.now();if(!force&&now-chaseCameraLastAt<33)return;chaseCameraLastAt=now;
  const raw=Number.isFinite(currentHeading)?currentHeading:map.getBearing();
  if(chaseCameraHeading===null)chaseCameraHeading=raw;
  const delta=((raw-chaseCameraHeading+540)%360)-180;chaseCameraHeading=(chaseCameraHeading+delta*.32+360)%360;
  const speed=Math.max(0,currentSpeedKmh),headingRad=chaseCameraHeading*Math.PI/180;
  const ahead=Math.min(24,10+speed*.18);
  const center=[position[0]+Math.sin(headingRad)*ahead/(111320*Math.max(.2,Math.cos(position[1]*Math.PI/180))),position[1]+Math.cos(headingRad)*ahead/111320];
- if(chaseCameraCenter&&!force&&distanceMeters(center,chaseCameraCenter)<1.5&&Math.abs(delta)<1)return;
- const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:18.65-Math.min(.35,speed/150*.35),pitch:72,bearing:chaseCameraHeading,padding:{top:130,bottom:230,left:0,right:0}});
+  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:18.65-Math.min(.35,speed/150*.35),pitch:72,bearing:chaseCameraHeading,padding:{top:130,bottom:230,left:0,right:0}});
 }
 function advanceTestDrive(now){
  if(testDriveActive&&route?.geometry?.coordinates?.length){
@@ -240,8 +239,8 @@ function advanceTestDrive(now){
   currentSpeedKmh=Math.round(testDriveSpeed*3.6);$('speed').textContent=currentSpeedKmh;
   const remain=Math.max(0,testDriveTotal-testDriveDistance);$('remaining').textContent=formatDistance(remain);$('eta').textContent=formatDuration(remain/testDriveSpeed);
   $('gpsState').textContent='TRYB TESTOWY';$('accuracy').textContent='SYMULACJA GPS';
-  if(now-lastMiniMapUpdate>120){updateChaseCamera();syncMiniMap();lastMiniMapUpdate=now}
-  refreshVehicleLayer();
+  updateChaseCamera();if(now-lastMiniMapUpdate>280){syncMiniMap();lastMiniMapUpdate=now}
+  if(marker){marker.setLngLat(position);marker.setRotation(currentHeading)}refreshVehicleLayer();
   if(testDriveDistance>=testDriveTotal){testDriveActive=false;$('gpsState').textContent='TEST ZAKOŃCZONY';$('speed').textContent='0';status('Test jazdy zakończony.')}
  }
  requestAnimationFrame(advanceTestDrive);
