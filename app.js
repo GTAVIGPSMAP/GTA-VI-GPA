@@ -4,7 +4,7 @@ const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
 map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:true});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');add3DBuildings();addCar3DLayer()});
+map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');add3DBuildings();});
 function applyViceCityMapPalette(){
   try{
     const layers=map.getStyle().layers||[];
@@ -161,7 +161,7 @@ function renderGameplay3D(now=performance.now()){
 function enterGameplay3D(){document.body.classList.add('camera-3d');map.resize();status('Widok 3D: prawdziwe ulice i budynki mapowe.');}
 function leaveGameplay3D(){document.body.classList.remove('gameplay-3d');}
 
-function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D();updateGameplayRoute()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17.5):Math.max(map.getZoom(),14),pitch:is3d?68:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:800})}
+function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17.5):Math.max(map.getZoom(),14),pitch:is3d?68:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:800})}
 $('view2d').onclick=()=>setView('2d');$('view3d').onclick=()=>setView('3d');
 function locate(){if(!navigator.geolocation){status('Ta przeglądarka nie obsługuje GPS.');return}status('Pobieranie lokalizacji…');navigator.geolocation.getCurrentPosition(p=>{updatePosition(p);if(watchId===null)watchId=navigator.geolocation.watchPosition(updatePosition,onGeoError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})},onGeoError,{enableHighAccuracy:true,timeout:15000,maximumAge:2000})}
 function onGeoError(e){$('gpsState').textContent='GPS · BŁĄD';status(e.code===1?'Brak zgody na lokalizację. Włącz ją dla Safari.':'Nie udało się pobrać GPS: '+e.message)}
@@ -191,3 +191,4 @@ $('test-drive').onclick=()=>{if(!route||!route.geometry?.coordinates?.length){st
 $('start').onclick=()=>{if(!route)return;driving=true;document.body.classList.add('driving-mode');if($('view3d').classList.contains('active'))enterGameplay3D();$('stop').disabled=false;locate();setView($('view3d').classList.contains('active')?'3d':'2d');status('Nawigacja uruchomiona. To prototyp — nie zastępuje certyfikowanej nawigacji.')};
 $('stop').onclick=()=>{testDriveActive=false;currentSpeedKmh=0;$('speed').textContent='0';driving=false;document.body.classList.remove('driving-mode');chaseCamera?.reset();$('stop').disabled=true;window.speechSynthesis?.cancel();status('Nawigacja zakończona. Trasa pozostaje na mapie.')};
 locate();
+requestAnimationFrame(renderGameplay3D);
