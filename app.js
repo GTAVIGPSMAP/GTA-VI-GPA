@@ -112,7 +112,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='CARFIX-1226C';
+const RUNTIME_BUILD='CARFIX-1226D';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false;
@@ -215,6 +215,12 @@ function createVehicleCustomLayer(){
     vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false,alpha:true,powerPreference:'high-performance'});
     vehicleRenderer.autoClear=false;
     vehicleRenderer.setPixelRatio(1);
+    // Three.js does not inherit MapLibre's drawing-buffer viewport automatically.
+    // Explicitly size its renderer to the shared MapLibre canvas or its viewport can remain 0x0.
+    const canvas=mapInstance.getCanvas();
+    vehicleRenderer.setSize(canvas.clientWidth||canvas.width,canvas.clientHeight||canvas.height,false);
+    vehicleRenderer.setViewport(0,0,canvas.width,canvas.height);
+    vehicleRenderer.setScissorTest(false);
     vehicleReady=true;vehicleRenderCount=0;
     console.info('[CAR] custom layer onAdd OK; meshes='+vehicleRoot.children.length);
     updateRuntimeAudit();
@@ -249,6 +255,10 @@ function createVehicleCustomLayer(){
     vehicleRoot.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
     // MapLibre and Three.js share one WebGL context: reset before and after.
     vehicleRenderer.resetState();
+    const canvas=map.getCanvas();
+    // Re-sync viewport after MapLibre/iOS Safari canvas resizes.
+    vehicleRenderer.setSize(canvas.clientWidth||canvas.width,canvas.clientHeight||canvas.height,false);
+    vehicleRenderer.setViewport(0,0,canvas.width,canvas.height);
     vehicleRenderer.render(vehicleScene,vehicleCamera);
     vehicleRenderer.resetState();
     vehicleRenderCount++;
