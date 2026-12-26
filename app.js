@@ -50,7 +50,8 @@ function setPoiClutter(hidden){
       if(layer.type!=='symbol')return;
       const id=(layer.id||'').toLowerCase();
       const sl=(layer['source-layer']||'').toLowerCase();
-      const isPoi=/poi|shop|amenity|housenumber|transit|airport|bus_stop|parking/.test(id+' '+sl);
+      const hasIcon=!!(layer.layout&&layer.layout['icon-image']);
+      const isPoi=hasIcon||/poi|shop|amenity|housenumber|transit|airport|bus_stop|parking|commercial/.test(id+' '+sl);
       if(!isPoi)return;
       if(!poiLayerVisibility.has(layer.id))poiLayerVisibility.set(layer.id,layer.layout?.visibility||'visible');
       map.setLayoutProperty(layer.id,'visibility',hidden?'none':poiLayerVisibility.get(layer.id));
@@ -86,10 +87,10 @@ function add3DBuildings(){
       'source-layer':'building',minzoom:14,
       filter:['all',['has','render_height'],['!=',['get','hide_3d'],true]],
       paint:{
-        'fill-extrusion-color':['coalesce',['get','colour'],'#b9c3c2'],
+        'fill-extrusion-color':'#46515d',
         'fill-extrusion-height':['max',3,['to-number',['get','render_height'],8]],
         'fill-extrusion-base':['max',0,['to-number',['get','render_min_height'],0]],
-        'fill-extrusion-opacity':0.92,
+        'fill-extrusion-opacity':0.88,
         'fill-extrusion-vertical-gradient':true
       }
     },before);
