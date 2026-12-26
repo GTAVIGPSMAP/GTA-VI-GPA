@@ -1,5 +1,34 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101512"><title>GTA VI GPS</title><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"><link rel="stylesheet" href="styles.css"></head>
-<body><main id="app"><div id="map"></div><header class="topbar"><div class="brand"><b>VI</b><span><strong>GTA VI GPS</strong><small>DRIVING EXPERIENCE · PROTOTYPE</small></span></div><button id="locate">◎</button></header>
-<section class="search"><label for="destination">DOKĄD JEDZIEMY?</label><div class="searchrow"><input id="destination" placeholder="Wpisz cel, np. Mielno"><button id="search">SZUKAJ</button></div><div id="results"></div><div class="actions"><button id="route" disabled>WYZNACZ TRASĘ</button><button id="start" disabled>START</button></div><p id="status">Uruchamianie mapy…</p></section>
-<section class="hud"><small>NAWIGACJA</small><strong id="instruction">Wybierz cel podróży</strong><div class="stats"><span>PRĘDKOŚĆ<b id="speed">0 km/h</b></span><span>DO CELU<b id="remaining">—</b></span><span>ETA<b id="eta">—</b></span></div><div class="progress"><i id="progress"></i></div></section><script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script><script src="app.js"></script></main></body></html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101512"><title>GTA VI GPS — Navigation</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"><link rel="stylesheet" href="styles.css">
+</head>
+<body><main id="app">
+<div id="map" aria-label="Mapa nawigacji"></div>
+<header class="topbar">
+  <div class="brand"><b>VI</b><span><strong>GTA VI GPS</strong><small>OPEN-WORLD NAVIGATION</small></span></div>
+  <div class="top-actions"><div class="view-switch" role="group" aria-label="Widok mapy"><button id="view2d" class="view active" aria-pressed="true">2D</button><button id="view3d" class="view" aria-pressed="false">3D</button></div><button id="locate" class="locate" aria-label="Moja lokalizacja">◎</button></div>
+</header>
+<section class="search panel">
+  <label for="destination">DOKĄD JEDZIEMY?</label>
+  <div class="searchrow"><input id="destination" placeholder="Wpisz miasto lub adres" autocomplete="off"><button id="search">SZUKAJ</button></div>
+  <div id="results"></div>
+  <div class="actions"><button id="route" disabled>WYZNACZ TRASĘ</button><button id="start" disabled>START</button></div>
+  <p id="status" role="status">Ładowanie mapy…</p>
+</section>
+<section class="nav-banner panel"><div class="turn-icon" id="turnIcon">↑</div><div class="turn-copy"><small>NASTĘPNY MANEWR</small><strong id="instruction">Wybierz cel podróży</strong><span id="turnDistance">—</span></div><div class="compass" id="compass">N</div></section>
+<section class="hud panel">
+  <div class="hud-head"><span>DRIVE MODE</span><span id="gpsState">GPS · OCZEKIWANIE</span></div>
+  <div class="stats">
+    <div class="speed-stat"><small>PRĘDKOŚĆ</small><strong id="speed">0</strong><em>km/h</em></div>
+    <div><small>DO CELU</small><strong id="remaining">—</strong></div>
+    <div><small>PRZYJAZD</small><strong id="eta">—</strong></div>
+  </div>
+  <div class="progress"><i id="progress"></i></div>
+  <div class="hud-foot"><span id="accuracy">GPS: —</span><button id="stop" disabled>ZAKOŃCZ</button></div>
+</section>
+<div class="map-credit">MAP DATA © OPENSTREETMAP CONTRIBUTORS</div>
+</main>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script><script src="app.js"></script></body></html>
