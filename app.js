@@ -112,7 +112,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='REARCOUPE-1226M';
+const RUNTIME_BUILD='REARVIEW-1226P';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
@@ -272,7 +272,7 @@ function createVehicleCustomLayer(){
       .makeTranslation(merc.x,merc.y,merc.z)
       .scale(new THREE.Vector3(meterScale,-meterScale,meterScale))
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI/2))
-      .multiply(new THREE.Matrix4().makeRotationZ(Math.PI+bearing));
+      .multiply(new THREE.Matrix4().makeRotationZ(bearing));
     vehicleCamera.projectionMatrix.fromArray(matrix).multiply(modelMatrix);
     vehicleCamera.projectionMatrixInverse.copy(vehicleCamera.projectionMatrix).invert();
     vehicleCamera.matrixWorld.identity();
