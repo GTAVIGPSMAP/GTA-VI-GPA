@@ -1,5 +1,5 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import * as THREE from 'https://esm.sh/three@0.160.0';
+import { GLTFLoader } from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $ = id => document.getElementById(id);
 const status = t => { $('status').textContent = t; };
@@ -68,6 +68,7 @@ class Vehicle3DLayer {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
+    status('Ładowanie modelu samochodu 3D…');
     this.loader.load(CAR_MODEL_URL, gltf => {
       this.model = gltf.scene;
       // The supplied CC0 GLB is a textured four-door drift sedan. Normalize its
@@ -94,9 +95,11 @@ class Vehicle3DLayer {
       this.ready = true;
       if (this.map) this.map.triggerRepaint();
       status('Model samochodu 3D załadowany.');
+      updateVehicleLayer();
     }, undefined, error => {
       console.warn('Nie udało się pobrać modelu GLB:', error);
-      status('Mapa działa. Model 3D nie został pobrany — sprawdź połączenie.');
+      status('Model 3D niedostępny. Pozostawiam znacznik GPS.');
+      if (marker) marker.getElement().style.opacity = '1';
     });
   }
   setPose(lngLat, heading) {
