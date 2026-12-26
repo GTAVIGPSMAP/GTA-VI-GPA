@@ -112,7 +112,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='COUPE-1226K';
+const RUNTIME_BUILD='COUPE-VIS-1226L';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
@@ -172,11 +172,11 @@ function syncMiniMap(){
 }
 function makeVehicleModel(){
   const T=THREE,g=new T.Group();
-  const paint=new T.MeshPhysicalMaterial({color:0xd9f0f7,metalness:.58,roughness:.24,clearcoat:1});
-  const dark=new T.MeshPhysicalMaterial({color:0x101b28,metalness:.42,roughness:.22,clearcoat:.8});
-  const glass=new T.MeshPhysicalMaterial({color:0x06121e,metalness:.25,roughness:.12});
-  const rubber=new T.MeshStandardMaterial({color:0x080b10,roughness:.92});
-  const alloy=new T.MeshStandardMaterial({color:0x9baebc,metalness:.9,roughness:.2});
+  const paint=new T.MeshBasicMaterial({color:0xd9f0f7});
+  const dark=new T.MeshBasicMaterial({color:0x101b28});
+  const glass=new T.MeshBasicMaterial({color:0x06121e});
+  const rubber=new T.MeshBasicMaterial({color:0x080b10});
+  const alloy=new T.MeshBasicMaterial({color:0x9baebc});
   const red=new T.MeshBasicMaterial({color:0xff123e});
   const white=new T.MeshBasicMaterial({color:0xdff7ff});
   function addBox(w,h,d,mat,x,y,z,rx=0){
@@ -210,7 +210,7 @@ function makeVehicleModel(){
   addBox(1.62,.105,.075,red,0,.83,2.20);
   addBox(.50,.12,.08,white,-.64,.78,-2.18);addBox(.50,.12,.08,white,.64,.78,-2.18);
   addBox(1.42,.09,.10,dark,0,.37,2.17);
-  g.scale.setScalar(1.15);
+  g.scale.setScalar(1.28);
   g.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
   return g;
 }
@@ -307,7 +307,7 @@ function createVehicleCustomLayer(){
  };
  try{
   const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;
-  map.addLayer(vehicleLayer,before);
+  map.addLayer(vehicleLayer);
   console.info('[CAR] custom layer added to MapLibre style');
   map.triggerRepaint();
   updateRuntimeAudit();
