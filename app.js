@@ -4,7 +4,7 @@ const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
 map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:85,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();createVehicleCustomLayer();updateRuntimeAudit();});
+map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();createVehicleCustomLayer();applyTimeOfDay(true);updateRuntimeAudit();});
 map.on('style.load',()=>{vehicleLayer=null;vehicleReady=false;vehicleRenderCount=0;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;window.__carErr='style.load: rebuilding car-3d';createVehicleCustomLayer();updateRuntimeAudit();});
 map.on('error',e=>{console.error('[MapLibre]',e?.error||e);if($('three-d-status')&&$('view3d')?.classList.contains('active'))set3DDiagnostic('3D: MAP ERR · kafelki / WebGL','error')});
 function applyViceCityMapPalette(){
@@ -65,6 +65,75 @@ function set3DDiagnostic(message,state='ok'){
   el.textContent=message;
   el.dataset.state=state;
 }
+
+// Automatic local day / golden-hour / night cycle. MapLibre remains the owner
+// of the real road projection; this only blends map atmosphere and scene lighting.
+const TOD_BUILD='TOD-AUTO-1226R';
+let todCurrent={mix:0,phase:'DAY'},todLastApplied=0;
+const TOD_PALETTE={
+ day:{sky:'#b8d7e4',fog:'#c5dce2',high:'#dce8e7',space:'#b8d7e4',road:'#65717a',building:'#777b7b',ambient:1.55,sun:1.8,window:0.03,head:0.12,tail:0.18},
+ dusk:{sky:'#80516e',fog:'#9b6b78',high:'#e49b82',space:'#382d4c',road:'#42434e',building:'#55464b',ambient:1.0,sun:1.0,window:0.35,head:0.55,tail:0.85},
+ night:{sky:'#111827',fog:'#202638',high:'#69465f',space:'#101522',road:'#303a45',building:'#34313b',ambient:0.62,sun:0.28,window:1.0,head:1.35,tail:1.65}
+};
+function hexMix(a,b,t){
+ const A=new THREE.Color(a),B=new THREE.Color(b);return '#'+A.lerp(B,Math.max(0,Math.min(1,t))).getHexString();
+}
+function todAtLocalTime(date=new Date()){
+ const m=date.getHours()*60+date.getMinutes()+date.getSeconds()/60;
+ // Smooth dawn 05:30–07:00 and dusk 18:00–20:00.
+ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+ const dawn=smooth(330,420,m),dusk=smooth(1080,1200,m);
+ let phase='DAY',mix=0;
+ if(m<330||m>=1200){phase='NIGHT';mix=1}
+ else if(m<420){phase='GOLDEN';mix=1-dawn}
+ else if(m>=1080){phase='GOLDEN';mix=dusk}
+ else if(m>=1140){phase='NIGHT';mix=dusk}
+ return {phase,mix};
+}
+function applyTimeOfDay(force=false){
+ if(!map||!map.isStyleLoaded()||!window.THREE)return;
+ const now=Date.now();if(!force&&now-todLastApplied<15000)return;todLastApplied=now;
+ const target=todAtLocalTime();
+ // Interpolate toward the current local-time target; avoid a hard visual switch.
+ const blend=force?1:.22;
+ todCurrent.mix+=(target.mix-todCurrent.mix)*blend;
+ todCurrent.phase=target.phase;
+ const n=todCurrent.mix;
+ const day=TOD_PALETTE.day,night=TOD_PALETTE.night;
+ const dusk=TOD_PALETTE.dusk;
+ const mix=(a,b,t)=>a+(b-a)*t;
+ const pick=(key)=>n<.5?hexMix(day[key],dusk[key],n*2):hexMix(dusk[key],night[key],(n-.5)*2);
+ try{
+  map.setFog({color:pick('fog'),'high-color':pick('high'),'space-color':pick('space'),'horizon-blend':mix(.08,.22,n),'star-intensity':mix(0,.22,n)});
+  map.setLight({anchor:'map',position:[1.15,235,35],color:pick('high'),intensity:n<.5?mix(day.sun,dusk.sun,n*2):mix(dusk.sun,night.sun,(n-.5)*2)});
+  if(map.getLayer('ofm-buildings-3d'))map.setPaintProperty('ofm-buildings-3d','fill-extrusion-color',pick('building'));
+ }catch(e){console.warn('[TOD] map atmosphere update failed',e)}
+ if(vehicleScene){
+  const amb=vehicleScene.children.find(o=>o.isHemisphereLight);
+  const sun=vehicleScene.children.find(o=>o.isDirectionalLight);
+  if(amb)amb.intensity=n<.5?mix(day.ambient,dusk.ambient,n*2):mix(dusk.ambient,night.ambient,(n-.5)*2);
+  if(sun)sun.intensity=n<.5?mix(day.sun,dusk.sun,n*2):mix(dusk.sun,night.sun,(n-.5)*2);
+ }
+ if(vehicleModel){
+  vehicleModel.traverse(o=>{
+   if(!o.isMesh||!o.material)return;
+   const name=o.material.userData?.role;
+   if(name==='body')o.material.color.set(n>.55?0xf0eee8:0xfff1dc);
+   if(name==='glass')o.material.color.set(0x050b14);
+   if(name==='tail')o.material.color.set(n>.45?0xff123e:0xd83b55);
+   if(name==='head')o.material.color.set(n>.45?0xe8f7ff:0xb8c9d0);
+  });
+ }
+ const badge=$('runtime-audit');
+ if(badge){
+  const car=badge.textContent.match(/CAR:\s*(YES|NO)/)?.[1]||'NO';
+  badge.dataset.tod=target.phase;
+  badge.textContent='CAM: MAP-FOLLOW | TOD: '+target.phase+' | CAR: '+car+' | BUILD: '+TOD_BUILD;
+  badge.title='Lokalny czas: '+new Date().toLocaleTimeString('pl-PL')+' · automatyczny cykl dnia i nocy';
+ }
+}
+setInterval(()=>applyTimeOfDay(true),30000);
+
 function add3DBuildings(){
   if(!map.isStyleLoaded()){set3DDiagnostic('3D: STYLE…','loading');return}
   try{
@@ -112,7 +181,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='REARVIEW-1226P';
+const RUNTIME_BUILD='TOD-AUTO-1226R';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
@@ -124,7 +193,7 @@ function updateRuntimeAudit(){
  const carYes=hasObject&&layerPresent&&vehicleReady&&rendered&&!vehicleRenderError;
  const err=String(window.__carErr||vehicleRenderError||(!threeOK?'THREE global unavailable':!layerPresent?'custom layer not mounted':!hasObject?'car mesh/group missing':!vehicleReady?'onAdd not completed':!rendered?'render has not completed':'none')).replace(/\\s+/g,' ').slice(0,84);
  el.title='THREE='+threeOK+'; LAYER='+layerPresent+'; OBJECT='+hasObject+'; READY='+vehicleReady+'; FRAMES='+vehicleRenderCount+'; ERR='+err;
- el.textContent='THREE: '+(threeOK?'OK':'MISSING')+' | LAYER: '+(layerPresent?'OK':'MISSING')+' | CAR: '+(carYes?'YES':'NO')+' | ERR: '+err+' | BUILD: '+RUNTIME_BUILD;
+ el.textContent='CAM: MAP-FOLLOW | TOD: '+(todCurrent.phase||'AUTO')+' | CAR: '+(carYes?'OK':'NO')+' | BUILD: '+TOD_BUILD;
  el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';el.dataset.layer=layerPresent?'ok':'missing';el.dataset.three=threeOK?'ok':'missing';
 }
 // Restored 2D minimap helpers. The main MapLibre map remains untouched.
@@ -249,7 +318,7 @@ function createVehicleCustomLayer(){
     vehicleRenderer.setSize(canvas.clientWidth||canvas.width,canvas.clientHeight||canvas.height,false);
     vehicleRenderer.setViewport(0,0,canvas.width,canvas.height);
     vehicleRenderer.setScissorTest(false);
-    vehicleReady=true;vehicleRenderCount=0;
+    vehicleReady=true;vehicleRenderCount=0;applyTimeOfDay(true);
     console.info('[CAR] custom layer onAdd OK; meshes='+vehicleRoot.children.length);
     updateRuntimeAudit();
    }catch(error){
