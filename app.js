@@ -88,9 +88,9 @@ function add3DBuildings(){
       filter:['all',['has','render_height'],['!=',['get','hide_3d'],true]],
       paint:{
         'fill-extrusion-color':'#92999c',
-        'fill-extrusion-height':['max',3,['to-number',['get','render_height'],8]],
+        'fill-extrusion-height':['min',18,['max',3,['to-number',['get','render_height'],7]]],
         'fill-extrusion-base':['max',0,['to-number',['get','render_min_height'],0]],
-        'fill-extrusion-opacity':0.72,
+        'fill-extrusion-opacity':0.48,
         'fill-extrusion-vertical-gradient':true
       }
     },before);
@@ -141,34 +141,42 @@ function createVehicleCustomLayer(){
  if(vehicleLayer||!window.THREE||!map.isStyleLoaded())return;
  vehicleLayer={id:'gtavi-procedural-car',type:'custom',renderingMode:'3d',
   onAdd(mapInstance,gl){
-   vehicleScene=new THREE.Scene();vehicleCamera=new THREE.Camera();
-   vehicleScene.add(new THREE.HemisphereLight(0xffffff,0x59616a,1.5));
-   const sun=new THREE.DirectionalLight(0xffdfc1,1.5);sun.position.set(-30,60,-40);vehicleScene.add(sun);
-   vehicleRoot=new T.Group();vehicleModel=makeVehicleModel();vehicleRoot.add(vehicleModel);vehicleScene.add(vehicleRoot);
-   vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false});
-   vehicleRenderer.autoClear=false;vehicleReady=true;
-   console.info('[3D] sports car custom layer mounted');
+   try{
+    vehicleScene=new THREE.Scene();vehicleCamera=new THREE.Camera();
+    vehicleScene.add(new THREE.HemisphereLight(0xeaf5ff,0x34404b,1.9));
+    const sun=new THREE.DirectionalLight(0xffdfc1,2.0);sun.position.set(-30,60,-40);vehicleScene.add(sun);
+    vehicleRoot=new THREE.Group();vehicleModel=makeVehicleModel();vehicleRoot.add(vehicleModel);vehicleScene.add(vehicleRoot);
+    vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false,alpha:true});
+    vehicleRenderer.autoClear=false;vehicleRenderer.setPixelRatio(1);
+    vehicleReady=true;console.info('[3D CAR] custom layer mounted');
+   }catch(error){vehicleReady=false;console.error('[3D CAR] onAdd failed',error);set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
   },
   render(gl,matrix){
    if(!vehicleReady||!vehicleModel||!position)return;
-   const mc=maplibregl.MercatorCoordinate.fromLngLat({lng:position[0],lat:position[1]},0.35);
-   const scale=mc.meterInMercatorCoordinateUnits();
-   const bearing=(Number.isFinite(currentHeading)?currentHeading:0)*Math.PI/180;
-   const modelMatrix=new THREE.Matrix4()
-    .makeTranslation(mc.x,mc.y,mc.z)
-    .multiply(new THREE.Matrix4().makeRotationZ(-bearing))
-    .multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2))
-    .scale(new THREE.Vector3(scale,-scale,scale));
-   vehicleCamera.projectionMatrix.fromArray(matrix).multiply(modelMatrix);
-   vehicleCamera.projectionMatrixInverse.copy(vehicleCamera.projectionMatrix).invert();
-   vehicleRoot.position.set(0,0,0);vehicleRoot.rotation.set(0,0,0);vehicleRoot.scale.set(1,1,1);
-   vehicleRenderer.resetState();
-   vehicleRenderer.render(vehicleScene,vehicleCamera);
+   try{
+    const merc=maplibregl.MercatorCoordinate.fromLngLat({lng:position[0],lat:position[1]},0.45);
+    const unit=merc.meterInMercatorCoordinateUnits();
+    const bearing=(Number.isFinite(currentHeading)?currentHeading:0)*Math.PI/180;
+    // Local car axes: +Y is roof/up, -Z is the bonnet/front.
+    // Convert metres to Mercator units, flip Mercator Y, then orient to compass bearing.
+    const modelTransform=new THREE.Matrix4()
+      .makeTranslation(merc.x,merc.y,merc.z)
+      .multiply(new THREE.Matrix4().makeScale(unit,-unit,unit))
+      .multiply(new THREE.Matrix4().makeRotationX(Math.PI/2))
+      .multiply(new THREE.Matrix4().makeRotationY(-bearing));
+    vehicleCamera.projectionMatrix.fromArray(matrix).multiply(modelTransform);
+    vehicleCamera.projectionMatrixInverse.copy(vehicleCamera.projectionMatrix).invert();
+    vehicleRoot.position.set(0,0,0);vehicleRoot.rotation.set(0,0,0);vehicleRoot.scale.set(1,1,1);
+    vehicleRenderer.resetState();vehicleRenderer.render(vehicleScene,vehicleCamera);vehicleRenderer.resetState();
+   }catch(error){console.error('[3D CAR] render failed',error);set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
   },
   onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleReady=false;}
  };
- const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;
- map.addLayer(vehicleLayer,before);
+ try{
+  const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;
+  map.addLayer(vehicleLayer,before);
+  console.info('[3D CAR] layer added to MapLibre');
+ }catch(error){vehicleLayer=null;console.error('[3D CAR] addLayer failed',error);set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
 }
 function refreshVehicleLayer(){if(vehicleLayer&&map.getLayer(vehicleLayer.id))map.triggerRepaint()}
 function enterGameplay3D(){
