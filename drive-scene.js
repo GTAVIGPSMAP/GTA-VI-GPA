@@ -133,3 +133,6 @@ function frame(t){if(!running)return;requestAnimationFrame(frame);const dt=Math.
 function setMode(m){mode=m;applyTOD()}
 function status(){return {model:modelState,camera:'CHASE',tod:tod(),build:BUILD,error:window.__driveSceneError||''}}
 window.DriveScene={init,update,setMode,status,BUILD};
+window.addEventListener('load',init,{once:true});
+window.addEventListener('DOMContentLoaded',()=>{const b=$('tod-toggle');if(b)b.addEventListener('click',()=>{mode=mode==='AUTO'?'DAY':mode==='DAY'?'NIGHT':'AUTO';setMode(mode);b.textContent='PORA: '+mode})});
+setInterval(()=>{if(running)applyTOD()},60000);
