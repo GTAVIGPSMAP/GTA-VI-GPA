@@ -85,7 +85,7 @@ function applyTOD(){
 }
 async function loadCar(){
  const loader=new GLTFLoader();
- const candidates=['./assets/car.glb','https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb'];
+ const candidates=['https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb','./assets/car.glb'];
  for(const url of candidates){
   try{const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));car=gltf.scene;carRoot.add(car);
    const bounds=new THREE.Box3().setFromObject(car),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -117,14 +117,13 @@ function update(pos,hdg,coords){
  if(!running||!pos)return;
  lastPosition=pos.slice();heading=Number.isFinite(hdg)?hdg:heading;
  const delta=((heading-smoothedHeading+540)%360)-180;smoothedHeading=(smoothedHeading+delta*.22+360)%360;
- carRoot.rotation.y=Math.PI/2-smoothedHeading*Math.PI/180;
+ carRoot.rotation.y=-smoothedHeading*Math.PI/180;
  const rad=smoothedHeading*Math.PI/180;
  const look=new THREE.Vector3(Math.sin(rad)*10,1.0,-Math.cos(rad)*10);
  camera.position.lerp(new THREE.Vector3(-Math.sin(rad)*6.8,2.0,Math.cos(rad)*6.8),.16);
  camera.lookAt(look);
  if(coords?.length&&coords!==worldRouteRef){routeCoords=coords;buildWorld(coords)}
  if(worldOrigin){const lat0=worldOrigin[1]*Math.PI/180;const east=(pos[0]-worldOrigin[0])*111320*Math.cos(lat0),north=(pos[1]-worldOrigin[1])*111320;for(const g of [roadGroup,cityGroup,trafficGroup]){g.position.x=-east;g.position.z=north}}
- applyTOD();
 }
 function frame(t){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastFrame)/1000||.016);lastFrame=t;
  if(car){car.position.y=.02+Math.sin(t*.002)*.008}
