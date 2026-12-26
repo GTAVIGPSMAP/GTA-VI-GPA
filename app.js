@@ -41,10 +41,20 @@ function applyViceCityMapPalette(){
   }catch(e){console.warn('Vice City map palette could not be fully applied',e)}
 }
 function add3DBuildings(){
- // OSM building footprints are simplified polygons; extruding them creates the
- // blocky toy-city look. Keep the footprints flat until photogrammetry is available.
- const existing=map.getLayer('custom-3d-buildings');
- if(existing)map.removeLayer('custom-3d-buildings');
+  // Liberty style includes its own OSM 3D extrusion layers. Hide every extrusion:
+  // they are simple footprint prisms and create the block-city look on mobile.
+  const hideExtrusions=()=>{
+    if(!map.isStyleLoaded())return;
+    for(const layer of map.getStyle().layers||[]){
+      if(layer.type==='fill-extrusion' && map.getLayer(layer.id)){
+        try{map.setLayoutProperty(layer.id,'visibility','none')}catch(e){}
+      }
+    }
+    const custom=map.getLayer('custom-3d-buildings');
+    if(custom)map.removeLayer('custom-3d-buildings');
+  };
+  hideExtrusions();
+  map.on('styledata',hideExtrusions);
 }
 
 
