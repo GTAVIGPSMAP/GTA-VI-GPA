@@ -112,7 +112,7 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='CARDEBUG-1226E';
+const RUNTIME_BUILD='CARLAYER-1226F';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
@@ -195,9 +195,15 @@ function makeVehicleModel(){
  return g;
 }
 function createVehicleCustomLayer(){
- if(vehicleLayer){updateRuntimeAudit();return}
+ // A JS layer object is not proof that MapLibre mounted it. The previous
+ // guard returned forever when vehicleLayer existed but style reload removed it.
+ if(vehicleLayer&&map?.getLayer(vehicleLayer.id)){updateRuntimeAudit();return}
+ if(vehicleLayer&&!map?.getLayer(vehicleLayer.id)){
+  console.warn('[CAR] stale custom-layer reference; rebuilding after style reload');
+  vehicleLayer=null;vehicleReady=false;vehicleRenderCount=0;
+ }
  if(!window.THREE){vehicleRenderError='THREE global missing';window.__carErr=vehicleRenderError;console.error('[CAR] Three.js library unavailable');updateRuntimeAudit();return}
- if(!map||!map.isStyleLoaded()){console.info('[CAR] waiting for MapLibre style.load');return}
+ if(!map||!map.isStyleLoaded()){console.info('[CAR] waiting for MapLibre style.load');window.__carErr='MapLibre style not loaded; retry queued';if(map){map.once('idle',()=>{if(!map.getLayer('car-3d'))createVehicleCustomLayer()})}updateRuntimeAudit();return}
  vehicleRenderError='';window.__carErr='';
  vehicleLayer={id:'car-3d',type:'custom',renderingMode:'3d',
   onAdd(mapInstance,gl){
