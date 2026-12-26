@@ -292,3 +292,20 @@ body.gameplay-3d #app::after{display:none!important}
 body.gameplay-3d .maplibregl-ctrl-top-right{display:none!important}
 body.gameplay-3d .car-marker{display:none!important}
 @media(max-height:700px){body.gameplay-3d #mini-map{width:108px!important;height:108px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important}}
+
+
+/* CHASE-3D-1226Z — independent Three.js scene; MapLibre stays in the 2D inset. */
+#game3d{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:2;background:#101827;touch-action:none}
+body.gameplay-3d #game3d{display:block!important;visibility:visible!important}
+body.gameplay-3d #map{display:none!important;visibility:hidden!important}
+body.gameplay-3d #mini-map{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;z-index:12!important;left:14px!important;right:auto!important;top:auto!important;bottom:calc(18px + env(safe-area-inset-bottom))!important;width:124px!important;height:124px!important;border-radius:13px!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.82)!important;box-shadow:0 6px 22px #000b!important;background:#121b25!important;pointer-events:none!important}
+body.gameplay-3d #mini-map .maplibregl-canvas{filter:none!important}
+body.gameplay-3d #mini-map .maplibregl-ctrl{display:none!important}
+body.gameplay-3d .topbar{z-index:14!important}
+body.gameplay-3d .nav-banner{z-index:14!important;top:calc(76px + env(safe-area-inset-top))!important}
+body.gameplay-3d .hud{z-index:14!important}
+body.gameplay-3d #runtime-audit{display:block!important;position:absolute!important;z-index:20!important;top:calc(124px + env(safe-area-inset-top))!important;right:10px!important;left:auto!important;bottom:auto!important;max-width:calc(100% - 20px);font-size:8px!important;padding:5px 7px!important}
+#tod-toggle{display:none;position:absolute;z-index:21;top:calc(164px + env(safe-area-inset-top));right:10px;border:1px solid #6be4d0aa;border-radius:8px;background:#08131ddd;color:#a6f5e1;padding:6px 8px;font:800 8px ui-monospace,monospace;letter-spacing:.5px}
+body.gameplay-3d #tod-toggle{display:block}
+body.gameplay-3d .map-credit{display:none!important}
+@media(max-height:700px){body.gameplay-3d #mini-map{width:108px!important;height:108px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important}body.gameplay-3d #runtime-audit{top:calc(116px + env(safe-area-inset-top))!important}body.gameplay-3d #tod-toggle{top:calc(150px + env(safe-area-inset-top))!important}}
