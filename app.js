@@ -106,7 +106,7 @@ function add3DBuildings(){
 }
 
 /* True third-person Three.js driving view. MapLibre remains GPS/router + inset minimap. */
-let gameRenderer=null,gameScene=null,gameCamera=null,gameCar=null,gameWorld=null,chaseCamera=null,currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0,testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveLastTime=0,testDriveTotal=0,gameRoutePoints=[],gameRouteOrigin=null,gameRouteScaleX=1,gameRouteLengths=[],gameRouteTotal=0,gameLastFrame=0;
+let gameRenderer=null,gameScene=null,gameCamera=null,gameCar=null,gameWorld=null,chaseCamera=null,currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0,testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveLastTime=0,testDriveTotal=0,gameRoutePoints=[],gameRouteOrigin=null,gameRouteScaleX=1,gameRouteLengths=[],gameRouteTotal=0,gameLastFrame=0,gameSky=null;
 function initGameplay3D(){
  if(!window.THREE)throw Error('Three.js CDN nie został załadowany');
  if(gameRenderer)return;
@@ -117,12 +117,12 @@ function initGameplay3D(){
  gameScene=new T.Scene();gameScene.background=new T.Color(0xf0a078);gameScene.fog=new T.FogExp2(0xf0a078,.0024);
  gameCamera=new T.PerspectiveCamera(62,innerWidth/innerHeight,.1,850);
  chaseCamera=window.ChaseCamera3D?new window.ChaseCamera3D(gameCamera,{rear:8.5,height:3.1,lookAhead:22,spring:5.2,damping:1.05,yawDamping:4.2,pitchDamping:3.2,fovIdle:58,fovFast:66,shake:.004}):null;
- const sky=new T.Mesh(new T.SphereGeometry(800,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}',fragmentShader:'varying vec3 v;void main(){float h=normalize(v).y;vec3 c=mix(vec3(1.,.55,.29),vec3(.86,.31,.43),smoothstep(-.16,.02,h));c=mix(c,vec3(.3,.2,.4),smoothstep(.02,.24,h));c=mix(c,vec3(.045,.065,.16),smoothstep(.24,.7,h));gl_FragColor=vec4(c,1.);}'}));gameScene.add(sky);
+ gameSky=new T.Mesh(new T.SphereGeometry(800,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}',fragmentShader:'varying vec3 v;void main(){float h=normalize(v).y;vec3 c=mix(vec3(1.,.55,.29),vec3(.86,.31,.43),smoothstep(-.16,.02,h));c=mix(c,vec3(.3,.2,.4),smoothstep(.02,.24,h));c=mix(c,vec3(.045,.065,.16),smoothstep(.24,.7,h));gl_FragColor=vec4(c,1.);}'}));gameScene.add(gameSky);
  gameScene.add(new T.HemisphereLight(0xffdfd1,0x263244,1.4));
  const sun=new T.DirectionalLight(0xffb477,2.1);sun.position.set(-80,45,-120);gameScene.add(sun);
  const fill=new T.DirectionalLight(0x9bbce8,.8);fill.position.set(20,70,30);gameScene.add(fill);
  gameWorld=new T.Group();gameScene.add(gameWorld);buildGameplayCar();if(route)updateGameplayRoute();
- addEventListener('resize',resizeGameplay3D);gameLastFrame=performance.now();requestAnimationFrame(renderGameplay3D);
+ addEventListener('resize',resizeGameplay3D);gameLastFrame=performance.now();
 }
 function resizeGameplay3D(){if(!gameRenderer)return;gameRenderer.setSize(innerWidth,innerHeight,false);gameCamera.aspect=innerWidth/innerHeight;gameCamera.updateProjectionMatrix();map?.resize()}
 function gameMat(color,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
@@ -166,7 +166,7 @@ function nearestRoutePose(lngLat){if(!gameRoutePoints.length)return {point:new T
 function renderGameplay3D(now=performance.now()){
  const dt=Math.min(.05,Math.max(.001,(now-gameLastFrame)/1000||1/60));gameLastFrame=now;
  if(testDriveActive&&gameRoutePoints.length){testDriveDistance=Math.min(gameRouteTotal,testDriveDistance+testDriveSpeed*dt);let i=1;while(i<gameRouteLengths.length-1&&gameRouteLengths[i]<testDriveDistance)i++;const t=Math.max(0,Math.min(1,(testDriveDistance-gameRouteLengths[i-1])/Math.max(.001,gameRouteLengths[i]-gameRouteLengths[i-1]))),p=gameRoutePoints[i-1].clone().lerp(gameRoutePoints[i],t),heading=Math.atan2(gameRoutePoints[i].x-gameRoutePoints[i-1].x,-(gameRoutePoints[i].z-gameRoutePoints[i-1].z));position=[gameRouteOrigin[0]+p.x/gameRouteScaleX,gameRouteOrigin[1]-p.z/111320];currentHeading=(heading*180/Math.PI+360)%360;currentSpeedKmh=Math.round(testDriveSpeed*3.6);$('speed').textContent=currentSpeedKmh;const remain=Math.max(0,gameRouteTotal-testDriveDistance);$('remaining').textContent=formatDistance(remain);$('eta').textContent=formatDuration(remain/testDriveSpeed);$('progress').style.width=(100*testDriveDistance/gameRouteTotal)+'%';$('gpsState').textContent='TRYB TESTOWY';$('accuracy').textContent='SYMULACJA GPS';if(remain<=.5){testDriveActive=false;currentSpeedKmh=0;$('speed').textContent='0';$('gpsState').textContent='TEST ZAKOŃCZONY';status('Test jazdy zakończony.')}}
- if(gameRenderer&&gameCar&&document.body.classList.contains('gameplay-3d')){const pose=position?nearestRoutePose(position):{point:new THREE.Vector3(),heading:currentHeading*Math.PI/180,grade:0};gameCar.position.copy(pose.point);gameCar.position.y+=.08;gameCar.rotation.y=pose.heading;if(chaseCamera)chaseCamera.update({vehicle:gameCar,heading:pose.heading,speed:currentSpeedKmh,delta:dt,grade:pose.grade,lateralAccel:lateralAcceleration,roadQuality:.12});else{const f=new THREE.Vector3(Math.sin(pose.heading),0,-Math.cos(pose.heading));gameCamera.position.copy(gameCar.position).addScaledVector(f,-8).add(new THREE.Vector3(0,3.2,0));gameCamera.lookAt(gameCar.position.clone().addScaledVector(f,20))}gameRenderer.render(gameScene,gameCamera)}
+ if(gameRenderer&&gameCar&&document.body.classList.contains('gameplay-3d')){const pose=position?nearestRoutePose(position):{point:new THREE.Vector3(),heading:currentHeading*Math.PI/180,grade:0};gameCar.position.copy(pose.point);gameCar.position.y+=.08;gameCar.rotation.y=pose.heading;if(chaseCamera)chaseCamera.update({vehicle:gameCar,heading:pose.heading,speed:currentSpeedKmh,delta:dt,grade:pose.grade,lateralAccel:lateralAcceleration,roadQuality:.12});else{const f=new THREE.Vector3(Math.sin(pose.heading),0,-Math.cos(pose.heading));gameCamera.position.copy(gameCar.position).addScaledVector(f,-8).add(new THREE.Vector3(0,3.2,0));gameCamera.lookAt(gameCar.position.clone().addScaledVector(f,20))}if(gameSky)gameSky.position.copy(gameCamera.position);gameRenderer.render(gameScene,gameCamera)}
  requestAnimationFrame(renderGameplay3D);
 }
 let chaseCameraLastAt=0,chaseCameraHeading=null,chaseCameraCenter=null;
