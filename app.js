@@ -107,7 +107,7 @@ function add3DBuildings(){
 
 /* MapLibre owns all roads, intersections, roundabouts and buildings.
    Three.js contributes only a sports-car custom layer in MapLibre's WebGL context. */
-let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleModel=null,vehicleReady=false;
+let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleReady=false;
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
 function makeVehicleModel(){
@@ -144,7 +144,7 @@ function createVehicleCustomLayer(){
    vehicleScene=new THREE.Scene();vehicleCamera=new THREE.Camera();
    vehicleScene.add(new THREE.HemisphereLight(0xffffff,0x59616a,1.5));
    const sun=new THREE.DirectionalLight(0xffdfc1,1.5);sun.position.set(-30,60,-40);vehicleScene.add(sun);
-   vehicleModel=makeVehicleModel();vehicleScene.add(vehicleModel);
+   vehicleRoot=new T.Group();vehicleModel=makeVehicleModel();vehicleRoot.add(vehicleModel);vehicleScene.add(vehicleRoot);
    vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false});
    vehicleRenderer.autoClear=false;vehicleReady=true;
    console.info('[3D] sports car custom layer mounted');
@@ -153,15 +153,16 @@ function createVehicleCustomLayer(){
    if(!vehicleReady||!vehicleModel||!position)return;
    const mc=maplibregl.MercatorCoordinate.fromLngLat({lng:position[0],lat:position[1]},0);
    const meterScale=mc.meterInMercatorCoordinateUnits();
-   vehicleModel.position.set(mc.x,0,mc.y);
-   vehicleModel.scale.set(meterScale,-meterScale,meterScale);
-   vehicleModel.rotation.set(0,-currentHeading*Math.PI/180,0);
+   vehicleRoot.position.set(mc.x,mc.y,0);
+   vehicleRoot.scale.set(meterScale,-meterScale,meterScale);
+   vehicleRoot.rotation.set(Math.PI/2,0,0);
+   vehicleModel.rotation.y=-currentHeading*Math.PI/180;
    vehicleCamera.projectionMatrix.fromArray(matrix);
    vehicleCamera.projectionMatrixInverse.copy(vehicleCamera.projectionMatrix).invert();
    vehicleRenderer.resetState();vehicleRenderer.render(vehicleScene,vehicleCamera);
    map.triggerRepaint();
   },
-  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleModel=null;vehicleReady=false;}
+  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleReady=false;}
  };
  const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;
  map.addLayer(vehicleLayer,before);
@@ -205,8 +206,8 @@ function advanceTestDrive(now){
   currentSpeedKmh=Math.round(testDriveSpeed*3.6);$('speed').textContent=currentSpeedKmh;
   const remain=Math.max(0,testDriveTotal-testDriveDistance);$('remaining').textContent=formatDistance(remain);$('eta').textContent=formatDuration(remain/testDriveSpeed);
   $('gpsState').textContent='TRYB TESTOWY';$('accuracy').textContent='SYMULACJA GPS';
-  if(now-lastMiniMapUpdate>450){map.jumpTo({center:position,zoom:16,pitch:0,bearing:0});lastMiniMapUpdate=now}
-  updateChaseCamera(true);refreshVehicleLayer();
+  if(now-lastMiniMapUpdate>320){updateChaseCamera();lastMiniMapUpdate=now}
+  refreshVehicleLayer();
   if(testDriveDistance>=testDriveTotal){testDriveActive=false;$('gpsState').textContent='TEST ZAKOŃCZONY';$('speed').textContent='0';status('Test jazdy zakończony.')}
  }
  requestAnimationFrame(advanceTestDrive);
