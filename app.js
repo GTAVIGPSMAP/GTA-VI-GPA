@@ -75,13 +75,13 @@ function addCar3DLayer(){
    part(new T.BoxGeometry(1.7,.12,1.05),paint,0,1.28,-.05);
    part(new T.BoxGeometry(1.78,.16,.34),paint,0,.48,2.08);
    part(new T.BoxGeometry(1.78,.15,.3),dark,0,.48,-2.08);
-   part(new T.BoxGeometry(1.72,.1,.16),red,0,.73,2.2);
-   part(new T.BoxGeometry(1.72,.1,.13),white,0,.73,-2.2);
+   part(new T.BoxGeometry(1.72,.1,.16),red,0,.73,-2.2);
+   part(new T.BoxGeometry(1.72,.1,.13),white,0,.73,2.2);
    for(const x of [-.94,.94])for(const z of [-1.42,1.42]){
     const tire=part(new T.CylinderGeometry(.39,.39,.22,20),rubber,x,.4,z);tire.rotation.z=Math.PI/2;
     const hub=part(new T.CylinderGeometry(.2,.2,.235,16),rim,x,.4,z);hub.rotation.z=Math.PI/2;
    }
-   for(const x of [-.62,.62]){part(new T.BoxGeometry(.36,.12,.08),red,x,.67,2.23);part(new T.BoxGeometry(.34,.1,.08),white,x,.67,-2.23)}
+   for(const x of [-.62,.62]){part(new T.BoxGeometry(.36,.12,.08),red,x,.67,-2.23);part(new T.BoxGeometry(.34,.1,.08),white,x,.67,2.23)}
    this.root=new T.Group();this.root.rotation.x=Math.PI/2;this.root.add(car);this.scene.add(this.root);this.car=car;
    this.renderer=new T.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
   },
@@ -95,7 +95,7 @@ function addCar3DLayer(){
     this.root.visible=document.body.classList.contains('camera-3d');
    }
    this.camera.projectionMatrix=new T.Matrix4().fromArray(matrix);
-   this.renderer.resetState();this.renderer.render(this.scene,this.camera);map.triggerRepaint();
+   this.renderer.resetState();this.renderer.render(this.scene,this.camera);
   }
  };
  map.addLayer(car3DLayer);car3DReady=true;
