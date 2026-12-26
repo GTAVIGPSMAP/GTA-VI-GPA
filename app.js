@@ -5,6 +5,7 @@ const routeSource='https://router.project-osrm.org/route/v1/driving/';
 map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:75,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
 map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');add3DBuildings();});
+map.on('error',e=>{console.error('[MapLibre]',e?.error||e);if($('three-d-status')&&$('view3d')?.classList.contains('active'))set3DDiagnostic('3D: MAP ERR · kafelki / WebGL','error')});
 function applyViceCityMapPalette(){
   try{
     const layers=map.getStyle().layers||[];
@@ -40,42 +41,50 @@ function applyViceCityMapPalette(){
     }
   }catch(e){console.warn('Vice City map palette could not be fully applied',e)}
 }
+function set3DDiagnostic(message,state='ok'){
+  const el=$('three-d-status');
+  if(!el)return;
+  el.textContent=message;
+  el.dataset.state=state;
+}
 function add3DBuildings(){
-  if(!map.isStyleLoaded())return;
+  if(!map.isStyleLoaded()){set3DDiagnostic('3D: STYLE…','loading');return}
   try{
-    // Liberty already loads OpenFreeMap's vector source as "openmaptiles".
-    // Reuse it instead of creating a second source, so source-layer names and
-    // tile metadata exactly match the base style.
-    const sourceId='openmaptiles';
-    if(!map.getSource(sourceId)){
-      status('Brak źródła kafelków OpenFreeMap — budynki 3D niedostępne.');
+    const style=map.getStyle();
+    const sources=style.sources||{};
+    let sourceId=map.getSource('openmaptiles')?'openmaptiles':null;
+    if(!sourceId){
+      sourceId=Object.keys(sources).find(id=>sources[id]?.type==='vector'&&
+        (sources[id]?.url||'').includes('openfreemap.org/planet'))||null;
+    }
+    if(!sourceId){
+      set3DDiagnostic('3D: ERR · brak źródła wektorowego','error');
+      console.error('[3D] OpenFreeMap vector source not found',Object.keys(sources));
       return;
     }
-    if(map.getLayer('ofm-buildings-3d'))map.removeLayer('ofm-buildings-3d');
-    const layers=map.getStyle().layers||[];
-    const labelLayer=layers.find(layer=>layer.type==='symbol'&&layer.layout&&layer.layout['text-field']);
+    const existing=map.getLayer('ofm-buildings-3d');
+    if(existing)map.removeLayer('ofm-buildings-3d');
+    const before=(style.layers||[]).find(l=>l.type==='symbol'&&l.layout&&l.layout['text-field'])?.id;
     map.addLayer({
-      id:'ofm-buildings-3d',
-      type:'fill-extrusion',
-      source:sourceId,
-      'source-layer':'building',
-      minzoom:14,
-      filter:['has','render_height'],
+      id:'ofm-buildings-3d',type:'fill-extrusion',source:sourceId,
+      'source-layer':'building',minzoom:14,
+      filter:['all',['has','render_height'],['!=',['get','hide_3d'],true]],
       paint:{
-        'fill-extrusion-color':'#b9c3c2',
-        'fill-extrusion-height':['coalesce',['get','render_height'],6],
-        'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
-        'fill-extrusion-opacity':0.94,
+        'fill-extrusion-color':['coalesce',['get','colour'],'#b9c3c2'],
+        'fill-extrusion-height':['max',3,['to-number',['get','render_height'],8]],
+        'fill-extrusion-base':['max',0,['to-number',['get','render_min_height'],0]],
+        'fill-extrusion-opacity':0.92,
         'fill-extrusion-vertical-gradient':true
       }
-    },labelLayer?.id);
-    try{
-      map.setLight({anchor:'map',position:[1.15,235,35],color:'#fff0dc',intensity:0.55});
-    }catch(e){}
-    status('Mapa 3D: wczytano warstwę budynków OpenFreeMap.');
+    },before);
+    try{map.setLight({anchor:'map',position:[1.15,235,35],color:'#fff0dc',intensity:0.55})}catch(lightError){console.warn('[3D] Lighting unavailable',lightError)}
+    const active=map.getLayer('ofm-buildings-3d');
+    if(!active)throw new Error('Warstwa budynków nie została zamontowana');
+    set3DDiagnostic('3D: MAP + BUDYNKI OK','ok');
+    console.info('[3D] buildings layer mounted', {sourceId,sourceLayer:'building',minzoom:14});
   }catch(e){
-    console.error('OpenFreeMap 3D buildings error',e);
-    status('Nie udało się uruchomić budynków 3D: '+(e.message||'błąd warstwy'));
+    console.error('[3D] building layer init failed',e);
+    set3DDiagnostic('3D: ERR · '+String(e.message||e).slice(0,44),'error');
   }
 }
 
@@ -189,7 +198,7 @@ let chaseCameraLastAt=0,chaseCameraHeading=null,chaseCameraCenter=null;
 function updateChaseCamera(force=false){
  if(!position||!map||!map.isStyleLoaded())return;
  const now=performance.now();
- if(!force&&now-chaseCameraLastAt<650)return;
+ if(!force&&now-chaseCameraLastAt<700)return;
  chaseCameraLastAt=now;
  const raw=Number.isFinite(currentHeading)?currentHeading:map.getBearing();
  if(chaseCameraHeading===null)chaseCameraHeading=raw;
@@ -209,15 +218,15 @@ function updateChaseCamera(force=false){
    pitch:is3d?70:0,
    bearing:is3d?chaseCameraHeading:0,
    padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.27)}:{top:0,bottom:0},
-   duration:force?650:820,
+   duration:force?420:480,
    easing:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,
    essential:true
  });
 }
-function enterGameplay3D(){document.body.classList.add('camera-3d');map.resize();status('Widok 3D: prawdziwe ulice i budynki mapowe.');}
+function enterGameplay3D(){try{document.body.classList.add('camera-3d');map.resize();if(!map.isStyleLoaded())throw new Error('Mapa jeszcze się ładuje');add3DBuildings();set3DDiagnostic(map.getLayer('ofm-buildings-3d')?'3D: MAP + BUDYNKI OK':'3D: FALLBACK · bez budynków',map.getLayer('ofm-buildings-3d')?'ok':'fallback');status('Widok 3D: kamera pościgowa MapLibre.')}catch(e){console.error('[3D] enter failed',e);set3DDiagnostic('3D: ERR · '+String(e.message||e).slice(0,44),'error');status('Błąd trybu 3D: '+(e.message||e))}}
 function leaveGameplay3D(){document.body.classList.remove('gameplay-3d');}
 
-function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),16.2):Math.max(map.getZoom(),14),pitch:is3d?66:0,bearing:is3d?currentHeading:0,padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.27)}:{top:0,bottom:0},duration:900,essential:true});if(is3d&&position)setTimeout(()=>updateChaseCamera(true),950)}
+function setView(mode){try{const is3d=mode==='3d';$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));if(is3d){enterGameplay3D()}else{document.body.classList.remove('camera-3d');set3DDiagnostic('3D: OFF','off')}const center=position||map.getCenter().toArray();map.stop();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),16):Math.max(map.getZoom(),14),pitch:is3d?70:0,bearing:is3d?currentHeading:0,padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.24)}:{top:0,bottom:0},duration:650,essential:true});if(is3d){setTimeout(()=>{if($('view3d').classList.contains('active')){map.setPitch(70);if(position)updateChaseCamera(true);set3DDiagnostic(map.getLayer('ofm-buildings-3d')?'3D: MAP + BUDYNKI OK':'3D: FALLBACK · brak warstwy',map.getLayer('ofm-buildings-3d')?'ok':'fallback')}},700)}}catch(e){console.error('[3D] toggle failed',e);set3DDiagnostic('3D: ERR · '+String(e.message||e).slice(0,44),'error');status('Nie udało się przełączyć widoku 3D: '+(e.message||e))}}
 $('view2d').onclick=()=>setView('2d');$('view3d').onclick=()=>setView('3d');
 function locate(){if(!navigator.geolocation){status('Ta przeglądarka nie obsługuje GPS.');return}status('Pobieranie lokalizacji…');navigator.geolocation.getCurrentPosition(p=>{updatePosition(p);if(watchId===null)watchId=navigator.geolocation.watchPosition(updatePosition,onGeoError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})},onGeoError,{enableHighAccuracy:true,timeout:15000,maximumAge:2000})}
 function onGeoError(e){$('gpsState').textContent='GPS · BŁĄD';status(e.code===1?'Brak zgody na lokalizację. Włącz ją dla Safari.':'Nie udało się pobrać GPS: '+e.message)}
