@@ -223,3 +223,5 @@ body.gameplay-3d .car-marker{display:none!important}
 body.gameplay-3d .maplibregl-ctrl-top-right{display:none!important}
 body.gameplay-3d .map-credit{display:block!important;z-index:4}
 body.gameplay-3d #three-d-status{display:none!important}
+
+body.gameplay-3d #app::before{content:"";position:absolute;z-index:3;pointer-events:none;left:0;right:0;top:0;height:22vh;background:linear-gradient(180deg,rgba(43,31,67,.30),rgba(176,82,117,.12) 48%,rgba(255,157,104,0));}
