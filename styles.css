@@ -99,3 +99,41 @@ body.camera-3d #map canvas{outline:none;}
 .three-d-status[data-state="off"]{display:none}
 body.camera-3d .car-marker{opacity:1!important}
 @media(max-height:700px){.three-d-status{top:calc(112px + env(safe-area-inset-top))}}
+
+
+/* Vice City night map finish: deep charcoal streets, cool building silhouettes. */
+body.camera-3d #map{background:#111722!important}
+body.camera-3d .maplibregl-canvas{filter:saturate(.78) contrast(1.12) brightness(.78)}
+body.camera-3d .maplibregl-ctrl-top-right{opacity:.55}
+body.camera-3d .three-d-status{display:none!important}
+
+/* Lightweight perspective car marker placeholder (CSS, no heavy WebGL pass). */
+body.camera-3d .car-marker{
+  width:46px;height:62px;
+  filter:drop-shadow(0 8px 8px rgba(0,0,0,.7)) drop-shadow(0 0 9px rgba(255,79,145,.24));
+  perspective:180px;
+}
+body.camera-3d .car-body{
+  width:29px;height:52px;
+  border-radius:11px 11px 8px 8px;
+  transform:rotateX(22deg) translateY(-1px);
+  transform-style:preserve-3d;
+  background:linear-gradient(90deg,#6e274f 0%,#ff7aa9 17%,#e83e83 52%,#92275f 88%,#4c1c3e 100%);
+  border:1px solid rgba(255,226,239,.95);
+  box-shadow:inset 3px 0 5px #fff8,inset -4px 0 5px #270b28,0 5px 0 #4e193f,0 0 16px #ff4f9166;
+}
+body.camera-3d .car-body:before{
+  content:"";position:absolute;left:4px;top:10px;width:19px;height:24px;
+  border-radius:7px 7px 4px 4px;
+  background:linear-gradient(145deg,#b9e8ef,#34546b 58%,#152a3a);
+  border:1px solid #d5faff99;
+  box-shadow:inset 0 0 5px #d5faff55;
+}
+body.camera-3d .car-body:after{
+  content:"";position:absolute;left:4px;bottom:3px;width:19px;height:5px;
+  border-radius:3px;background:linear-gradient(90deg,#ffb5c3,#ff244f 40%,#ff244f 60%,#ffb5c3);
+  box-shadow:0 0 8px #ff244f,0 0 13px #ff244f88;
+}
+body.camera-3d .car-glass{display:none}
+body.camera-3d .car-rear-glass{display:none}
+body.camera-3d .car-headlights{top:2px;left:4px;width:6px;height:3px;box-shadow:17px 0 #fff3bf,0 0 8px #fff3bf}
