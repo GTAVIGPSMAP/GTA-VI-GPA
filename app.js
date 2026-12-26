@@ -112,19 +112,20 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='CARFIX-1226D';
+const RUNTIME_BUILD='CARDEBUG-1226E';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
- let glOK=false;
- try{const gl=map?.getCanvas()?.getContext('webgl2')||map?.getCanvas()?.getContext('webgl');glOK=!!gl&&!gl.isContextLost()}catch(e){}
- const carGroup=vehicleRoot;
- const hasObject=!!(carGroup&&vehicleModel&&vehicleModel.children.length>0&&carGroup.children.includes(vehicleModel));
- const layerPresent=!!(vehicleLayer&&map?.getLayer(vehicleLayer.id));
+ let glOK=false,threeOK=!!(window.THREE&&window.THREE.WebGLRenderer);
+ try{const gl=map?.getCanvas()?.getContext('webgl2')||map?.getCanvas()?.getContext('webgl');glOK=!!gl&&!gl.isContextLost()}catch(e){window.__carErr=e?.message||String(e)}
+ let layerPresent=false;
+ try{layerPresent=!!map?.getLayer('car-3d')}catch(e){window.__carErr=e?.message||String(e)}
+ const hasObject=!!(vehicleRoot&&vehicleModel&&vehicleModel.children.length>0&&vehicleRoot.children.includes(vehicleModel));
  const rendered=vehicleRenderCount>0;
  const carYes=hasObject&&layerPresent&&vehicleReady&&rendered&&!vehicleRenderError;
- el.title='layer='+layerPresent+'; object='+hasObject+'; ready='+vehicleReady+'; frames='+vehicleRenderCount+'; error='+(vehicleRenderError||'none');
- el.textContent='GL: '+(glOK?'OK':'ERR')+' | CAR: '+(carYes?'YES':'NO')+' | BUILD: '+RUNTIME_BUILD;
- el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';
+ const err=String(window.__carErr||vehicleRenderError||(!threeOK?'THREE global unavailable':!layerPresent?'custom layer not mounted':!hasObject?'car mesh/group missing':!vehicleReady?'onAdd not completed':!rendered?'render has not completed':'none')).replace(/\\s+/g,' ').slice(0,84);
+ el.title='THREE='+threeOK+'; LAYER='+layerPresent+'; OBJECT='+hasObject+'; READY='+vehicleReady+'; FRAMES='+vehicleRenderCount+'; ERR='+err;
+ el.textContent='THREE: '+(threeOK?'OK':'MISSING')+' | LAYER: '+(layerPresent?'OK':'MISSING')+' | CAR: '+(carYes?'YES':'NO')+' | ERR: '+err+' | BUILD: '+RUNTIME_BUILD;
+ el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';el.dataset.layer=layerPresent?'ok':'missing';el.dataset.three=threeOK?'ok':'missing';
 }
 // Restored 2D minimap helpers. The main MapLibre map remains untouched.
 function initMiniMap(){
@@ -195,10 +196,10 @@ function makeVehicleModel(){
 }
 function createVehicleCustomLayer(){
  if(vehicleLayer){updateRuntimeAudit();return}
- if(!window.THREE){vehicleRenderError='THREE global missing';console.error('[CAR] Three.js library unavailable');updateRuntimeAudit();return}
+ if(!window.THREE){vehicleRenderError='THREE global missing';window.__carErr=vehicleRenderError;console.error('[CAR] Three.js library unavailable');updateRuntimeAudit();return}
  if(!map||!map.isStyleLoaded()){console.info('[CAR] waiting for MapLibre style.load');return}
- vehicleRenderError='';
- vehicleLayer={id:'gtavi-procedural-car',type:'custom',renderingMode:'3d',
+ vehicleRenderError='';window.__carErr='';
+ vehicleLayer={id:'car-3d',type:'custom',renderingMode:'3d',
   onAdd(mapInstance,gl){
    try{
     vehicleScene=new THREE.Scene();
@@ -225,7 +226,7 @@ function createVehicleCustomLayer(){
     console.info('[CAR] custom layer onAdd OK; meshes='+vehicleRoot.children.length);
     updateRuntimeAudit();
    }catch(error){
-    vehicleReady=false;vehicleRenderError=String(error?.stack||error);
+    vehicleReady=false;vehicleRenderError=String(error?.stack||error);window.__carErr=error?.message||String(error);
     console.error('[CAR] onAdd failed',error);updateRuntimeAudit();
     set3DDiagnostic('AUTO ERR · onAdd','error');
    }
@@ -266,7 +267,7 @@ function createVehicleCustomLayer(){
     if(vehicleRenderCount===1)console.info('[CAR] first custom-layer frame rendered', {lng:position[0],lat:position[1],meterScale});
     updateRuntimeAudit();
    }catch(error){
-    vehicleRenderError=String(error?.stack||error);
+    vehicleRenderError=String(error?.stack||error);window.__carErr=error?.message||String(error);
     console.error('[CAR] render failed',error);
     updateRuntimeAudit();
     set3DDiagnostic('AUTO ERR · render','error');
@@ -285,7 +286,7 @@ function createVehicleCustomLayer(){
   map.triggerRepaint();
   updateRuntimeAudit();
  }catch(error){
-  vehicleLayer=null;vehicleRenderError=String(error?.stack||error);
+  vehicleLayer=null;vehicleRenderError=String(error?.stack||error);window.__carErr=error?.message||String(error);
   console.error('[CAR] map.addLayer failed',error);
   updateRuntimeAudit();
   set3DDiagnostic('AUTO ERR · addLayer','error');
