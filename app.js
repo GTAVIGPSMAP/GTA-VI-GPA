@@ -4,7 +4,8 @@ const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
 map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:85,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();updateRuntimeAudit();});
+map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();if($('view3d')?.classList.contains('active'))createVehicleCustomLayer();updateRuntimeAudit();});
+map.on('style.load',()=>{vehicleLayer=null;vehicleReady=false;vehicleRenderCount=0;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;if($('view3d')?.classList.contains('active'))createVehicleCustomLayer();updateRuntimeAudit();});
 map.on('error',e=>{console.error('[MapLibre]',e?.error||e);if($('three-d-status')&&$('view3d')?.classList.contains('active'))set3DDiagnostic('3D: MAP ERR · kafelki / WebGL','error')});
 function applyViceCityMapPalette(){
   try{
@@ -111,112 +112,140 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='VICE3D-1226';
+const RUNTIME_BUILD='CARFIX-1226A';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false;
  try{const gl=map?.getCanvas()?.getContext('webgl2')||map?.getCanvas()?.getContext('webgl');glOK=!!gl&&!gl.isContextLost()}catch(e){}
- const modelExists=!!(vehicleModel&&vehicleRoot&&vehicleScene&&vehicleModel.children?.length>0&&vehicleRoot.children?.includes(vehicleModel));
- const attached=!!(vehicleScene&&vehicleScene.children?.includes(vehicleRoot));
+ const carGroup=vehicleRoot;
+ const hasObject=!!(carGroup&&carGroup.children.length>0&&vehicleProbeMesh&&carGroup.children.includes(vehicleProbeMesh));
  const layerPresent=!!(vehicleLayer&&map?.getLayer(vehicleLayer.id));
- const carYes=modelExists&&attached&&layerPresent&&vehicleReady&&!!vehicleProbeMesh&&vehicleRoot.children.includes(vehicleProbeMesh)&&vehicleRenderCount>0&&!vehicleRenderError;
+ const rendered=vehicleRenderCount>0;
+ const carYes=hasObject&&layerPresent&&vehicleReady&&rendered&&!vehicleRenderError;
  el.textContent='GL: '+(glOK?'OK':'ERR')+' | CAR: '+(carYes?'YES':'NO')+' | BUILD: '+RUNTIME_BUILD;
  el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';
 }
-function initMiniMap(){
- try{
-  if(miniMap||!$('mini-map')){updateRuntimeAudit();return}
-  miniMap=new maplibregl.Map({container:'mini-map',style:'https://tiles.openfreemap.org/styles/liberty',center:position||[19,52],zoom:16,pitch:0,bearing:0,interactive:false,attributionControl:false,fadeDuration:0,antialias:false,pixelRatio:1});
-  miniMap.on('load',()=>{
-   if(route?.geometry)drawMiniRoute(route.geometry);
-   if(position)miniMap.setCenter(position);
-   updateRuntimeAudit();
-  });
- }catch(e){console.warn('[mini-map] init failed',e)}
-}
-function drawMiniRoute(geometry){
- if(!miniMap||!miniMap.isStyleLoaded())return;
- const feature={type:'Feature',properties:{},geometry};
- if(miniMap.getSource('mini-route'))miniMap.getSource('mini-route').setData(feature);
- else{
-  miniMap.addSource('mini-route',{type:'geojson',data:feature});
-  miniMap.addLayer({id:'mini-route-casing',type:'line',source:'mini-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#111827','line-width':6}});
-  miniMap.addLayer({id:'mini-route-line',type:'line',source:'mini-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff4f91','line-width':3}});
- }
-}
-function syncMiniMap(){
- if(!miniMap||!position)return;
- miniMap.jumpTo({center:position,zoom:16.5,pitch:0,bearing:0});
-}
 function makeVehicleModel(){
  const T=THREE,g=new T.Group();
- const paint=new T.MeshPhysicalMaterial({color:0x176b9b,metalness:.58,roughness:.22,clearcoat:1,clearcoatRoughness:.12});
- const glass=new T.MeshPhysicalMaterial({color:0x102b3c,metalness:.22,roughness:.12,clearcoat:1});
- const rubber=new T.MeshStandardMaterial({color:0x101318,roughness:.94});
- const alloy=new T.MeshStandardMaterial({color:0xb8c4cc,metalness:.88,roughness:.2});
+ const paint=new T.MeshStandardMaterial({color:0x1686c4,metalness:.48,roughness:.27});
+ const glass=new T.MeshStandardMaterial({color:0x102b3c,metalness:.15,roughness:.18});
+ const rubber=new T.MeshStandardMaterial({color:0x101318,roughness:.92});
+ const alloy=new T.MeshStandardMaterial({color:0xb8c4cc,metalness:.82,roughness:.22});
  const red=new T.MeshStandardMaterial({color:0xff173e,emissive:0xff123b,emissiveIntensity:2.6});
  const head=new T.MeshStandardMaterial({color:0xffefce,emissive:0xffd18a,emissiveIntensity:1.4});
- function box(w,h,d,m,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o}
- // Sportback silhouette: 4.35 m long, 1.92 m wide, with sloped glass.
+ function box(w,h,d,m,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.frustumCulled=false;g.add(o);return o}
+ // Simple sports-coupe body; local +Y is up and local -Z is forward.
  box(1.92,.48,4.35,paint,0,.62,0);
  box(1.82,.22,1.08,paint,0,.84,-1.55);box(1.82,.2,.9,paint,0,.82,1.62);
- const cabin=new T.Mesh(new T.BoxGeometry(1.56,.66,2.0),glass);cabin.position.set(0,1.08,-.08);g.add(cabin);
+ const cabin=box(1.56,.66,2.0,glass,0,1.08,-.08);
  box(1.5,.12,1.1,paint,0,1.45,-.12);
  const windshield=box(1.48,.045,.72,glass,0,1.2,-1.03);windshield.rotation.x=-.48;
  const rearGlass=box(1.48,.045,.66,glass,0,1.18,.92);rearGlass.rotation.x=.52;
  for(const x of [-1,1])for(const z of [-1.38,1.38]){
-  const tire=new T.Mesh(new T.CylinderGeometry(.36,.36,.23,20),rubber);tire.rotation.z=Math.PI/2;tire.position.set(x,.36,z);g.add(tire);
-  const rim=new T.Mesh(new T.CylinderGeometry(.22,.22,.245,20),alloy);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);g.add(rim);
-  const hub=new T.Mesh(new T.CylinderGeometry(.075,.075,.255,12),paint);hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);g.add(hub);
+  const tire=new T.Mesh(new T.CylinderGeometry(.36,.36,.23,20),rubber);tire.rotation.z=Math.PI/2;tire.position.set(x,.36,z);tire.frustumCulled=false;g.add(tire);
+  const rim=new T.Mesh(new T.CylinderGeometry(.22,.22,.245,20),alloy);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);rim.frustumCulled=false;g.add(rim);
  }
  box(.7,.13,.09,red,-.55,.76,2.19);box(.7,.13,.09,red,.55,.76,2.19);
- box(1.68,.14,.18,paint,0,.48,2.14);
  box(.42,.1,.08,head,-.62,.76,-2.18);box(.42,.1,.08,head,.62,.76,-2.18);
- for(const x of [-.98,.98])box(.16,.12,.28,paint,x,1.04,-.62);
  return g;
 }
 function createVehicleCustomLayer(){
- if(vehicleLayer||!window.THREE||!map.isStyleLoaded()){updateRuntimeAudit();return}
+ if(vehicleLayer){updateRuntimeAudit();return}
+ if(!window.THREE){vehicleRenderError='THREE global missing';console.error('[CAR] Three.js library unavailable');updateRuntimeAudit();return}
+ if(!map||!map.isStyleLoaded()){console.info('[CAR] waiting for MapLibre style.load');return}
+ vehicleRenderError='';
  vehicleLayer={id:'gtavi-procedural-car',type:'custom',renderingMode:'3d',
   onAdd(mapInstance,gl){
    try{
-    vehicleScene=new THREE.Scene();vehicleCamera=new THREE.Camera();
-    vehicleScene.add(new THREE.HemisphereLight(0xeaf5ff,0x34404b,1.9));
+    vehicleScene=new THREE.Scene();
+    vehicleCamera=new THREE.Camera();
+    vehicleCamera.matrixAutoUpdate=false;
+    vehicleCamera.matrixWorld.identity();
+    vehicleCamera.matrixWorldInverse.identity();
+    vehicleScene.add(new THREE.HemisphereLight(0xeaf5ff,0x34404b,2.0));
     const sun=new THREE.DirectionalLight(0xffdfc1,2.0);sun.position.set(-30,60,-40);vehicleScene.add(sun);
-    vehicleRoot=new THREE.Group();vehicleModel=makeVehicleModel();vehicleRoot.add(vehicleModel);vehicleProbeMesh=new THREE.Mesh(new THREE.BoxGeometry(1.15,.85,1.15),new THREE.MeshStandardMaterial({color:0xff00d4,emissive:0xff00a8,emissiveIntensity:2.2,roughness:.28}));vehicleProbeMesh.position.set(0,1.65,0);vehicleRoot.add(vehicleProbeMesh);vehicleScene.add(vehicleRoot);
-    vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false,alpha:true});
-    vehicleRenderer.autoClear=false;vehicleRenderer.setPixelRatio(1);
-    vehicleReady=true;vehicleRenderCount=0;vehicleRenderError='';console.info('[3D CAR] custom layer mounted', {children:vehicleModel.children.length,rootAttached:vehicleScene.children.includes(vehicleRoot)});updateRuntimeAudit();
-   }catch(error){vehicleReady=false;vehicleRenderError=String(error.message||error);console.error('[3D CAR] onAdd failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
+    vehicleRoot=new THREE.Group();
+    vehicleModel=makeVehicleModel();
+    vehicleRoot.add(vehicleModel);
+    // Temporary, unmistakable render probe attached to the car group.
+    vehicleProbeMesh=new THREE.Mesh(
+      new THREE.BoxGeometry(2.6,1.25,2.6),
+      new THREE.MeshBasicMaterial({color:0xff00d4,transparent:false,depthTest:true,depthWrite:true})
+    );
+    vehicleProbeMesh.position.set(0,2.25,0);
+    vehicleProbeMesh.frustumCulled=false;
+    vehicleRoot.add(vehicleProbeMesh);
+    vehicleScene.add(vehicleRoot);
+    vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false,alpha:true,powerPreference:'high-performance'});
+    vehicleRenderer.autoClear=false;
+    vehicleRenderer.setPixelRatio(1);
+    vehicleReady=true;vehicleRenderCount=0;
+    console.info('[CAR] custom layer onAdd OK; meshes='+vehicleRoot.children.length);
+    updateRuntimeAudit();
+   }catch(error){
+    vehicleReady=false;vehicleRenderError=String(error?.stack||error);
+    console.error('[CAR] onAdd failed',error);updateRuntimeAudit();
+    set3DDiagnostic('AUTO ERR · onAdd','error');
+   }
   },
   render(gl,matrix){
-   if(!vehicleReady||!vehicleModel||!position)return;
+   if(!vehicleReady||!vehicleRoot||!vehicleScene||!vehicleRenderer)return;
+   if(!position){updateRuntimeAudit();return}
    try{
-    const merc=maplibregl.MercatorCoordinate.fromLngLat({lng:position[0],lat:position[1]},0.45);
-    const unit=merc.meterInMercatorCoordinateUnits();
+    const merc=maplibregl.MercatorCoordinate.fromLngLat({lng:position[0],lat:position[1]},0.8);
+    const meterScale=merc.meterInMercatorCoordinateUnits();
+    if(!Number.isFinite(merc.x)||!Number.isFinite(merc.y)||!Number.isFinite(meterScale)||meterScale<=0)throw new Error('Invalid MercatorCoordinate / scale');
     const bearing=(Number.isFinite(currentHeading)?currentHeading:0)*Math.PI/180;
-    // Local car axes: +Y is roof/up, -Z is the bonnet/front.
-    // Convert metres to Mercator units, flip Mercator Y, then orient to compass bearing.
-    const modelTransform=new THREE.Matrix4()
+    // MapLibre's custom-layer matrix is the view-projection matrix. Keep the
+    // standard MapLibre Y-up conversion and disable per-mesh frustum culling.
+    const modelMatrix=new THREE.Matrix4()
       .makeTranslation(merc.x,merc.y,merc.z)
-      .multiply(new THREE.Matrix4().makeRotationZ(Math.PI+bearing))
+      .scale(new THREE.Vector3(meterScale,-meterScale,meterScale))
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI/2))
-      .multiply(new THREE.Matrix4().makeScale(unit,-unit,unit));
-    vehicleCamera.projectionMatrix.fromArray(matrix).multiply(modelTransform);
+      .multiply(new THREE.Matrix4().makeRotationZ(Math.PI+bearing));
+    vehicleCamera.projectionMatrix.fromArray(matrix).multiply(modelMatrix);
     vehicleCamera.projectionMatrixInverse.copy(vehicleCamera.projectionMatrix).invert();
-    vehicleRoot.position.set(0,0,0);vehicleRoot.rotation.set(0,0,0);vehicleRoot.scale.set(1,1,1);
-    vehicleRenderer.resetState();vehicleRenderer.render(vehicleScene,vehicleCamera);vehicleRenderer.resetState();vehicleRenderCount++;if(vehicleRenderCount===1)console.info('[3D CAR] first frame rendered');updateRuntimeAudit();
-   }catch(error){vehicleRenderError=String(error.message||error);console.error('[3D CAR] render failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
+    vehicleCamera.matrixWorld.identity();
+    vehicleCamera.matrixWorldInverse.identity();
+    vehicleRoot.position.set(0,0,0);
+    vehicleRoot.rotation.set(0,0,0);
+    vehicleRoot.scale.set(1,1,1);
+    vehicleRoot.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
+    // MapLibre and Three.js share one WebGL context: reset before and after.
+    vehicleRenderer.resetState();
+    vehicleRenderer.render(vehicleScene,vehicleCamera);
+    vehicleRenderer.resetState();
+    vehicleRenderCount++;
+    vehicleRenderError='';
+    if(vehicleRenderCount===1)console.info('[CAR] first custom-layer frame rendered', {lng:position[0],lat:position[1],meterScale});
+    updateRuntimeAudit();
+   }catch(error){
+    vehicleRenderError=String(error?.stack||error);
+    console.error('[CAR] render failed',error);
+    updateRuntimeAudit();
+    set3DDiagnostic('AUTO ERR · render','error');
+   }
   },
-  onRemove(){vehicleRenderer?.dispose();vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;vehicleReady=false;vehicleRenderCount=0;updateRuntimeAudit();}
+  onRemove(){
+   try{vehicleRenderer?.dispose()}catch(e){}
+   vehicleRenderer=null;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;vehicleReady=false;vehicleRenderCount=0;
+   updateRuntimeAudit();
+  }
  };
  try{
   const before=(map.getStyle().layers||[]).find(l=>l.type==='symbol')?.id;
   map.addLayer(vehicleLayer,before);
-  console.info('[3D CAR] layer added to MapLibre');updateRuntimeAudit();
- }catch(error){vehicleLayer=null;vehicleRenderError=String(error.message||error);console.error('[3D CAR] addLayer failed',error);updateRuntimeAudit();set3DDiagnostic('AUTO ERR · '+String(error.message||error).slice(0,34),'error')}
+  console.info('[CAR] custom layer added to MapLibre style');
+  map.triggerRepaint();
+  updateRuntimeAudit();
+ }catch(error){
+  vehicleLayer=null;vehicleRenderError=String(error?.stack||error);
+  console.error('[CAR] map.addLayer failed',error);
+  updateRuntimeAudit();
+  set3DDiagnostic('AUTO ERR · addLayer','error');
+ }
 }
-function refreshVehicleLayer(){if(vehicleLayer&&map.getLayer(vehicleLayer.id))map.triggerRepaint()}
+function refreshVehicleLayer(){if(vehicleLayer&&map.getLayer(vehicleLayer.id)){map.triggerRepaint();updateRuntimeAudit()}}
 function enterGameplay3D(){
  try{
   document.body.classList.add('camera-3d','gameplay-3d');map.resize();
