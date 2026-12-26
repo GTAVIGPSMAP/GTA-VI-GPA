@@ -137,3 +137,9 @@ body.camera-3d .car-body:after{
 body.camera-3d .car-glass{display:none}
 body.camera-3d .car-rear-glass{display:none}
 body.camera-3d .car-headlights{top:2px;left:4px;width:6px;height:3px;box-shadow:17px 0 #fff3bf,0 0 8px #fff3bf}
+
+
+/* Nightdrive correction: enforce dark palette on the actual MapLibre canvas. */
+body.camera-3d #map .maplibregl-canvas{filter:brightness(.52) saturate(.72) contrast(1.22)!important}
+body.camera-3d #map .maplibregl-canvas-container{background:#101722!important}
+#three-d-status{display:none!important;visibility:hidden!important}
