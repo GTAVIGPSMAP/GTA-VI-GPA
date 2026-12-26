@@ -83,3 +83,9 @@ body.camera-3d .car-marker{opacity:1!important;z-index:3}
 body.camera-3d .maplibregl-canvas{filter:saturate(.9) contrast(1.035)}
 body.camera-3d .maplibregl-ctrl-top-right{display:block}
 body.camera-3d .map-credit{display:block}
+
+
+/* Smooth, lightweight vehicle marker retained in the 3D follow camera. */
+body.camera-3d .car-marker{opacity:1!important;filter:drop-shadow(0 5px 9px rgba(0,0,0,.62));}
+body.camera-3d .car-body{box-shadow:0 0 18px rgba(255,79,145,.48),inset 2px 0 3px #fff7;}
+body.camera-3d #map canvas{outline:none;}
