@@ -321,7 +321,7 @@ function updateChaseCamera(force=false){
  const speed=Math.max(0,currentSpeedKmh),headingRad=chaseCameraHeading*Math.PI/180;
  const ahead=Math.min(18,7+speed*.13);
  const center=[position[0]+Math.sin(headingRad)*ahead/(111320*Math.max(.2,Math.cos(position[1]*Math.PI/180))),position[1]+Math.cos(headingRad)*ahead/111320];
-  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:18.25-Math.min(.3,speed/150*.3),pitch:76,bearing:chaseCameraHeading,padding:{top:165,bottom:205,left:0,right:0}});
+  const blend=force?1:.18;const smoothCenter=chaseCameraCenter? [chaseCameraCenter[0]+(center[0]-chaseCameraCenter[0])*blend,chaseCameraCenter[1]+(center[1]-chaseCameraCenter[1])*blend]:center;chaseCameraCenter=smoothCenter;map.jumpTo({center:smoothCenter,zoom:17.65-Math.min(.25,speed/150*.25),pitch:69,bearing:chaseCameraHeading,padding:{top:145,bottom:275,left:0,right:0}});
 }
 function advanceTestDrive(now){
  if(testDriveActive&&route?.geometry?.coordinates?.length){
