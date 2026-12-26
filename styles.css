@@ -54,3 +54,11 @@ body.gameplay-3d.driving-mode .search{display:none}
 body.gameplay-3d .nav-banner{z-index:5;top:calc(78px + env(safe-area-inset-top));left:12px;right:auto;width:min(330px,calc(100% - 24px));background:rgba(9,18,24,.82);border-color:#d4f4e944}
 body.gameplay-3d .hud{z-index:5;background:rgba(9,18,24,.86);border-color:#d4f4e944}
 body.gameplay-3d .map-credit{display:none}
+
+/* Compact in-game navigation card, lower-left */
+#game-mini-hud{display:none;position:absolute;z-index:6;left:14px;bottom:calc(145px + env(safe-area-inset-bottom));max-width:230px;min-width:170px;align-items:center;gap:10px;padding:10px 13px;border-radius:12px;background:rgba(8,17,25,.86);border:1px solid rgba(135,226,217,.3);box-shadow:0 8px 26px #06141c88;backdrop-filter:blur(14px);pointer-events:none}
+#game-mini-hud>span:first-child{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(145deg,#43d5d0,#b8e9d8);color:#08252b;font-size:23px;font-weight:900}
+#game-mini-hud b,#game-mini-hud small{display:block}#game-mini-hud b{font-size:9px;letter-spacing:1px;color:#e6f4f0;text-transform:uppercase}#game-mini-hud small{font-size:10px;color:#f1d8a4;margin-top:4px}
+body.gameplay-3d #game-mini-hud{display:flex}
+body.gameplay-3d.driving-mode .nav-banner{display:none}
+@media(max-height:700px){#game-mini-hud{bottom:calc(132px + env(safe-area-inset-bottom))}}
