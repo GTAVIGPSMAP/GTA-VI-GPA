@@ -1,8 +1,10 @@
 import * as THREE from 'https://unpkg.com/three@0.159.0/build/three.module.js';
+// Udostępnij tę samą instancję Three.js starszym funkcjom aplikacji.
+window.THREE = THREE;
 import { GLTFLoader } from 'https://unpkg.com/three@0.159.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $=id=>document.getElementById(id);
-const BUILD='SCENE-FIX-1226AC';
+const BUILD='CHASE-3D-1226AD';
 let renderer,scene,camera,car,carRoot,roadGroup,cityGroup,trafficGroup,lightsGroup,worldOrigin=null,worldRouteRef=null;
 let running=false,lastFrame=0,heading=0,smoothedHeading=0,mode='AUTO',routeCoords=[],lastPosition=null,modelState='LOADING';
 let ambient,sun,sky,roadMat,sidewalkMat,windowMaterials=[];
@@ -101,7 +103,7 @@ async function loadCar(){
  if(!car){car=makeProceduralCar();carRoot.add(car)}modelState='PROC';applyTOD();
 }
 function init(){
- const canvas=$('game3d');if(!canvas||!window.THREE)return;
+ const canvas=$('game3d');if(!canvas)return;
  try{
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   scene=new THREE.Scene();scene.fog=new THREE.FogExp2('#c6dce0',.0025);
