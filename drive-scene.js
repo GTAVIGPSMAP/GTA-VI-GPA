@@ -3,7 +3,7 @@ import { GLTFLoader } from 'https://unpkg.com/three@0.159.0/examples/jsm/loaders
 
 const $=id=>document.getElementById(id);
 const BUILD='CHASE-3D-1226Z';
-let renderer,scene,camera,car,carRoot,roadGroup,cityGroup,trafficGroup,lightsGroup;
+let renderer,scene,camera,car,carRoot,roadGroup,cityGroup,trafficGroup,lightsGroup,worldOrigin=null,worldRouteRef=null;
 let running=false,lastFrame=0,heading=0,smoothedHeading=0,mode='AUTO',routeCoords=[],lastPosition=null,modelState='LOADING';
 let ambient,sun,sky,roadMat,sidewalkMat,windowMaterials=[];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -44,7 +44,7 @@ function addStreetLamp(x,z){
 function clearGroup(g){while(g.children.length){const o=g.children.pop();o.traverse?.(n=>{n.geometry?.dispose?.();if(n.material){for(const m of(Array.isArray(n.material)?n.material:[n.material])){m.map?.dispose?.();m.dispose?.()}}})}}
 function buildWorld(coords){
  clearGroup(roadGroup);clearGroup(cityGroup);clearGroup(trafficGroup);lightsGroup.clear();windowMaterials=[];
- const pts=(coords||[]).map(c=>{const lat0=(lastPosition?.[1]??c[1])*Math.PI/180;return new THREE.Vector3((c[0]-(lastPosition?.[0]??c[0]))*111320*Math.cos(lat0),0,-(c[1]-(lastPosition?.[1]??c[1]))*111320)});
+ worldOrigin=(lastPosition||coords?.[0]||[0,0]).slice();worldRouteRef=coords;const pts=(coords||[]).map(c=>{const lat0=worldOrigin[1]*Math.PI/180;return new THREE.Vector3((c[0]-worldOrigin[0])*111320*Math.cos(lat0),0,-(c[1]-worldOrigin[1])*111320)});
  if(pts.length<2){pts.push(new THREE.Vector3(0,0,-500))}
  // Build a road ribbon per segment, preserving real route geometry and turns.
  const asphalt=makeMat('#343b43',.96),line=makeMat('#e9e3d3',.8),pink=makeMat('#ff4d91',.45,.1);
@@ -115,7 +115,6 @@ function init(){
 function resize(){if(!renderer||!camera)return;const c=$('game3d');renderer.setSize(c.clientWidth,c.clientHeight,false);camera.aspect=c.clientWidth/Math.max(1,c.clientHeight);camera.updateProjectionMatrix()}
 function update(pos,hdg,coords){
  if(!running||!pos)return;
- const changed=!lastPosition||Math.abs(lastPosition[0]-pos[0])>0.00001||Math.abs(lastPosition[1]-pos[1])>0.00001;
  lastPosition=pos.slice();heading=Number.isFinite(hdg)?hdg:heading;
  const delta=((heading-smoothedHeading+540)%360)-180;smoothedHeading=(smoothedHeading+delta*.22+360)%360;
  carRoot.rotation.y=Math.PI/2-smoothedHeading*Math.PI/180;
@@ -123,7 +122,8 @@ function update(pos,hdg,coords){
  const look=new THREE.Vector3(Math.sin(rad)*10,1.0,-Math.cos(rad)*10);
  camera.position.lerp(new THREE.Vector3(-Math.sin(rad)*6.8,2.0,Math.cos(rad)*6.8),.16);
  camera.lookAt(look);
- if(coords?.length&&changed){routeCoords=coords;buildWorld(coords)}
+ if(coords?.length&&coords!==worldRouteRef){routeCoords=coords;buildWorld(coords)}
+ if(worldOrigin){const lat0=worldOrigin[1]*Math.PI/180;const east=(pos[0]-worldOrigin[0])*111320*Math.cos(lat0),north=(pos[1]-worldOrigin[1])*111320;for(const g of [roadGroup,cityGroup,trafficGroup]){g.position.x=-east;g.position.z=north}}
  applyTOD();
 }
 function frame(t){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastFrame)/1000||.016);lastFrame=t;
