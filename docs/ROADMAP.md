@@ -1,22 +1,28 @@
 # Roadmap
 
-## Web prototype
-- [x] MapLibre map and visual HUD shell.
-- [x] GPS position.
-- [x] Place search and route preview.
-- [ ] Turn-by-turn instructions.
-- [ ] Off-route recalculation.
-- [ ] Polish voice guidance.
-- [ ] iPhone Safari and Android Chrome testing.
+## Prototyp web
+- [x] Interaktywna mapa.
+- [x] Wyszukiwanie miejsca.
+- [x] Podgląd trasy samochodowej.
+- [x] GPS i podstawowy HUD.
+- [x] Przełączanie widoku 2D / 3D.
+- [x] Kamera 3D z pochyleniem i kierunkiem jazdy GPS.
+- [x] Warstwa budynków 3D (jeśli udostępnia ją styl mapy).
+- [ ] Prawdziwe instrukcje manewrów krok po kroku.
+- [ ] Automatyczne przeliczanie po zjechaniu z trasy.
+- [ ] Polski lektor z komunikatami nawigacyjnymi.
+- [ ] Ograniczenia prędkości z legalnego, wiarygodnego źródła.
+- [ ] Testy Safari na iPhone i Chrome na Androidzie.
 
-## Native apps
-- [ ] Evaluate navigation SDK for iOS and Android.
-- [ ] Background location and lifecycle handling.
-- [ ] Device testing and battery optimization.
+## Aplikacje natywne
+- [ ] Ocena SDK nawigacyjnego dla iOS i Androida.
+- [ ] Obsługa lokalizacji w tle i ekranu blokady.
+- [ ] Testy na urządzeniach i optymalizacja baterii.
 
-## 3D experience
-- [ ] Smooth follow camera behind the vehicle.
-- [ ] 3D buildings and terrain.
-- [ ] Custom speedometer, speed limits and traffic overlays.
+## Doświadczenie GTA-inspired
+- [ ] Płynna kamera podążająca za pojazdem.
+- [ ] Pełne budynki i teren 3D.
+- [ ] HUD z prędkościomierzem, manewrami i postępem trasy.
+- [ ] Dane o ruchu drogowym, jeśli znajdziemy odpowiednie źródło.
 
-This is an experimental prototype, not a safety-certified navigation system. Public demo services may impose usage limits.
+To eksperymentalny prototyp, nie certyfikowana nawigacja. Publiczne usługi demonstracyjne mogą mieć limity i przerwy w działaniu.
