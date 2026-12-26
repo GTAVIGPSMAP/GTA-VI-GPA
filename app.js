@@ -75,11 +75,12 @@ class Vehicle3DLayer {
       const bounds = new THREE.Box3().setFromObject(this.model);
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
-      this.model.position.sub(center);
-      // Lift the centered mesh so its tires sit on the road plane.
-      this.model.position.y += size.y / 2;
       const longest = Math.max(size.x, size.y, size.z);
-      this.model.scale.setScalar(4.35 / longest);
+      const modelScale = 4.35 / longest;
+      this.model.scale.setScalar(modelScale);
+      // Apply the same scale to the origin offset, then rest the tires on the road.
+      this.model.position.copy(center).multiplyScalar(-modelScale);
+      this.model.position.y += size.y * modelScale / 2;
       this.model.traverse(obj => {
         if (!obj.isMesh) return;
         obj.frustumCulled = true;
