@@ -4,7 +4,7 @@ const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
 map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:true});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-map.on('load',()=>{applyViceCityMapPalette();status('Mapa gotowa. Pobieranie lokalizacji GPS…');add3DBuildings()});
+map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');add3DBuildings();addCar3DLayer()});
 function applyViceCityMapPalette(){
   try{
     const layers=map.getStyle().layers||[];
@@ -47,15 +47,65 @@ function add3DBuildings(){try{
   const height=['min',['coalesce',['to-number',['get','render_height']],['to-number',['get','height']],['*',['to-number',['get','building:levels']],3.2],6],120];
   const base=['coalesce',['to-number',['get','render_min_height']],['to-number',['get','min_height']],0];
   map.addLayer({id:'custom-3d-buildings',source:b.source,'source-layer':'building',type:'fill-extrusion',minzoom:14,paint:{
-    'fill-extrusion-color':['interpolate',['linear'],height,0,'#9eafb1',18,'#aebfc0',45,'#91aeb0',90,'#7c9fa4'],
+    'fill-extrusion-color':['interpolate',['linear'],height,0,'#b9b8ae',18,'#a9aaa3',45,'#969d9b',90,'#7f9295'],
     'fill-extrusion-height':height,'fill-extrusion-base':base,'fill-extrusion-opacity':.88,'fill-extrusion-vertical-gradient':true
   }});
 }catch(e){console.warn('3D buildings unavailable',e)}}
-function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17):Math.max(map.getZoom(),14),pitch:is3d?65:0,bearing:is3d?currentHeading:0,duration:800})}
+let car3DLayer=null,car3DRoot=null,car3DGroup=null,car3DReady=false;
+function addCar3DLayer(){
+ if(!window.THREE||car3DReady)return;
+ const T=window.THREE;
+ car3DLayer={
+  id:'gta-vi-3d-car',type:'custom',renderingMode:'3d',
+  onAdd:function(m,gl){
+   this.camera=new T.Camera();this.scene=new T.Scene();
+   this.scene.add(new T.HemisphereLight(0xdff7ff,0x35404a,2.1));
+   const sun=new T.DirectionalLight(0xffffff,2.4);sun.position.set(-35,70,45);this.scene.add(sun);
+   const car=new T.Group();
+   const paint=new T.MeshStandardMaterial({color:0xe9edf0,metalness:.68,roughness:.27});
+   const dark=new T.MeshStandardMaterial({color:0x17232c,metalness:.25,roughness:.3});
+   const glass=new T.MeshStandardMaterial({color:0x183849,metalness:.55,roughness:.14});
+   const rubber=new T.MeshStandardMaterial({color:0x111318,roughness:.92});
+   const rim=new T.MeshStandardMaterial({color:0xb8c6c9,metalness:.85,roughness:.22});
+   const red=new T.MeshStandardMaterial({color:0xff243f,emissive:0x8c0015,emissiveIntensity:1.2});
+   const white=new T.MeshStandardMaterial({color:0xfff0d1,emissive:0xffc66b,emissiveIntensity:.7});
+   function part(g,mat,x,y,z){const o=new T.Mesh(g,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;car.add(o);return o}
+   part(new T.BoxGeometry(1.82,.48,4.35),paint,0,.62,0);
+   part(new T.BoxGeometry(1.68,.46,2.05),glass,0,1.02,-.12);
+   part(new T.BoxGeometry(1.7,.12,1.05),paint,0,1.28,-.05);
+   part(new T.BoxGeometry(1.78,.16,.34),paint,0,.48,2.08);
+   part(new T.BoxGeometry(1.78,.15,.3),dark,0,.48,-2.08);
+   part(new T.BoxGeometry(1.72,.1,.16),red,0,.73,2.2);
+   part(new T.BoxGeometry(1.72,.1,.13),white,0,.73,-2.2);
+   for(const x of [-.94,.94])for(const z of [-1.42,1.42]){
+    const tire=part(new T.CylinderGeometry(.39,.39,.22,20),rubber,x,.4,z);tire.rotation.z=Math.PI/2;
+    const hub=part(new T.CylinderGeometry(.2,.2,.235,16),rim,x,.4,z);hub.rotation.z=Math.PI/2;
+   }
+   for(const x of [-.62,.62]){part(new T.BoxGeometry(.36,.12,.08),red,x,.67,2.23);part(new T.BoxGeometry(.34,.1,.08),white,x,.67,-2.23)}
+   this.root=new T.Group();this.root.rotation.x=Math.PI/2;this.root.add(car);this.scene.add(this.root);this.car=car;
+   this.renderer=new T.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
+  },
+  render:function(gl,matrix){
+   if(!this.renderer)return;
+   if(position){
+    const mc=maplibregl.MercatorCoordinate.fromLngLat({lng:position[0],lat:position[1]},0);
+    const scale=mc.meterInMercatorCoordinateUnits();
+    this.root.position.set(mc.x,mc.y,mc.z||0);this.root.scale.set(scale,scale,scale);
+    this.car.rotation.y=-currentHeading*Math.PI/180;
+    this.root.visible=document.body.classList.contains('camera-3d');
+   }
+   this.camera.projectionMatrix=new T.Matrix4().fromArray(matrix);
+   this.renderer.resetState();this.renderer.render(this.scene,this.camera);map.triggerRepaint();
+  }
+ };
+ map.addLayer(car3DLayer);car3DReady=true;
+}
+
+function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(car3DLayer?.root)car3DLayer.root.visible=is3d;$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17):Math.max(map.getZoom(),14),pitch:is3d?65:0,bearing:is3d?currentHeading:0,duration:800})}
 $('view2d').onclick=()=>setView('2d');$('view3d').onclick=()=>setView('3d');
 function locate(){if(!navigator.geolocation){status('Ta przeglądarka nie obsługuje GPS.');return}status('Pobieranie lokalizacji…');navigator.geolocation.getCurrentPosition(p=>{updatePosition(p);if(watchId===null)watchId=navigator.geolocation.watchPosition(updatePosition,onGeoError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})},onGeoError,{enableHighAccuracy:true,timeout:15000,maximumAge:2000})}
 function onGeoError(e){$('gpsState').textContent='GPS · BŁĄD';status(e.code===1?'Brak zgody na lokalizację. Włącz ją dla Safari.':'Nie udało się pobrać GPS: '+e.message)}
-function updatePosition(p){position=[p.coords.longitude,p.coords.latitude];lastAccuracy=p.coords.accuracy;if(Number.isFinite(p.coords.heading)&&p.coords.heading>=0)currentHeading=p.coords.heading;if(!marker){const n=document.createElement('div');n.className='car-marker';n.innerHTML='<span class="car-body"><i class="car-glass"></i><i class="car-rear-glass"></i><i class="car-headlights"></i></span>';marker=new maplibregl.Marker({element:n,rotationAlignment:'map'}).setLngLat(position).addTo(map);map.flyTo({center:position,zoom:15,pitch:0,duration:900})}else marker.setLngLat(position);if(marker&&Number.isFinite(currentHeading))marker.setRotation(currentHeading);$('speed').textContent=Math.round(Math.max(0,p.coords.speed||0)*3.6);$('accuracy').textContent='GPS: ±'+Math.round(lastAccuracy)+' m';$('gpsState').textContent='GPS · AKTYWNY';$('compass').textContent=headingLabel(currentHeading);if(driving&&route){const is3d=$('view3d').classList.contains('active');map.easeTo({center:position,zoom:is3d?17.8:16,pitch:is3d?65:0,bearing:is3d?currentHeading:0,padding:is3d?{top:0,bottom:260}:{top:0,bottom:0},duration:700});updateProgressAndManeuver();checkOffRoute()}status('GPS aktywny · dokładność ±'+Math.round(lastAccuracy)+' m')}
+function updatePosition(p){position=[p.coords.longitude,p.coords.latitude];lastAccuracy=p.coords.accuracy;if(Number.isFinite(p.coords.heading)&&p.coords.heading>=0)currentHeading=p.coords.heading;if(!marker){const n=document.createElement('div');n.className='car-marker';n.innerHTML='<span class="car-body"><i class="car-glass"></i><i class="car-rear-glass"></i><i class="car-headlights"></i></span>';marker=new maplibregl.Marker({element:n,rotationAlignment:'map'}).setLngLat(position).addTo(map);map.flyTo({center:position,zoom:15,pitch:0,duration:900})}else marker.setLngLat(position);if(marker&&Number.isFinite(currentHeading))marker.setRotation(currentHeading);if(car3DReady&&car3DLayer&&car3DLayer.root){car3DLayer.root.visible=document.body.classList.contains('camera-3d')}$('speed').textContent=Math.round(Math.max(0,p.coords.speed||0)*3.6);$('accuracy').textContent='GPS: ±'+Math.round(lastAccuracy)+' m';$('gpsState').textContent='GPS · AKTYWNY';$('compass').textContent=headingLabel(currentHeading);if(driving&&route){const is3d=$('view3d').classList.contains('active');map.easeTo({center:position,zoom:is3d?17.8:16,pitch:is3d?65:0,bearing:is3d?currentHeading:0,padding:is3d?{top:0,bottom:260}:{top:0,bottom:0},duration:700});updateProgressAndManeuver();checkOffRoute()}status('GPS aktywny · dokładność ±'+Math.round(lastAccuracy)+' m')}
 function headingLabel(h){return ['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8]}
 $('locate').onclick=locate;
 async function search(){const q=$('destination').value.trim();if(!q)return;status('Wyszukiwanie miejsca…');$('results').innerHTML='';try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+encodeURIComponent(q),{headers:{'Accept-Language':'pl'}});if(!r.ok)throw Error('Wyszukiwarka chwilowo niedostępna');const items=await r.json();if(!items.length){status('Nie znaleziono miejsca.');return}items.forEach(item=>{const d=document.createElement('div');d.className='result';d.textContent=item.display_name;d.onclick=()=>{destination=[+item.lon,+item.lat];$('destination').value=item.name||item.display_name.split(',')[0];$('results').innerHTML='';$('route').disabled=false;map.flyTo({center:destination,zoom:13,pitch:$('view3d').classList.contains('active')?55:0});status('Cel wybrany. Możesz wyznaczyć trasę.')};$('results').appendChild(d)});status('Wybierz miejsce z listy wyników.')}catch(e){status('Błąd wyszukiwania: '+e.message)}}
