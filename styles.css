@@ -162,3 +162,43 @@ body.camera-3d .maplibregl-ctrl-top-right{bottom:calc(150px + env(safe-area-inse
 body.camera-3d #three-d-status{display:none!important}
 body.camera-3d.search-open .search-toggle{top:calc(80px + env(safe-area-inset-top))}
 @media(max-height:700px){body.camera-3d .nav-banner{top:calc(68px + env(safe-area-inset-top))}body.camera-3d .hud{bottom:calc(6px + env(safe-area-inset-bottom))}}
+
+
+/* SUNSET CHASE: real Three.js scene with MapLibre retained as a live inset minimap. */
+#game3d{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:2;background:#f0a078;touch-action:none}
+body.gameplay-3d #game3d{display:block!important}
+body.gameplay-3d #map{display:block!important;visibility:visible!important;position:absolute!important;z-index:6!important;left:13px!important;right:auto!important;top:auto!important;bottom:calc(142px + env(safe-area-inset-bottom))!important;width:142px!important;height:142px!important;border:1px solid rgba(255,255,255,.72);border-radius:14px;overflow:hidden;box-shadow:0 8px 26px #050912aa}
+body.gameplay-3d #map .maplibregl-canvas{filter:none!important}
+body.gameplay-3d #map .maplibregl-ctrl-top-right,body.gameplay-3d #map .maplibregl-ctrl-bottom-right{display:none!important}
+body.gameplay-3d .maplibregl-ctrl-attrib{font-size:6px!important}
+body.gameplay-3d .map-credit{display:none!important}
+body.gameplay-3d .search,body.gameplay-3d .search-toggle,body.gameplay-3d #game-mini-hud{display:none!important}
+body.gameplay-3d .topbar{z-index:8;left:10px;right:10px;top:0;padding:calc(8px + env(safe-area-inset-top)) 4px 8px;background:linear-gradient(180deg,#0b1020aa,transparent);pointer-events:none}
+body.gameplay-3d .brand b{width:34px;height:34px;padding:6px;font-size:18px}
+body.gameplay-3d .brand strong{font-size:10px}
+body.gameplay-3d .brand small{font-size:6px}
+body.gameplay-3d .view-switch,body.gameplay-3d .locate{display:none!important}
+body.gameplay-3d .nav-banner{display:flex!important;z-index:8;top:auto!important;left:13px!important;right:auto!important;bottom:calc(294px + env(safe-area-inset-bottom))!important;width:210px!important;max-width:calc(100% - 26px);padding:8px 10px;background:rgba(9,17,29,.72);border:1px solid #ffffff3d;border-radius:11px;box-shadow:0 5px 18px #090b16aa}
+body.gameplay-3d .turn-icon{width:30px;height:30px;flex-basis:30px;font-size:19px;border-radius:8px}
+body.gameplay-3d .turn-copy small{font-size:7px}
+body.gameplay-3d .turn-copy strong{font-size:10px;margin:2px 0}
+body.gameplay-3d .turn-copy span{font-size:8px}
+body.gameplay-3d .compass{width:26px;height:26px;font-size:8px}
+body.gameplay-3d .hud{z-index:8;left:auto!important;right:12px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;top:auto!important;width:116px!important;min-width:0;max-width:116px;padding:8px 10px;background:rgba(8,15,27,.76);border:1px solid #ffffff42;border-radius:12px;box-shadow:0 6px 20px #05091499}
+body.gameplay-3d .hud-head{font-size:6px;letter-spacing:.8px}
+body.gameplay-3d .hud-head span:first-child{display:none}
+body.gameplay-3d .stats{display:block;padding:2px 0}
+body.gameplay-3d .stats>div:not(.speed-stat){display:none}
+body.gameplay-3d .stats small{font-size:7px;letter-spacing:1px}
+body.gameplay-3d .stats strong{font-size:28px;margin:0}
+body.gameplay-3d .speed-stat em{font-size:8px}
+body.gameplay-3d .progress,body.gameplay-3d .hud-foot{display:none!important}
+body.gameplay-3d .hud-head span:last-child{font-size:6px}
+body.gameplay-3d .maplibregl-marker{z-index:8}
+body.gameplay-3d .car-marker{opacity:1!important;display:grid!important}
+body.gameplay-3d .three-d-status{display:none!important}
+@media(max-height:700px){
+ body.gameplay-3d #map{width:124px!important;height:124px!important;bottom:calc(132px + env(safe-area-inset-bottom))!important}
+ body.gameplay-3d .nav-banner{bottom:calc(262px + env(safe-area-inset-bottom))!important}
+ body.gameplay-3d .hud{bottom:calc(8px + env(safe-area-inset-bottom))!important}
+}
