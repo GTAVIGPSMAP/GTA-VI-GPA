@@ -182,12 +182,12 @@ function makeVehicleModel(){
   function add(mesh,x,y,z){mesh.position.set(x,y,z);mesh.frustumCulled=false;g.add(mesh);return mesh}
   function box(w,h,d,m,x,y,z,bevel=.08){
     const shape=new T.Shape();
-    const r=Math.min(bevel,w*.18,h*.3);
+    const r=Math.min(bevel,w*.18,d*.18);
     shape.moveTo(-w/2+r,-h/2);shape.lineTo(w/2-r,-h/2);shape.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
     shape.lineTo(w/2,h/2-r);shape.quadraticCurveTo(w/2,h/2,w/2-r,h/2);shape.lineTo(-w/2+r,h/2);
     shape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);shape.lineTo(-w/2,-h/2+r);shape.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
-    const geo=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:Math.min(.045,bevel*.35),bevelThickness:Math.min(.045,bevel*.35),curveSegments:5});
-    geo.rotateX(Math.PI/2);geo.translate(0,0,0);
+    const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:Math.min(.045,bevel*.35),bevelThickness:Math.min(.045,bevel*.35),curveSegments:5});
+    geo.rotateX(Math.PI/2);geo.translate(0,h/2,0);
     return add(new T.Mesh(geo,m),x,y,z);
   }
   // Low, wide sports coupe. Front points toward local -Z; rear LED faces +Z.
