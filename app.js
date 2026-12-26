@@ -51,67 +51,107 @@ function add3DBuildings(){try{
     'fill-extrusion-height':height,'fill-extrusion-base':base,'fill-extrusion-opacity':.88,'fill-extrusion-vertical-gradient':true
   }});
 }catch(e){console.warn('3D buildings unavailable',e)}}
-let car3DLayer=null,car3DRoot=null,car3DGroup=null,car3DReady=false;
-function addCar3DLayer(){
- if(!window.THREE||car3DReady)return;
- const T=window.THREE;
- car3DLayer={
-  id:'gta-vi-3d-car',type:'custom',renderingMode:'3d',
-  onAdd:function(m,gl){
-   this.camera=new T.Camera();this.scene=new T.Scene();
-   this.scene.add(new T.HemisphereLight(0xdff7ff,0x35404a,2.1));
-   const sun=new T.DirectionalLight(0xffffff,2.4);sun.position.set(-35,70,45);this.scene.add(sun);
-   const car=new T.Group();
-   const paint=new T.MeshStandardMaterial({color:0xe9edf0,metalness:.68,roughness:.27});
-   const dark=new T.MeshStandardMaterial({color:0x17232c,metalness:.25,roughness:.3});
-   const glass=new T.MeshStandardMaterial({color:0x183849,metalness:.55,roughness:.14});
-   const rubber=new T.MeshStandardMaterial({color:0x111318,roughness:.92});
-   const rim=new T.MeshStandardMaterial({color:0xb8c6c9,metalness:.85,roughness:.22});
-   const red=new T.MeshStandardMaterial({color:0xff243f,emissive:0x8c0015,emissiveIntensity:1.2});
-   const white=new T.MeshStandardMaterial({color:0xfff0d1,emissive:0xffc66b,emissiveIntensity:.7});
-   function part(g,mat,x,y,z){const o=new T.Mesh(g,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;car.add(o);return o}
-   part(new T.BoxGeometry(1.82,.48,4.35),paint,0,.62,0);
-   part(new T.BoxGeometry(1.68,.46,2.05),glass,0,1.02,-.12);
-   part(new T.BoxGeometry(1.7,.12,1.05),paint,0,1.28,-.05);
-   part(new T.BoxGeometry(1.78,.16,.34),paint,0,.48,2.08);
-   part(new T.BoxGeometry(1.78,.15,.3),dark,0,.48,-2.08);
-   part(new T.BoxGeometry(1.72,.1,.16),red,0,.73,-2.2);
-   part(new T.BoxGeometry(1.72,.1,.13),white,0,.73,2.2);
-   for(const x of [-.94,.94])for(const z of [-1.42,1.42]){
-    const tire=part(new T.CylinderGeometry(.39,.39,.22,20),rubber,x,.4,z);tire.rotation.z=Math.PI/2;
-    const hub=part(new T.CylinderGeometry(.2,.2,.235,16),rim,x,.4,z);hub.rotation.z=Math.PI/2;
-   }
-   for(const x of [-.62,.62]){part(new T.BoxGeometry(.36,.12,.08),red,x,.67,-2.23);part(new T.BoxGeometry(.34,.1,.08),white,x,.67,2.23)}
-   this.root=new T.Group();this.root.rotation.x=Math.PI/2;this.root.add(car);this.scene.add(this.root);this.car=car;
-   this.renderer=new T.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
-  },
-  render:function(gl,matrix){
-   if(!this.renderer)return;
-   if(position){
-    const mc=maplibregl.MercatorCoordinate.fromLngLat({lng:position[0],lat:position[1]},0);
-    const scale=mc.meterInMercatorCoordinateUnits();
-    this.root.position.set(mc.x,mc.y,mc.z||0);this.root.scale.set(scale,scale,scale);
-    this.car.rotation.y=-currentHeading*Math.PI/180;
-    this.root.visible=document.body.classList.contains('camera-3d');
-   }
-   this.camera.projectionMatrix=new T.Matrix4().fromArray(matrix);
-   this.renderer.resetState();this.renderer.render(this.scene,this.camera);
-  }
- };
- map.addLayer(car3DLayer);car3DReady=true;
-}
 
-function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(car3DLayer?.root)car3DLayer.root.visible=is3d;$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17.5):Math.max(map.getZoom(),14),pitch:is3d?68:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:800})}
+/* Independent Three.js gameplay scene. MapLibre remains the navigation/map engine. */
+let gameRenderer=null,gameScene=null,gameCamera=null,gameCar=null,gameRoad=null,gameWorld=null,gameLastBuild=0;
+function initGameplay3D(){
+ if(!window.THREE||gameRenderer)return;
+ const T=window.THREE,canvas=$('game3d');
+ gameRenderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ gameRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ gameRenderer.setSize(innerWidth,innerHeight,false);
+ gameRenderer.outputColorSpace=T.SRGBColorSpace;
+ gameRenderer.toneMapping=T.ACESFilmicToneMapping;
+ gameRenderer.toneMappingExposure=1.15;
+ gameScene=new T.Scene();gameScene.background=new T.Color(0x9bc8d0);gameScene.fog=new T.Fog(0x9bc8d0,65,260);
+ gameCamera=new T.PerspectiveCamera( sixtyFov(),innerWidth/innerHeight,.1,600);
+ gameScene.add(new T.HemisphereLight(0xdff7ff,0x59645b,2.1));
+ const sun=new T.DirectionalLight(0xffedcf,2.5);sun.position.set(-45,80,30);gameScene.add(sun);
+ const fill=new T.DirectionalLight(0xb7dfff,.65);fill.position.set(35,25,-60);gameScene.add(fill);
+ gameWorld=new T.Group();gameScene.add(gameWorld);
+ buildGameplayCar();
+ buildGameplayStreet();
+ window.addEventListener('resize',resizeGameplay3D);
+ renderGameplay3D();
+}
+function sixtyFov(){return 62}
+function resizeGameplay3D(){if(!gameRenderer)return;gameRenderer.setSize(innerWidth,innerHeight,false);gameCamera.aspect=innerWidth/innerHeight;gameCamera.updateProjectionMatrix()}
+function mat(color,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function buildGameplayCar(){
+ const T=THREE;gameCar=new T.Group();gameScene.add(gameCar);
+ const body=mat(0xe9edf0,.26,.55),glass=mat(0x142c3c,.16,.45),black=mat(0x101419,.85),rubber=mat(0x111216,.96),chrome=mat(0xb8c7c9,.22,.85),tail=new T.MeshStandardMaterial({color:0xff183c,emissive:0x9e001e,emissiveIntensity:1.8}),lamp=new T.MeshStandardMaterial({color:0xffefcf,emissive:0xffd18a,emissiveIntensity:1.3});
+ function box(w,h,d,m,x,y,z,parent=gameCar){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+ box(1.9,.48,4.35,body,0,.72,0);box(1.72,.58,2.12,glass,0,1.12,-.12);
+ box(1.84,.18,.38,body,0,.52,2.08);box(1.82,.16,.35,black,0,.52,-2.08);
+ box(1.65,.11,.13,tail,0,.78,2.24);box(1.65,.1,.13,lamp,0,.78,-2.24);
+ box(1.55,.09,1.0,body,0,1.43,-.1);
+ for(const x of [-.99,.99])for(const z of [-1.4,1.4]){
+  const wheel=new T.Mesh(new T.CylinderGeometry(.39,.39,.24,24),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.43,z);gameCar.add(wheel);
+  const hub=new T.Mesh(new T.CylinderGeometry(.21,.21,.25,20),chrome);hub.rotation.z=Math.PI/2;hub.position.set(x,.43,z);gameCar.add(hub);
+ }
+ for(const x of [-.63,.63]){box(.34,.12,.08,tail,x,.77,2.25);box(.34,.11,.08,lamp,x,.77,-2.25)}
+ gameCar.position.set(0,0,5.5);
+}
+function buildGameplayStreet(){
+ const T=THREE;while(gameWorld.children.length) {const o=gameWorld.children.pop();if(o.geometry)o.geometry.dispose()}
+ const asphalt=mat(0x30363a,.96),line=mat(0xe8e5d7,.8),sidewalk=mat(0xb9b8ad,.95),grass=mat(0x54866b,1),facades=[0xb9b7ac,0x9eaaa9,0xc8b6a8,0x899da0,0xd0c7b5].map(c=>mat(c,.9)),windowMat=new THREE.MeshStandardMaterial({color:0x31505a,emissive:0x10232b,roughness:.3}),trunk=mat(0x66503c),leaf=mat(0x3e8066);
+ const road=new T.Mesh(new T.PlaneGeometry(15,260),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,-.04,-85);gameWorld.add(road);
+ for(const x of [-3.6,3.6]){const stripe=new T.Mesh(new T.PlaneGeometry(.12,250),line);stripe.rotation.x=-Math.PI/2;stripe.position.set(x,.005,-85);gameWorld.add(stripe)}
+ for(let z=-10;z>-250;z-=12){const dash=new T.Mesh(new T.PlaneGeometry(.16,5),line);dash.rotation.x=-Math.PI/2;dash.position.set(0,.012,z);gameWorld.add(dash)}
+ for(const side of [-1,1]){
+  const walk=new T.Mesh(new T.PlaneGeometry(4,260),sidewalk);walk.rotation.x=-Math.PI/2;walk.position.set(side*9.5,-.015,-85);gameWorld.add(walk);
+  const lawn=new T.Mesh(new T.PlaneGeometry(7,260),grass);lawn.rotation.x=-Math.PI/2;lawn.position.set(side*15,-.025,-85);gameWorld.add(lawn);
+  for(let n=0;n<13;n++){
+   const z=-18-n*17-(side<0?4:0),w=7+(n%3)*2,h=9+(n*7%22),d=9+(n%4)*3,x=side*(14+w/2);
+   const building=new T.Mesh(new T.BoxGeometry(w,h,d),facades[(n+(side>0?2:0))%facades.length]);building.position.set(x,h/2-.02,z);gameWorld.add(building);
+   for(let floor=1;floor<Math.floor(h/3);floor++)for(let col=0;col<2;col++){const win=new T.Mesh(new T.PlaneGeometry(1.15,1.25),windowMat);win.position.set(x-side*(w/2+.006),floor*3,z+(col?2:-2));win.rotation.y=side<0?Math.PI/2:-Math.PI/2;gameWorld.add(win)}
+   const treeX=side*10.8,tree=new T.Mesh(new T.CylinderGeometry(.18,.28,2.3,7),trunk);tree.position.set(treeX,1.1,z-5);gameWorld.add(tree);
+   const crown=new T.Mesh(new T.SphereGeometry(1.7,9,7),leaf);crown.position.set(treeX,3.2,z-5);gameWorld.add(crown);
+  }
+ }
+ gameRoad=road;
+}
+function updateGameplayRoute(){
+ if(!gameWorld||!position)return;
+ const T=THREE;while(gameWorld.children.length) {const o=gameWorld.children.pop();if(o.geometry)o.geometry.dispose()}
+ if(!route||!route.geometry?.coordinates?.length){buildGameplayStreet();return}
+ const coords=route.geometry.coordinates,lat0=position[1],lon0=position[0],sx=111320*Math.cos(lat0*Math.PI/180),sy=111320;
+ const pts=coords.map(c=>new T.Vector3((c[0]-lon0)*sx,0,-(c[1]-lat0)*sy));
+ let heading=currentHeading*Math.PI/180;
+ const forward=new T.Vector3(-Math.sin(heading),0,-Math.cos(heading));
+ const right=new T.Vector3(Math.cos(heading),0,-Math.sin(heading));
+ const roadMat=mat(0x30363a,.96),edgeMat=mat(0xe7e2d5,.8),dashMat=mat(0xf4f0dc,.7);
+ function ribbon(offset,width,y,material){const verts=[],indices=[];for(let i=0;i<pts.length;i++){let dir;if(i===0)dir=pts[1].clone().sub(pts[0]);else if(i===pts.length-1)dir=pts[i].clone().sub(pts[i-1]);else dir=pts[i+1].clone().sub(pts[i-1]);dir.y=0;dir.normalize();const side=new T.Vector3(-dir.z,0,dir.x);const l=pts[i].clone().addScaledVector(side,offset-width/2);const r=pts[i].clone().addScaledVector(side,offset+width/2);l.y=y;r.y=y;verts.push(l.x,l.y,l.z,r.x,r.y,r.z);if(i<pts.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const mesh=new T.Mesh(g,material);gameWorld.add(mesh)}
+ ribbon(0,10,0,roadMat);ribbon(-5.3,.25,.012,edgeMat);ribbon(5.3,.25,.012,edgeMat);
+ // dashed centre markings along route
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],len=a.distanceTo(b),count=Math.max(1,Math.floor(len/8));for(let j=0;j<count;j++){const p=a.clone().lerp(b,(j+.18)/count);const q=a.clone().lerp(b,(j+.48)/count);const dash=new T.Mesh(new T.BoxGeometry(.13,.025,p.distanceTo(q)),dashMat);dash.position.copy(p.clone().lerp(q,.5));dash.position.y=.025;dash.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);gameWorld.add(dash)}}
+}
+function renderGameplay3D(){
+ if(!gameRenderer)return;
+ const visible=document.body.classList.contains('gameplay-3d');
+ if(visible){
+  const h=currentHeading*Math.PI/180,forward=new THREE.Vector3(-Math.sin(h),0,-Math.cos(h));
+  const target=gameCar.position.clone().add(new THREE.Vector3(0,1.15,0));
+  gameCamera.position.copy(gameCar.position).addScaledVector(forward,-10).add(new THREE.Vector3(0,5.3,0));
+  gameCamera.lookAt(target.clone().addScaledVector(forward,13));
+  gameRenderer.render(gameScene,gameCamera);
+ }
+ requestAnimationFrame(renderGameplay3D);
+}
+function enterGameplay3D(){initGameplay3D();document.body.classList.add('gameplay-3d');map.resize();if(position){const h=currentHeading*Math.PI/180;gameCar.position.set(0,0,5.5);gameCar.rotation.y=h;}}
+function leaveGameplay3D(){document.body.classList.remove('gameplay-3d');}
+
+function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D();updateGameplayRoute()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17.5):Math.max(map.getZoom(),14),pitch:is3d?68:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:800})}
 $('view2d').onclick=()=>setView('2d');$('view3d').onclick=()=>setView('3d');
 function locate(){if(!navigator.geolocation){status('Ta przeglądarka nie obsługuje GPS.');return}status('Pobieranie lokalizacji…');navigator.geolocation.getCurrentPosition(p=>{updatePosition(p);if(watchId===null)watchId=navigator.geolocation.watchPosition(updatePosition,onGeoError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})},onGeoError,{enableHighAccuracy:true,timeout:15000,maximumAge:2000})}
 function onGeoError(e){$('gpsState').textContent='GPS · BŁĄD';status(e.code===1?'Brak zgody na lokalizację. Włącz ją dla Safari.':'Nie udało się pobrać GPS: '+e.message)}
-function updatePosition(p){position=[p.coords.longitude,p.coords.latitude];lastAccuracy=p.coords.accuracy;if(Number.isFinite(p.coords.heading)&&p.coords.heading>=0)currentHeading=p.coords.heading;if(!marker){const n=document.createElement('div');n.className='car-marker';n.innerHTML='<span class="car-body"><i class="car-glass"></i><i class="car-rear-glass"></i><i class="car-headlights"></i></span>';marker=new maplibregl.Marker({element:n,rotationAlignment:'map'}).setLngLat(position).addTo(map);map.flyTo({center:position,zoom:15,pitch:0,duration:900})}else marker.setLngLat(position);if(marker&&Number.isFinite(currentHeading))marker.setRotation(currentHeading);if(car3DReady&&car3DLayer&&car3DLayer.root){car3DLayer.root.visible=document.body.classList.contains('camera-3d')}$('speed').textContent=Math.round(Math.max(0,p.coords.speed||0)*3.6);$('accuracy').textContent='GPS: ±'+Math.round(lastAccuracy)+' m';$('gpsState').textContent='GPS · AKTYWNY';$('compass').textContent=headingLabel(currentHeading);if(driving&&route){const is3d=$('view3d').classList.contains('active');map.easeTo({center:position,zoom:is3d?17.8:16,pitch:is3d?68:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:350});updateProgressAndManeuver();checkOffRoute()}status('GPS aktywny · dokładność ±'+Math.round(lastAccuracy)+' m')}
+function updatePosition(p){const previousPosition=position;position=[p.coords.longitude,p.coords.latitude];lastAccuracy=p.coords.accuracy;if(Number.isFinite(p.coords.heading)&&p.coords.heading>=0)currentHeading=p.coords.heading;if(!marker){const n=document.createElement('div');n.className='car-marker';n.innerHTML='<span class="car-body"><i class="car-glass"></i><i class="car-rear-glass"></i><i class="car-headlights"></i></span>';marker=new maplibregl.Marker({element:n,rotationAlignment:'map'}).setLngLat(position).addTo(map);map.flyTo({center:position,zoom:15,pitch:0,duration:900})}else marker.setLngLat(position);if(marker&&Number.isFinite(currentHeading))marker.setRotation(currentHeading);if(document.body.classList.contains('gameplay-3d')){if(gameCar){gameCar.rotation.y=currentHeading*Math.PI/180;if(previousPosition&&distanceMeters(previousPosition,position)>12)updateGameplayRoute()}}$('speed').textContent=Math.round(Math.max(0,p.coords.speed||0)*3.6);$('accuracy').textContent='GPS: ±'+Math.round(lastAccuracy)+' m';$('gpsState').textContent='GPS · AKTYWNY';$('compass').textContent=headingLabel(currentHeading);if(driving&&route){const is3d=$('view3d').classList.contains('active');map.easeTo({center:position,zoom:is3d?17.8:16,pitch:is3d?68:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:350});updateProgressAndManeuver();checkOffRoute()}status('GPS aktywny · dokładność ±'+Math.round(lastAccuracy)+' m')}
 function headingLabel(h){return ['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8]}
 $('locate').onclick=locate;
 async function search(){const q=$('destination').value.trim();if(!q)return;status('Wyszukiwanie miejsca…');$('results').innerHTML='';try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+encodeURIComponent(q),{headers:{'Accept-Language':'pl'}});if(!r.ok)throw Error('Wyszukiwarka chwilowo niedostępna');const items=await r.json();if(!items.length){status('Nie znaleziono miejsca.');return}items.forEach(item=>{const d=document.createElement('div');d.className='result';d.textContent=item.display_name;d.onclick=()=>{destination=[+item.lon,+item.lat];$('destination').value=item.name||item.display_name.split(',')[0];$('results').innerHTML='';$('route').disabled=false;map.flyTo({center:destination,zoom:13,pitch:$('view3d').classList.contains('active')?55:0});status('Cel wybrany. Możesz wyznaczyć trasę.')};$('results').appendChild(d)});status('Wybierz miejsce z listy wyników.')}catch(e){status('Błąd wyszukiwania: '+e.message)}}
 $('search').onclick=search;$('destination').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
 function drawRoute(geometry){const feature={type:'Feature',properties:{},geometry};if(map.getSource('route-line-source'))map.getSource('route-line-source').setData(feature);else{map.addSource('route-line-source',{type:'geojson',data:feature});map.addLayer({id:'route-casing',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#10101d','line-width':10,'line-opacity':.8}});map.addLayer({id:'route-line',type:'line',source:'route-line-source',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff5b9b','line-width':5,'line-opacity':.96}})}}
-async function requestRoute(from,to,announce){const url=routeSource+from.join(',')+';'+to.join(',')+'?overview=full&geometries=geojson&steps=true';const r=await fetch(url);if(!r.ok)throw Error('Serwer tras nie odpowiada');const data=await r.json();if(data.code!=='Ok'||!data.routes?.length)throw Error('Nie znaleziono trasy samochodowej');route=data.routes[0];stepList=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(s=>s.maneuver);stepIndex=0;lastSpoken=-1;drawRoute(route.geometry);$('remaining').textContent=formatDistance(route.distance);$('eta').textContent=formatDuration(route.duration);$('start').disabled=false;updateInstruction();if(announce&&voiceEnabled)speak('Trasa została przeliczona. Kontynuuj jazdę.')}
+async function requestRoute(from,to,announce){const url=routeSource+from.join(',')+';'+to.join(',')+'?overview=full&geometries=geojson&steps=true';const r=await fetch(url);if(!r.ok)throw Error('Serwer tras nie odpowiada');const data=await r.json();if(data.code!=='Ok'||!data.routes?.length)throw Error('Nie znaleziono trasy samochodowej');route=data.routes[0];stepList=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(s=>s.maneuver);stepIndex=0;lastSpoken=-1;drawRoute(route.geometry);if(document.body.classList.contains('gameplay-3d'))updateGameplayRoute();$('remaining').textContent=formatDistance(route.distance);$('eta').textContent=formatDuration(route.duration);$('start').disabled=false;updateInstruction();if(announce&&voiceEnabled)speak('Trasa została przeliczona. Kontynuuj jazdę.')}
 async function makeRoute(){if(!position){locate();status('Czekam na GPS. Po uzyskaniu pozycji kliknij ponownie WYZNACZ TRASĘ.');return}if(!destination)return;status('Wyznaczanie trasy samochodowej…');try{await requestRoute(position,destination,false);const bounds=new maplibregl.LngLatBounds();route.geometry.coordinates.forEach(c=>bounds.extend(c));map.fitBounds(bounds,{padding:{top:250,bottom:210,left:35,right:35},duration:850,pitch:$('view3d').classList.contains('active')?45:0});status('Trasa gotowa. Włącz lektora i sprawdź trasę przed jazdą.')}catch(e){status('Nie udało się wyznaczyć trasy: '+e.message)}}
 function formatDistance(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'}
 function formatDuration(s){const m=Math.round(s/60);return m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min'}
