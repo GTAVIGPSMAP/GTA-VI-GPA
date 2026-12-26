@@ -117,7 +117,7 @@ function updateGameplayRoute(){
  if(!route||!route.geometry?.coordinates?.length){buildGameplayStreet();return}
  const coords=route.geometry.coordinates,lat0=position[1],lon0=position[0],sx=111320*Math.cos(lat0*Math.PI/180),sy=111320;
  const heading=currentHeading*Math.PI/180;
- const pts=coords.map(c=>{const east=(c[0]-lon0)*sx,north=(c[1]-lat0)*sy;return new T.Vector3(east*Math.cos(heading)-north*Math.sin(heading),0,east*Math.sin(heading)+north*Math.cos(heading))});
+ const pts=coords.map(c=>{const east=(c[0]-lon0)*sx,north=(c[1]-lat0)*sy;return new T.Vector3(east*Math.cos(heading)-north*Math.sin(heading),0,-east*Math.sin(heading)-north*Math.cos(heading))});
  const roadMat=mat(0x30363a,.96),edgeMat=mat(0xe7e2d5,.8),dashMat=mat(0xf4f0dc,.7);
  function ribbon(offset,width,y,material){const verts=[],indices=[];for(let i=0;i<pts.length;i++){let dir;if(i===0)dir=pts[1].clone().sub(pts[0]);else if(i===pts.length-1)dir=pts[i].clone().sub(pts[i-1]);else dir=pts[i+1].clone().sub(pts[i-1]);dir.y=0;dir.normalize();const side=new T.Vector3(-dir.z,0,dir.x);const l=pts[i].clone().addScaledVector(side,offset-width/2);const r=pts[i].clone().addScaledVector(side,offset+width/2);l.y=y;r.y=y;verts.push(l.x,l.y,l.z,r.x,r.y,r.z);if(i<pts.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const mesh=new T.Mesh(g,material);gameWorld.add(mesh)}
  ribbon(0,10,0,roadMat);ribbon(-5.3,.25,.012,edgeMat);ribbon(5.3,.25,.012,edgeMat);
@@ -143,7 +143,7 @@ function renderGameplay3D(){
  if(!gameRenderer)return;
  const visible=document.body.classList.contains('gameplay-3d');
  if(visible){
-  const h=currentHeading*Math.PI/180,forward=new THREE.Vector3(-Math.sin(h),0,-Math.cos(h));
+  const h=currentHeading*Math.PI/180,forward=new THREE.Vector3(Math.sin(h),0,-Math.cos(h));
   const target=gameCar.position.clone().add(new THREE.Vector3(0,1.15,0));
   gameCamera.position.copy(gameCar.position).addScaledVector(forward,-10).add(new THREE.Vector3(0,5.3,0));
   gameCamera.lookAt(target.clone().addScaledVector(forward,13));
