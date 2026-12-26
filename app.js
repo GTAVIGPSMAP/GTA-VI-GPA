@@ -4,8 +4,8 @@ const status=t=>$('status').textContent=t;
 const routeSource='https://router.project-osrm.org/route/v1/driving/';
 map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[19,52],zoom:5.5,pitch:0,bearing:0,antialias:false,pixelRatio:Math.min(window.devicePixelRatio||1,1.5),maxPitch:85,canvasContextAttributes:{antialias:false,powerPreference:'high-performance'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
-map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();createVehicleCustomLayer();applyTimeOfDay(true);updateRuntimeAudit();});
-map.on('style.load',()=>{vehicleLayer=null;vehicleReady=false;vehicleRenderCount=0;vehicleScene=null;vehicleRoot=null;vehicleModel=null;vehicleProbeMesh=null;window.__carErr='style.load: rebuilding car-3d';createVehicleCustomLayer();updateRuntimeAudit();});
+map.on('load',()=>{status('Mapa gotowa. Pobieranie lokalizacji GPS…');applyViceCityMapPalette();initMiniMap();applyTimeOfDay(true);updateRuntimeAudit();});
+map.on('style.load',()=>{applyViceCityMapPalette();if(miniMap&&route?.geometry)drawMiniRoute(route.geometry);updateRuntimeAudit();});
 map.on('error',e=>{console.error('[MapLibre]',e?.error||e);if($('three-d-status')&&$('view3d')?.classList.contains('active'))set3DDiagnostic('3D: MAP ERR · kafelki / WebGL','error')});
 function applyViceCityMapPalette(){
   try{
@@ -465,3 +465,49 @@ $('start').onclick=()=>{if(!route)return;driving=true;document.body.classList.ad
 $('stop').onclick=()=>{testDriveActive=false;currentSpeedKmh=0;$('speed').textContent='0';driving=false;document.body.classList.remove('driving-mode','test-drive-mode');chaseCamera?.reset();$('stop').disabled=true;window.speechSynthesis?.cancel();status('Nawigacja zakończona. Trasa pozostaje na mapie.')};
 locate();
 requestAnimationFrame(advanceTestDrive);
+
+
+/* Independent Three.js driving renderer. MapLibre remains the routing map + 2D minimap. */
+const DRIVE_BUILD='CHASE-3D-1226Z';
+function updateRuntimeAudit(){
+ const el=$('runtime-audit');if(!el)return;
+ const st=window.DriveScene?.status?.()||{model:'WAIT',camera:'CHASE',tod:'AUTO',build:DRIVE_BUILD,error:window.__driveSceneError||''};
+ el.textContent='MODEL: '+st.model+' | CAM: CHASE | TOD: '+st.tod+' | BUILD: '+DRIVE_BUILD;
+ el.title='Model: '+st.model+'; kamera: niezależna PerspectiveCamera; pora: '+st.tod+'; '+(st.error||'');
+ el.dataset.car=st.model==='GLB'?'yes':st.model==='PROC'?'fallback':'no';
+ el.dataset.gl='ok';
+}
+function refreshVehicleLayer(){if(window.DriveScene&&position)window.DriveScene.update(position,currentHeading,route?.geometry?.coordinates||[]);updateRuntimeAudit()}
+function updateChaseCamera(force=false){if(!window.DriveScene)return;window.DriveScene.update(position,currentHeading,route?.geometry?.coordinates||[])}
+function enterGameplay3D(){
+ try{
+  document.body.classList.add('camera-3d','gameplay-3d');
+  if(!map.isStyleLoaded())throw Error('Mapa nadal się ładuje');
+  initMiniMap();map.resize();miniMap?.resize();
+  window.DriveScene?.update(position,currentHeading,route?.geometry?.coordinates||[]);
+  setPoiClutter(false);
+  updateRuntimeAudit();
+  status('Niezależna kamera pościgowa Three.js aktywna. Mapa i routing pozostają w MapLibre.');
+ }catch(e){console.error('[DriveScene] enter failed',e);window.__driveSceneError=e.message||String(e);updateRuntimeAudit();status('Błąd sceny 3D: '+(e.message||e))}
+}
+function leaveGameplay3D(){document.body.classList.remove('gameplay-3d');setPoiClutter(false);map?.resize();miniMap?.resize()}
+function setView(mode){
+ try{
+  const is3d=mode==='3d';
+  $('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);
+  $('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));
+  map.stop();
+  if(is3d){
+   document.body.classList.add('camera-3d','gameplay-3d');
+   enterGameplay3D();
+   if(position)window.DriveScene?.update(position,currentHeading,route?.geometry?.coordinates||[]);
+   updateRuntimeAudit();
+  }else{
+   document.body.classList.remove('camera-3d','gameplay-3d','test-drive-mode');
+   setPoiClutter(false);
+   map.easeTo({center:position||map.getCenter().toArray(),zoom:position?15:5.5,pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0},duration:450,essential:true});
+   map.resize();miniMap?.resize();
+   updateRuntimeAudit();
+  }
+ }catch(e){console.error('[DriveScene] view toggle failed',e);window.__driveSceneError=e.message||String(e);updateRuntimeAudit();status('Nie udało się przełączyć widoku: '+(e.message||e))}
+}
