@@ -2,7 +2,7 @@ import * as THREE from 'https://unpkg.com/three@0.159.0/build/three.module.js';
 import { GLTFLoader } from 'https://unpkg.com/three@0.159.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $=id=>document.getElementById(id);
-const BUILD='CHASE-3D-1226Z';
+const BUILD='VICE-COLOR-1226AA';
 let renderer,scene,camera,car,carRoot,roadGroup,cityGroup,trafficGroup,lightsGroup,worldOrigin=null,worldRouteRef=null;
 let running=false,lastFrame=0,heading=0,smoothedHeading=0,mode='AUTO',routeCoords=[],lastPosition=null,modelState='LOADING';
 let ambient,sun,sky,roadMat,sidewalkMat,windowMaterials=[];
@@ -12,12 +12,12 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 function makeMat(color,roughness=.8,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
 function box(w,h,d,mat,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;parent.add(m);return m}
 function makeProceduralCar(){
- const g=new THREE.Group(),body=makeMat('#f4eee2',.28,.32),dark=makeMat('#070c15',.18,.18),glass=new THREE.MeshPhysicalMaterial({color:'#07111d',roughness:.12,metalness:.2,clearcoat:1}),rubber=makeMat('#090b0f',.94),rim=makeMat('#aab7bf',.25,.85);
+ const g=new THREE.Group(),body=new THREE.MeshPhysicalMaterial({color:'#ff4f91',roughness:.24,metalness:.38,clearcoat:1,clearcoatRoughness:.12}),dark=makeMat('#101522',.2,.35),glass=new THREE.MeshPhysicalMaterial({color:'#07111d',roughness:.1,metalness:.22,clearcoat:1}),rubber=makeMat('#090b0f',.94),rim=makeMat('#67e6dc',.22,.82);
  box(2.02,.58,4.55,body,0,.64,0,g);box(1.86,.68,2.0,dark,0,1.02,-.05,g);box(1.58,.12,1.12,glass,0,1.43,-.08,g);box(1.55,.08,.82,glass,0,1.2,.96,g);
  box(1.88,.18,.13,dark,0,.42,2.2,g);box(1.88,.18,.13,dark,0,.42,-2.2,g);
  for(const x of [-1,1])for(const z of [-1.4,1.4]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.24,24),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.37,z);g.add(w);const r=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.25,24),rim);r.rotation.z=Math.PI/2;r.position.set(x,.37,z);g.add(r)}
- const led=new THREE.Mesh(new THREE.BoxGeometry(1.9,.13,.06),new THREE.MeshStandardMaterial({color:'#ff183f',emissive:'#ff092f',emissiveIntensity:3.2,roughness:.25}));led.position.set(0,.91,2.29);g.add(led);
- const lamps=new THREE.Mesh(new THREE.BoxGeometry(1.8,.07,.07),new THREE.MeshStandardMaterial({color:'#f5fbff',emissive:'#d9efff',emissiveIntensity:1.2}));lamps.position.set(0,.8,-2.28);g.add(lamps);
+ const led=new THREE.Mesh(new THREE.BoxGeometry(1.9,.13,.06),new THREE.MeshStandardMaterial({color:'#ff2f78',emissive:'#ff075d',emissiveIntensity:4.2,roughness:.2}));led.position.set(0,.91,2.29);g.add(led);
+ const lamps=new THREE.Mesh(new THREE.BoxGeometry(1.8,.07,.07),new THREE.MeshStandardMaterial({color:'#b8fff6',emissive:'#57e9e1',emissiveIntensity:1.8}));lamps.position.set(0,.8,-2.28);g.add(lamps);
  return g;
 }
 function makeWindowTexture(night=true){
@@ -85,9 +85,9 @@ function applyTOD(){
 }
 async function loadCar(){
  const loader=new GLTFLoader();
- const candidates=['https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb','./assets/car.glb'];
+ // Start with a guaranteed local procedural vehicle immediately; a bundled GLB may replace it when available.\n car=makeProceduralCar();carRoot.add(car);modelState='PROC';applyTOD();\n const candidates=['./assets/car.glb'];
  for(const url of candidates){
-  try{const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));car=gltf.scene;carRoot.add(car);
+  try{const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));if(car){carRoot.remove(car);car.traverse(o=>{o.geometry?.dispose?.();if(o.material)o.material.dispose?.()})}car=gltf.scene;carRoot.add(car);
    const bounds=new THREE.Box3().setFromObject(car),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
    car.position.sub(center);const targetLength=4.8,scale=targetLength/Math.max(size.x,size.y,size.z);car.scale.setScalar(scale);
    // Source model front faces +X; orient the rear toward the chase camera.
@@ -131,7 +131,7 @@ function frame(t){if(!running)return;requestAnimationFrame(frame);const dt=Math.
 }
 function setMode(m){mode=m;applyTOD()}
 function status(){return {model:modelState,camera:'CHASE',tod:tod(),build:BUILD,error:window.__driveSceneError||''}}
-window.DriveScene={init,update,setMode,status,BUILD};
-window.addEventListener('load',init,{once:true});
+window.DriveScene={init,update,setMode,status,BUILD};\n// The module can finish downloading after the page load event on mobile Safari.\nif(document.readyState!=='loading')queueMicrotask(init);
+if(document.readyState==='complete'||document.readyState==='interactive')init();\nelse window.addEventListener('DOMContentLoaded',init,{once:true});
 window.addEventListener('DOMContentLoaded',()=>{const b=$('tod-toggle');if(b)b.addEventListener('click',()=>{mode=mode==='AUTO'?'DAY':mode==='DAY'?'NIGHT':'AUTO';setMode(mode);b.textContent='PORA: '+mode})});
 setInterval(()=>{if(running)applyTOD()},60000);
