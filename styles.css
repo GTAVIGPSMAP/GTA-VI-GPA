@@ -143,3 +143,22 @@ body.camera-3d .car-headlights{top:2px;left:4px;width:6px;height:3px;box-shadow:
 body.camera-3d #map .maplibregl-canvas{filter:brightness(.52) saturate(.72) contrast(1.22)!important}
 body.camera-3d #map .maplibregl-canvas-container{background:#101722!important}
 #three-d-status{display:none!important;visibility:hidden!important}
+
+
+/* Compact driving layout: map first, search on demand. */
+.search-toggle{display:none;position:absolute;z-index:9;top:calc(78px + env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:13px;border:1px solid #65ddd0aa;background:rgba(8,18,26,.88);color:#8df2e3;font-size:27px;line-height:1;box-shadow:0 6px 20px #0008;backdrop-filter:blur(12px)}
+body.camera-3d .search-toggle,body.test-drive-mode .search-toggle{display:block}
+body.camera-3d .search,body.test-drive-mode .search{display:none}
+body.camera-3d.search-open .search,body.test-drive-mode.search-open .search{display:block;top:calc(128px + env(safe-area-inset-top));left:12px;right:12px;padding:12px}
+body.camera-3d .nav-banner{top:calc(78px + env(safe-area-inset-top));left:12px;right:auto;width:min(320px,calc(100% - 72px));padding:10px 12px}
+body.camera-3d .hud{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;max-width:390px;padding:10px 12px}
+body.camera-3d .stats{padding:5px 0}
+body.camera-3d .stats strong{font-size:15px}
+body.camera-3d .speed-stat strong{font-size:31px}
+body.camera-3d .hud-foot{margin-top:7px}
+body.camera-3d .car-marker{opacity:1!important;display:grid!important;transform:translateY(0) scale(1.12);filter:drop-shadow(0 8px 8px #000b) drop-shadow(0 0 12px #ff4f91aa)}
+body.camera-3d .car-body{width:26px;height:48px;transform:perspective(100px) rotateX(28deg);box-shadow:inset 3px 0 5px #fff8,0 5px 0 #551b41,0 0 18px #ff4f91aa}
+body.camera-3d .maplibregl-ctrl-top-right{bottom:calc(150px + env(safe-area-inset-bottom))}
+body.camera-3d #three-d-status{display:none!important}
+body.camera-3d.search-open .search-toggle{top:calc(80px + env(safe-area-inset-top))}
+@media(max-height:700px){body.camera-3d .nav-banner{top:calc(68px + env(safe-area-inset-top))}body.camera-3d .hud{bottom:calc(6px + env(safe-area-inset-bottom))}}
