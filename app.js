@@ -468,7 +468,7 @@ requestAnimationFrame(advanceTestDrive);
 
 
 /* Independent Three.js driving renderer. MapLibre remains the routing map + 2D minimap. */
-const DRIVE_BUILD='VICE-COLOR-1226AA';
+const DRIVE_BUILD='SCENE-FIX-1226AC';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  const st=window.DriveScene?.status?.()||{model:'WAIT',camera:'CHASE',tod:'AUTO',build:DRIVE_BUILD,error:window.__driveSceneError||''};
