@@ -2,7 +2,7 @@ import * as THREE from 'https://unpkg.com/three@0.159.0/build/three.module.js';
 import { GLTFLoader } from 'https://unpkg.com/three@0.159.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $=id=>document.getElementById(id);
-const BUILD='VICE-COLOR-1226AA';
+const BUILD='SCENE-FIX-1226AC';
 let renderer,scene,camera,car,carRoot,roadGroup,cityGroup,trafficGroup,lightsGroup,worldOrigin=null,worldRouteRef=null;
 let running=false,lastFrame=0,heading=0,smoothedHeading=0,mode='AUTO',routeCoords=[],lastPosition=null,modelState='LOADING';
 let ambient,sun,sky,roadMat,sidewalkMat,windowMaterials=[];
