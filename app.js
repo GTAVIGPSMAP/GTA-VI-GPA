@@ -116,13 +116,26 @@ function updateGameplayRoute(){
  const T=THREE;while(gameWorld.children.length) {const o=gameWorld.children.pop();if(o.geometry)o.geometry.dispose()}
  if(!route||!route.geometry?.coordinates?.length){buildGameplayStreet();return}
  const coords=route.geometry.coordinates,lat0=position[1],lon0=position[0],sx=111320*Math.cos(lat0*Math.PI/180),sy=111320;
- const pts=coords.map(c=>new T.Vector3((c[0]-lon0)*sx,0,-(c[1]-lat0)*sy));
- let heading=currentHeading*Math.PI/180;
- const forward=new T.Vector3(-Math.sin(heading),0,-Math.cos(heading));
- const right=new T.Vector3(Math.cos(heading),0,-Math.sin(heading));
+ const heading=currentHeading*Math.PI/180;
+ const pts=coords.map(c=>{const east=(c[0]-lon0)*sx,north=(c[1]-lat0)*sy;return new T.Vector3(east*Math.cos(heading)-north*Math.sin(heading),0,east*Math.sin(heading)+north*Math.cos(heading))});
  const roadMat=mat(0x30363a,.96),edgeMat=mat(0xe7e2d5,.8),dashMat=mat(0xf4f0dc,.7);
  function ribbon(offset,width,y,material){const verts=[],indices=[];for(let i=0;i<pts.length;i++){let dir;if(i===0)dir=pts[1].clone().sub(pts[0]);else if(i===pts.length-1)dir=pts[i].clone().sub(pts[i-1]);else dir=pts[i+1].clone().sub(pts[i-1]);dir.y=0;dir.normalize();const side=new T.Vector3(-dir.z,0,dir.x);const l=pts[i].clone().addScaledVector(side,offset-width/2);const r=pts[i].clone().addScaledVector(side,offset+width/2);l.y=y;r.y=y;verts.push(l.x,l.y,l.z,r.x,r.y,r.z);if(i<pts.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const mesh=new T.Mesh(g,material);gameWorld.add(mesh)}
  ribbon(0,10,0,roadMat);ribbon(-5.3,.25,.012,edgeMat);ribbon(5.3,.25,.012,edgeMat);
+ // Low-rise city blocks and palms beside the route, generated in local road coordinates.
+ const facades=[0xb8b8ae,0xa5b1b0,0xc9b9a8,0x899da0,0xd1c9b8].map(c=>mat(c,.88));
+ const glass=mat(0x294653,.32,.2),green=mat(0x4c8868,1),trunk=mat(0x6a503b,1);
+ for(let i=0;i<Math.min(pts.length-1,70);i+=3){
+  const a=pts[i],b=pts[i+1],dir=b.clone().sub(a);dir.y=0;if(dir.length()<.1)continue;dir.normalize();const side=new T.Vector3(-dir.z,0,dir.x);
+  for(const sign of [-1,1]){
+   const p=a.clone().lerp(b,.5).addScaledVector(side,sign*(12+(i%4)*2));
+   const w=8+(i%3)*2,d=8+(i%4)*2,h=7+(i*7%18);
+   const building=new T.Mesh(new T.BoxGeometry(w,h,d),facades[(i+(sign>0?2:0))%facades.length]);building.position.set(p.x,h/2,p.z);gameWorld.add(building);
+   const front=new T.Mesh(new T.PlaneGeometry(w*.72,h*.55),glass);front.position.set(p.x,p.y+1.1,p.z+sign*(d/2+.01));front.rotation.y=sign>0?0:Math.PI;gameWorld.add(front);
+   const treeP=a.clone().lerp(b,.5).addScaledVector(side,sign*7.2);
+   const stem=new T.Mesh(new T.CylinderGeometry(.16,.23,2.4,7),trunk);stem.position.set(treeP.x,1.2,treeP.z);gameWorld.add(stem);
+   const crown=new T.Mesh(new T.SphereGeometry(1.55,9,7),green);crown.position.set(treeP.x,3.15,treeP.z);gameWorld.add(crown);
+  }
+ }
  // dashed centre markings along route
  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],len=a.distanceTo(b),count=Math.max(1,Math.floor(len/8));for(let j=0;j<count;j++){const p=a.clone().lerp(b,(j+.18)/count);const q=a.clone().lerp(b,(j+.48)/count);const dash=new T.Mesh(new T.BoxGeometry(.13,.025,p.distanceTo(q)),dashMat);dash.position.copy(p.clone().lerp(q,.5));dash.position.y=.025;dash.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);gameWorld.add(dash)}}
 }
