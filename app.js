@@ -112,16 +112,17 @@ function add3DBuildings(){
 let vehicleLayer=null,vehicleScene=null,vehicleCamera=null,vehicleRenderer=null,vehicleRoot=null,vehicleModel=null,vehicleProbeMesh=null,vehicleReady=false,vehicleRenderCount=0,vehicleRenderError='';
 let currentSpeedKmh=0,lastSpeedMps=0,lastHeadingRad=0,lastGpsTime=0,lateralAcceleration=0;
 let testDriveActive=false,testDriveDistance=0,testDriveSpeed=11,testDriveTotal=0,lastMiniMapUpdate=0;
-const RUNTIME_BUILD='CARFIX-1226A';
+const RUNTIME_BUILD='CARFIX-1226C';
 function updateRuntimeAudit(){
  const el=$('runtime-audit');if(!el)return;
  let glOK=false;
  try{const gl=map?.getCanvas()?.getContext('webgl2')||map?.getCanvas()?.getContext('webgl');glOK=!!gl&&!gl.isContextLost()}catch(e){}
  const carGroup=vehicleRoot;
- const hasObject=!!(carGroup&&carGroup.children.length>0&&vehicleProbeMesh&&carGroup.children.includes(vehicleProbeMesh));
+ const hasObject=!!(carGroup&&vehicleModel&&vehicleModel.children.length>0&&carGroup.children.includes(vehicleModel));
  const layerPresent=!!(vehicleLayer&&map?.getLayer(vehicleLayer.id));
  const rendered=vehicleRenderCount>0;
  const carYes=hasObject&&layerPresent&&vehicleReady&&rendered&&!vehicleRenderError;
+ el.title='layer='+layerPresent+'; object='+hasObject+'; ready='+vehicleReady+'; frames='+vehicleRenderCount+'; error='+(vehicleRenderError||'none');
  el.textContent='GL: '+(glOK?'OK':'ERR')+' | CAR: '+(carYes?'YES':'NO')+' | BUILD: '+RUNTIME_BUILD;
  el.dataset.gl=glOK?'ok':'err';el.dataset.car=carYes?'yes':'no';
 }
@@ -210,14 +211,6 @@ function createVehicleCustomLayer(){
     vehicleRoot=new THREE.Group();
     vehicleModel=makeVehicleModel();
     vehicleRoot.add(vehicleModel);
-    // Temporary, unmistakable render probe attached to the car group.
-    vehicleProbeMesh=new THREE.Mesh(
-      new THREE.BoxGeometry(2.6,1.25,2.6),
-      new THREE.MeshBasicMaterial({color:0xff00d4,transparent:false,depthTest:true,depthWrite:true})
-    );
-    vehicleProbeMesh.position.set(0,2.25,0);
-    vehicleProbeMesh.frustumCulled=false;
-    vehicleRoot.add(vehicleProbeMesh);
     vehicleScene.add(vehicleRoot);
     vehicleRenderer=new THREE.WebGLRenderer({canvas:mapInstance.getCanvas(),context:gl,antialias:false,alpha:true,powerPreference:'high-performance'});
     vehicleRenderer.autoClear=false;
