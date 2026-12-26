@@ -159,19 +159,47 @@ function renderGameplay3D(now=performance.now()){
   const remaining=Math.max(0,testDriveTotal-testDriveDistance);currentSpeedKmh=Math.round(testDriveSpeed*3.6);$('speed').textContent=currentSpeedKmh;
   $('remaining').textContent=formatDistance(remaining);$('eta').textContent=formatDuration(remaining/testDriveSpeed);$('progress').style.width=(testDriveTotal?100*testDriveDistance/testDriveTotal:0)+'%';
   $('gpsState').textContent='TRYB TESTOWY';$('accuracy').textContent='SYMULACJA GPS';
-  if(now-lastTestCameraUpdate>250){map.jumpTo({center:position,zoom:17.8,pitch:48,bearing:currentHeading,padding:{top:145,bottom:95}});lastTestCameraUpdate=now}
+  if(now-lastTestCameraUpdate>650){updateChaseCamera(true);lastTestCameraUpdate=now}
   if(remaining<=.5){testDriveActive=false;currentSpeedKmh=0;$('speed').textContent='0';$('gpsState').textContent='TEST ZAKOŃCZONY';status('Testowa jazda zakończona.');$('test-drive').textContent='POWTÓRZ TEST'}
  }
  requestAnimationFrame(renderGameplay3D);
 }
+let chaseCameraLastAt=0,chaseCameraHeading=null,chaseCameraCenter=null;
+function updateChaseCamera(force=false){
+ if(!position||!map||!map.isStyleLoaded())return;
+ const now=performance.now();
+ if(!force&&now-chaseCameraLastAt<550)return;
+ chaseCameraLastAt=now;
+ const raw=Number.isFinite(currentHeading)?currentHeading:map.getBearing();
+ if(chaseCameraHeading===null)chaseCameraHeading=raw;
+ const delta=((raw-chaseCameraHeading+540)%360)-180;
+ chaseCameraHeading=(chaseCameraHeading+delta*.32+360)%360;
+ const center=position.slice();
+ if(chaseCameraCenter){
+   const d=distanceMeters(center,chaseCameraCenter);
+   if(!force&&d<2&&Math.abs(delta)<3)return;
+ }
+ chaseCameraCenter=center;
+ const is3d=$('view3d').classList.contains('active');
+ map.easeTo({
+   center,
+   zoom:is3d?17.35:16,
+   pitch:is3d?57:0,
+   bearing:is3d?chaseCameraHeading:0,
+   padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.27)}:{top:0,bottom:0},
+   duration:force?520:680,
+   easing:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,
+   essential:true
+ });
+}
 function enterGameplay3D(){document.body.classList.add('camera-3d');map.resize();status('Widok 3D: prawdziwe ulice i budynki mapowe.');}
 function leaveGameplay3D(){document.body.classList.remove('gameplay-3d');}
 
-function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),16.5):Math.max(map.getZoom(),14),pitch:is3d?48:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:800})}
+function setView(mode){const is3d=mode==='3d';document.body.classList.toggle('camera-3d',is3d);if(is3d){enterGameplay3D()}else leaveGameplay3D();$('view2d').classList.toggle('active',!is3d);$('view3d').classList.toggle('active',is3d);$('view2d').setAttribute('aria-pressed',String(!is3d));$('view3d').setAttribute('aria-pressed',String(is3d));const center=position||map.getCenter().toArray();map.easeTo({center,zoom:is3d?Math.max(map.getZoom(),17.1):Math.max(map.getZoom(),14),pitch:is3d?57:0,bearing:is3d?currentHeading:0,padding:is3d?{top:0,bottom:Math.round(window.innerHeight*.27)}:{top:0,bottom:0},duration:900,essential:true});if(is3d&&driving)setTimeout(()=>updateChaseCamera(true),920)}
 $('view2d').onclick=()=>setView('2d');$('view3d').onclick=()=>setView('3d');
 function locate(){if(!navigator.geolocation){status('Ta przeglądarka nie obsługuje GPS.');return}status('Pobieranie lokalizacji…');navigator.geolocation.getCurrentPosition(p=>{updatePosition(p);if(watchId===null)watchId=navigator.geolocation.watchPosition(updatePosition,onGeoError,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})},onGeoError,{enableHighAccuracy:true,timeout:15000,maximumAge:2000})}
 function onGeoError(e){$('gpsState').textContent='GPS · BŁĄD';status(e.code===1?'Brak zgody na lokalizację. Włącz ją dla Safari.':'Nie udało się pobrać GPS: '+e.message)}
-function updatePosition(p){const previousPosition=position;position=[p.coords.longitude,p.coords.latitude];lastAccuracy=p.coords.accuracy;if(Number.isFinite(p.coords.heading)&&p.coords.heading>=0)currentHeading=p.coords.heading;if(!marker){const n=document.createElement('div');n.className='car-marker';n.innerHTML='<span class="car-body"><i class="car-glass"></i><i class="car-rear-glass"></i><i class="car-headlights"></i></span>';marker=new maplibregl.Marker({element:n,rotationAlignment:'map'}).setLngLat(position).addTo(map);map.flyTo({center:position,zoom:15,pitch:0,duration:900})}else marker.setLngLat(position);if(marker&&Number.isFinite(currentHeading))marker.setRotation(currentHeading);if(document.body.classList.contains('camera-3d')&&driving){map.easeTo({center:position,zoom:17.8,pitch:48,bearing:currentHeading,padding:{top:145,bottom:95},duration:450})}currentSpeedKmh=Math.round(Math.max(0,p.coords.speed||0)*3.6);const speedMps=Math.max(0,p.coords.speed||0);const headingRad=currentHeading*Math.PI/180;const gpsTime=p.timestamp||Date.now();const gpsDt=lastGpsTime?Math.max(.5,(gpsTime-lastGpsTime)/1000):1;if(previousPosition&&Number.isFinite(speedMps)){const dh=Math.atan2(Math.sin(headingRad-lastHeadingRad),Math.cos(headingRad-lastHeadingRad));lateralAcceleration=Math.max(-4,Math.min(4,speedMps*dh/gpsDt));}lastGpsTime=gpsTime;lastHeadingRad=headingRad;lastSpeedMps=speedMps;$('speed').textContent=currentSpeedKmh;$('accuracy').textContent='GPS: ±'+Math.round(lastAccuracy)+' m';$('gpsState').textContent='GPS · AKTYWNY';$('compass').textContent=headingLabel(currentHeading);if(driving&&route){const is3d=$('view3d').classList.contains('active');map.easeTo({center:position,zoom:is3d?17.2:16,pitch:is3d?48:0,bearing:is3d?currentHeading:0,padding:is3d?{top:190,bottom:0}:{top:0,bottom:0},duration:350});updateProgressAndManeuver();checkOffRoute()}status('GPS aktywny · dokładność ±'+Math.round(lastAccuracy)+' m')}
+function updatePosition(p){const previousPosition=position;position=[p.coords.longitude,p.coords.latitude];lastAccuracy=p.coords.accuracy;if(Number.isFinite(p.coords.heading)&&p.coords.heading>=0)currentHeading=p.coords.heading;if(!marker){const n=document.createElement('div');n.className='car-marker';n.innerHTML='<span class="car-body"><i class="car-glass"></i><i class="car-rear-glass"></i><i class="car-headlights"></i></span>';marker=new maplibregl.Marker({element:n,rotationAlignment:'map'}).setLngLat(position).addTo(map);map.flyTo({center:position,zoom:15,pitch:0,duration:900})}else marker.setLngLat(position);if(marker&&Number.isFinite(currentHeading))marker.setRotation(currentHeading);currentSpeedKmh=Math.round(Math.max(0,p.coords.speed||0)*3.6);const speedMps=Math.max(0,p.coords.speed||0);const headingRad=currentHeading*Math.PI/180;const gpsTime=p.timestamp||Date.now();const gpsDt=lastGpsTime?Math.max(.5,(gpsTime-lastGpsTime)/1000):1;if(previousPosition&&Number.isFinite(speedMps)){const dh=Math.atan2(Math.sin(headingRad-lastHeadingRad),Math.cos(headingRad-lastHeadingRad));lateralAcceleration=Math.max(-4,Math.min(4,speedMps*dh/gpsDt));}lastGpsTime=gpsTime;lastHeadingRad=headingRad;lastSpeedMps=speedMps;$('speed').textContent=currentSpeedKmh;$('accuracy').textContent='GPS: ±'+Math.round(lastAccuracy)+' m';$('gpsState').textContent='GPS · AKTYWNY';$('compass').textContent=headingLabel(currentHeading);if(driving&&route){updateChaseCamera();updateProgressAndManeuver();checkOffRoute()}status('GPS aktywny · dokładność ±'+Math.round(lastAccuracy)+' m')}
 function headingLabel(h){return ['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8]}
 $('locate').onclick=locate;
 async function search(){const q=$('destination').value.trim();if(!q)return;status('Wyszukiwanie miejsca…');$('results').innerHTML='';try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+encodeURIComponent(q),{headers:{'Accept-Language':'pl'}});if(!r.ok)throw Error('Wyszukiwarka chwilowo niedostępna');const items=await r.json();if(!items.length){status('Nie znaleziono miejsca.');return}items.forEach(item=>{const d=document.createElement('div');d.className='result';d.textContent=item.display_name;d.onclick=()=>{destination=[+item.lon,+item.lat];$('destination').value=item.name||item.display_name.split(',')[0];$('results').innerHTML='';$('route').disabled=false;map.flyTo({center:destination,zoom:13,pitch:$('view3d').classList.contains('active')?55:0});status('Cel wybrany. Możesz wyznaczyć trasę.')};$('results').appendChild(d)});status('Wybierz miejsce z listy wyników.')}catch(e){status('Błąd wyszukiwania: '+e.message)}}
