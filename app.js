@@ -195,6 +195,7 @@ function renderGameplay3D(now=performance.now()){
 }
 let chaseCameraLastAt=0,chaseCameraHeading=null,chaseCameraCenter=null;
 function updateChaseCamera(force=false){
+ if(document.body.classList.contains('gameplay-3d'))return;
  if(!position||!map||!map.isStyleLoaded())return;
  const now=performance.now();
  if(!force&&now-chaseCameraLastAt<350)return;
