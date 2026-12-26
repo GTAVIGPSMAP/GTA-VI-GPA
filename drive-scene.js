@@ -85,7 +85,9 @@ function applyTOD(){
 }
 async function loadCar(){
  const loader=new GLTFLoader();
- // Start with a guaranteed local procedural vehicle immediately; a bundled GLB may replace it when available.\n car=makeProceduralCar();carRoot.add(car);modelState='PROC';applyTOD();\n const candidates=['./assets/car.glb'];
+ // Start with a guaranteed local procedural vehicle immediately; a bundled GLB may replace it when available.
+ car=makeProceduralCar();carRoot.add(car);modelState='PROC';applyTOD();
+ const candidates=['./assets/car.glb'];
  for(const url of candidates){
   try{const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));if(car){carRoot.remove(car);car.traverse(o=>{o.geometry?.dispose?.();if(o.material)o.material.dispose?.()})}car=gltf.scene;carRoot.add(car);
    const bounds=new THREE.Box3().setFromObject(car),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -131,7 +133,9 @@ function frame(t){if(!running)return;requestAnimationFrame(frame);const dt=Math.
 }
 function setMode(m){mode=m;applyTOD()}
 function status(){return {model:modelState,camera:'CHASE',tod:tod(),build:BUILD,error:window.__driveSceneError||''}}
-window.DriveScene={init,update,setMode,status,BUILD};\n// The module can finish downloading after the page load event on mobile Safari.\nif(document.readyState!=='loading')queueMicrotask(init);
-if(document.readyState==='complete'||document.readyState==='interactive')init();\nelse window.addEventListener('DOMContentLoaded',init,{once:true});
+window.DriveScene={init,update,setMode,status,BUILD};
+// Initialize exactly once; creating two WebGLRenderers on one canvas breaks the scene.
+if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',init,{once:true});
+else init();
 window.addEventListener('DOMContentLoaded',()=>{const b=$('tod-toggle');if(b)b.addEventListener('click',()=>{mode=mode==='AUTO'?'DAY':mode==='DAY'?'NIGHT':'AUTO';setMode(mode);b.textContent='PORA: '+mode})});
 setInterval(()=>{if(running)applyTOD()},60000);
