@@ -88,6 +88,7 @@ body.three #side{top:22%}
 
 <script type="module">
 import * as THREE from 'three';
+import {buildCity,disposeCity,overpassQuery} from './city.js?v=1';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -132,7 +133,7 @@ const miniMap=new mapboxgl.Map({container:'mini',style:'mapbox://styles/mapbox/d
 map.on('error',e=>{console.error(e.error||e);const s=e.error?.status;if(s===401||s===403){try{localStorage.removeItem('viceMapboxToken')}catch(x){}}if(s===401||s===403)say('Mapbox odrzucił token. Sprawdź token i ograniczenie adresu.',true)});
 
 /* ---------- budynki z oknami ---------- */
-function windows(p,i){
+function windows(p,i,block){
   const L=LOOK[p],c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   let seed=19+i*31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   x.fillStyle=L.wall[i];x.fillRect(0,0,128,128);
@@ -142,17 +143,20 @@ function windows(p,i){
       const on=rnd()<L.lit;
       x.fillStyle=on?['#ffd9a0','#ffeac2','#ff9ecb','#8ff0ea','#ffd9a0','#f4b56a'][rnd()*6|0]:L.glass;
       x.fillRect(k*32+7,j*32+7,18,19);
+      if(block&&k%2===i%2){x.fillStyle=L.roof[(i+1)%4];x.fillRect(k*32+3,j*32+21,26,8)}
     }
   }
   return x.getImageData(0,0,128,128);
 }
-const pattern=p=>['match',['%',['to-number',['id'],0],4],1,'win-'+p+'1',2,'win-'+p+'2',3,'win-'+p+'3','win-'+p+'0'];
+const byId=n=>['match',['%',['to-number',['id'],0],4],1,n+'1',2,n+'2',3,n+'3',n+'0'];
+// wysokie budynki to bloki: balkony
+const pattern=p=>['step',['coalesce',['get','height'],6],byId('win-'+p),11,byId('blk-'+p)];
 const roofColor=p=>['match',['%',['to-number',['id'],0],4],1,LOOK[p].roof[1],2,LOOK[p].roof[2],3,LOOK[p].roof[3],LOOK[p].roof[0]];
 function addBuildings(){
   if(map.getSource('vice-streets'))return;
   const p=preset();
   map.addSource('vice-streets',{type:'vector',url:'mapbox://mapbox.mapbox-streets-v8'});
-  for(const q of Object.keys(LOOK))for(let i=0;i<4;i++)map.addImage('win-'+q+i,windows(q,i),{pixelRatio:2});
+  for(const q of Object.keys(LOOK))for(let i=0;i<4;i++){map.addImage('win-'+q+i,windows(q,i),{pixelRatio:2});map.addImage('blk-'+q+i,windows(q,i,true),{pixelRatio:2})}
   const base={type:'fill-extrusion',source:'vice-streets','source-layer':'building',slot:'middle',minzoom:14,filter:['==',['get','extrude'],'true']};
   const height=['coalesce',['get','height'],6];
   map.addLayer({...base,id:'vice-walls',paint:{'fill-extrusion-pattern':pattern(p),'fill-extrusion-height':height,'fill-extrusion-base':['coalesce',['get','min_height'],0]}});
@@ -188,6 +192,10 @@ function buildTrees(){
     }
   }
   for(const f of houses)for(const r of rings(f.geometry)){
+    const p=r.map(xy),X=p.map(v=>v[0]),Y=p.map(v=>v[1]);
+    put(Math.min(...X)-3,Math.min(...Y)-3,Math.max(...X)+3,Math.max(...Y)+3,{p});
+  }
+  for(const r of city?.exclude||[]){
     const p=r.map(xy),X=p.map(v=>v[0]),Y=p.map(v=>v[1]);
     put(Math.min(...X)-3,Math.min(...Y)-3,Math.max(...X)+3,Math.max(...Y)+3,{p});
   }
@@ -248,6 +256,7 @@ function applyLook(){
   const p=preset(),L=LOOK[p];if(p===lookNow)return;lookNow=p;
   for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,v);
   map.setFog(L.fog);
+  city?.setPhase(p);
   if(map.getLayer('vice-walls')){
     map.setPaintProperty('vice-walls','fill-extrusion-pattern',pattern(p));
     map.setPaintProperty('vice-walls','fill-extrusion-emissive-strength',L.emis);
@@ -329,7 +338,7 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
     this.scene.add(this.car,this.hemi,this.sun);
     const env=canvasTex(256,128,x=>{const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#5b8fc8');g.addColorStop(.48,'#e6eef2');g.addColorStop(.52,'#77736b');g.addColorStop(1,'#34322f');x.fillStyle=g;x.fillRect(0,0,256,128)});
     env.mapping=THREE.EquirectangularReflectionMapping;this.scene.environment=env;
-    this.renderer=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
+    this.renderer=renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
   },
   render(gl,matrix){
     const c=mapboxgl.MercatorCoordinate.fromLngLat(shown,0),s=c.meterInMercatorCoordinateUnits();
@@ -344,6 +353,45 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
   }
 };
 
+/* ---------- sklepy, kościoły, boiska, parkingi, latarnie (city.js) ---------- */
+let city=null,cityData=null,cityAt=null,cityBusy=false,cityTries=0,cityBuilds=0,cityNext=0,renderer=null;
+const cityLayer={id:'vice-city',type:'custom',renderingMode:'3d',slot:'middle',
+  onAdd(m,gl){
+    this.camera=new THREE.Camera();this.scene=new THREE.Scene();
+    renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});renderer.autoClear=false;
+  },
+  render(gl,matrix){
+    if(!city)return;
+    const c=mapboxgl.MercatorCoordinate.fromLngLat(cityData.origin,0),s=c.meterInMercatorCoordinateUnits();
+    const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
+    this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
+    renderer.resetState();renderer.render(this.scene,this.camera);renderer.resetState();
+  }
+};
+async function fetchCity(){
+  cityBusy=true;const origin=shown.slice(),body='data='+encodeURIComponent(overpassQuery(origin[0],origin[1]));
+  const servers=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+  try{
+    const r=await fetch(servers[cityTries%2],{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
+    if(!r.ok)throw Error('Overpass '+r.status);
+    cityData={origin,elements:(await r.json()).elements||[]};cityAt=origin;cityBuilds=0;cityNext=0;cityTries=0;
+  }catch(e){console.warn('[miasto]',e);cityTries++;await new Promise(f=>setTimeout(f,Math.min(60000,5000*cityTries)))}
+  cityBusy=false;
+}
+function updateCity(){
+  if(!ready||!map.getSource('vice-streets'))return;
+  if(!cityBusy&&(hasFix||route)&&(!cityAt||hav(cityAt,shown)>220))fetchCity();
+  // budujemy od razu i jeszcze dwa razy, gdy dojdą kolejne kafle z budynkami
+  if(!cityData||cityBuilds>=3||Date.now()<cityNext)return;
+  cityBuilds++;cityNext=Date.now()+(cityBuilds===1?3000:8000);
+  try{
+    const next=buildCity({origin:cityData.origin,elements:cityData.elements,buildings:map.querySourceFeatures('vice-streets',{sourceLayer:'building'}),roads:map.querySourceFeatures('vice-streets',{sourceLayer:'road'})});
+    if(city){cityLayer.scene.remove(city.group);disposeCity(city)}
+    city=next;city.setPhase(preset());cityLayer.scene.add(city.group);treesAt=null;map.triggerRepaint();
+  }catch(e){console.error('[miasto]',e)}
+}
+setInterval(updateCity,1000);
+
 const geo=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});
 function drawRoute(){
   for(const [m,main] of [[map,true],[miniMap,false]]){
@@ -355,7 +403,7 @@ function drawRoute(){
       paint:{'line-color':'#ff3d9e','line-width':main?['interpolate',['linear'],['zoom'],13,4,19,16,21,36]:4,'line-opacity':.85,...(main?{'line-emissive-strength':1}:{})}});
   }
 }
-map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
+map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
 // przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
 for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){follow=false;say('Naciśnij ◎, aby wrócić do auta')}});
 
