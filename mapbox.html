@@ -137,7 +137,7 @@ body.nav:not(.three) #status{top:calc(150px + env(safe-area-inset-top))}
 
 <script type="module">
 import * as THREE from 'three';
-import {buildCity,disposeCity,overpassQuery} from './city.js?v=2';
+import {buildCity,disposeCity,overpassQuery} from './city.js?v=3';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -390,7 +390,7 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
     this.renderer=renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
   },
   render(gl,matrix){
-    const c=mapboxgl.MercatorCoordinate.fromLngLat(shown,0),s=c.meterInMercatorCoordinateUnits();
+    const c=mapboxgl.MercatorCoordinate.fromLngLat(carAt,0),s=c.meterInMercatorCoordinateUnits();
     // w 3D auto w prawie prawdziwej skali, w 2D stała wielkość na ekranie
     const size=view3d?1.25:clamp(Math.pow(2,19-map.getZoom()),.6,40)*2.2;
     const night=preset()!=='day';
@@ -442,15 +442,52 @@ function updateCity(){
 setInterval(updateCity,1000);
 
 const geo=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});
+// metry na piksele przy danym przybliżeniu (dla szerokości linii w metrach)
+const metres=m=>{const k=z=>m*512*2**z/(40075016*Math.cos(pos[1]*D));return ['interpolate',['exponential',2],['zoom'],12,k(12),22,k(22)]};
 function drawRoute(){
+  const data=geo(route?route.coords:[]);
   for(const [m,main] of [[map,true],[miniMap,false]]){
-    if(!m.isStyleLoaded()&&!m.getSource('route')){m.once('idle',drawRoute);continue}
-    const data=geo(route?route.coords:[]);
-    if(m.getSource('route')){m.getSource('route').setData(data);continue}
-    m.addSource('route',{type:'geojson',data});
-    m.addLayer({id:'route',type:'line',source:'route',...(main?{slot:'middle'}:{}),layout:{'line-cap':'round','line-join':'round'},
-      paint:{'line-color':'#ff3d9e','line-width':main?['interpolate',['linear'],['zoom'],13,4,19,14,21,24]:4,'line-opacity':.85,...(main?{'line-emissive-strength':1}:{})}});
+    try{
+      if(m.getSource('route')){m.getSource('route').setData(data);continue}
+      m.addSource('route',{type:'geojson',data});
+      const base={type:'line',source:'route',...(main?{slot:'middle'}:{})},round={'line-cap':'round','line-join':'round'},emis=main?{'line-emissive-strength':1}:{};
+      if(main){
+        // jezdnia pod trasą: auto zawsze ma po czym jechać, dwa pasy z linią pośrodku
+        m.addLayer({...base,id:'route-road',layout:round,paint:{'line-color':'#4a3f63','line-width':metres(9),'line-emissive-strength':.6}});
+        m.addLayer({...base,id:'route-mid',paint:{'line-color':'#f3ecff','line-width':metres(.2),'line-dasharray':[14,18],...emis}});
+      }
+      m.addLayer({...base,id:'route',layout:round,paint:{'line-color':'#ff3d9e','line-width':main?metres(1.6):5,'line-opacity':.85,...(main?{'line-offset':metres(2.2)}:{}),...emis}});
+    }catch(e){clearTimeout(drawRoute.t);drawRoute.t=setTimeout(drawRoute,700)} // styl jeszcze się ładuje
   }
+}
+miniMap.on('load',()=>{if(route)drawRoute()});
+// pozycja auta na prawym pasie; bez trasy przyciąga do najbliższej ulicy
+let nearSegs=[],lane=0,carAt=shown.slice();
+setInterval(()=>{
+  if(!ready||!map.getSource('vice-streets'))return;
+  const kx=Math.cos(shown[1]*D)*D*R,ky=D*R,out=[];
+  for(const f of map.querySourceFeatures('vice-streets',{sourceLayer:'road'})){
+    const c=f.properties.class;if(!/^(motorway|trunk|primary|secondary|tertiary|street|street_limited|service)/.test(c))continue;
+    const g=f.geometry;
+    for(const l of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[])
+      for(let i=1;i<l.length;i++)if(Math.abs(l[i][0]-shown[0])*kx<150&&Math.abs(l[i][1]-shown[1])*ky<150)out.push({a:l[i-1],b:l[i],oneway:String(f.properties.oneway)==='true',c});
+  }
+  nearSegs=out;
+},1500);
+function roadAt(p){
+  const kx=Math.cos(p[1]*D)*D*R,ky=D*R;let best=null;
+  for(const s of nearSegs){
+    const ax=(s.a[0]-p[0])*kx,ay=(s.a[1]-p[1])*ky,dx=(s.b[0]-s.a[0])*kx,dy=(s.b[1]-s.a[1])*ky,t=clamp(-(ax*dx+ay*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(ax+dx*t,ay+dy*t);
+    if(!best||d<best.d)best={d,s,point:[s.a[0]+(s.b[0]-s.a[0])*t,s.a[1]+(s.b[1]-s.a[1])*t]};
+  }
+  return best;
+}
+function placeCar(dt){
+  const near=roadAt(shown);
+  const want=route&&driving?2.2:near&&near.d<14&&!near.s.oneway&&near.s.c!=='service'?2:0;
+  lane+=(want-lane)*(1-Math.exp(-dt*3));
+  const base=!route&&near&&near.d<14&&speed>2?near.point:shown,h=shownHeading*D;
+  carAt=[base[0]+Math.cos(h)*lane/(Math.cos(base[1]*D)*D*R),base[1]-Math.sin(h)*lane/(D*R)];
 }
 map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
 // przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
@@ -587,10 +624,11 @@ function frame(now){
   if(hav(shown,pos)>150)shown=pos.slice();else shown=[shown[0]+(pos[0]-shown[0])*ease,shown[1]+(pos[1]-shown[1])*ease];
   shownHeading+=(((heading-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*5));
   $('kmh').textContent=Math.round(speed*3.6);
+  placeCar(dt);
   if(!ready)return;
   if(follow&&!touching&&!map.isZooming()){
     const h=innerHeight,wide=innerWidth>h;
-    map.jumpTo({center:shown,bearing:shownHeading,zoom:view3d?20.45:17.3,pitch:view3d?77:58,
+    map.jumpTo({center:carAt,bearing:shownHeading,zoom:view3d?20.45:17.3,pitch:view3d?77:58,
       padding:{top:h*(view3d?(wide?.34:.24):.16),bottom:wide?10:view3d?10:110,left:0,right:0}});
   }else map.triggerRepaint();
   if(view3d&&now-miniAt>150){miniAt=now;miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}
