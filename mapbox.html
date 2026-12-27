@@ -137,7 +137,7 @@ body.nav:not(.three) #status{top:calc(150px + env(safe-area-inset-top))}
 
 <script type="module">
 import * as THREE from 'three';
-import {buildCity,disposeCity,overpassQuery} from './city.js?v=5';
+import {buildCity,disposeCity,overpassQuery} from './city.js?v=6';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};

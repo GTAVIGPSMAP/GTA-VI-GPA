@@ -32,7 +32,7 @@ export function brandOf(tags){
 
 export const overpassQuery=(lng,lat,r=700)=>{
   const a=`(around:${r},${lat},${lng})`;
-  return `[out:json][timeout:25];(nwr${a}[shop~"^(supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;way(around:450,${lat},${lng})[building];out geom 3000;`;
+  return `[out:json][timeout:25];(nwr${a}[shop~"^(supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;way(around:450,${lat},${lng})[building];out geom 3000;way(around:600,${lat},${lng})[railway~"^(rail|light_rail|tram)$"][bridge];out geom 200;`;
 };
 
 /* ---------- zbieranie trójkątów z cieniowaniem w kolorach wierzchołków ---------- */
@@ -127,9 +127,10 @@ function sign(group,x,y,z,n,w,h,tex){
 
 /* ---------- elewacje: familok, domek, blok, kamienica, hala, szpital ---------- */
 const STYLES={
-  familok:{walls:['#9c4434','#8c3b30','#a85240'],bay:2.7,floor:3,roofs:['#46333c','#5a3836','#3d3548']},
-  domek:{walls:['#efe1c4','#ece9e2','#e8c47a','#dfa08a','#b7c6a6','#c9d3dd'],bay:3.4,floor:3,roofs:['#b9503f','#a2423c','#8a3f55','#c76a48','#5d5678']},
-  blok:{walls:['#e6b7a8','#a9cfc7','#e9d29a','#c3b4dc'],bay:3.2,floor:2.9,roofs:['#5a5470']},
+  cegla:{walls:['#9c4434','#8c3b30','#a85240'],bay:2.7,floor:3,roofs:['#a84635','#5a3836','#8f3f38']},
+  familok:{walls:['#c9955f','#b8b2ae','#d8c19c','#c8a07a','#e0dad0'],bay:2.9,floor:3,roofs:['#b4503c','#a84635','#9c4a3a']},
+  domek:{walls:['#efe1c4','#ece9e2','#e8c47a','#dfa08a','#b7c6a6','#c9d3dd'],bay:3.4,floor:3,roofs:['#b4503c','#a84635','#9c4a3a','#c0634a','#5d5678']},
+  blok:{walls:['#e3a565','#8aa6c8','#dccbaa','#e2b0a2'],bay:3.2,floor:2.9,roofs:['#5a5470']},
   kamienica:{walls:['#d9a066','#c98b8f','#b9a48c','#9fb0b8'],bay:2.8,floor:3.5,roofs:['#8a3b36','#5d4a5e']},
   hala:{walls:['#cfc8c4','#b9bfc9','#d6c2ae'],bay:5,floor:4,roofs:['#6b6478']},
   szpital:{walls:['#f4f1ee'],bay:3,floor:3.2,roofs:['#a9a4b0']},
@@ -137,9 +138,9 @@ const STYLES={
 const facadeCache=new Map();
 function facade(style,v){
   const key=style+v;if(facadeCache.has(key))return facadeCache.get(key);
-  const wall=STYLES[style].walls[v],N=4,S=64,make=()=>{const cv=document.createElement('canvas');cv.width=cv.height=N*S;return cv};
+  const wall=v==='w'?'#ffffff':STYLES[style].walls[v],N=4,S=64,make=()=>{const cv=document.createElement('canvas');cv.width=cv.height=N*S;return cv};
   const base=make(),lit=make(),x=base.getContext('2d'),g=lit.getContext('2d');
-  let seed=11+key.length*97+v*131;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  let seed=11+key.length*97+(v==='w'?7:v)*131;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   x.fillStyle=wall;x.fillRect(0,0,N*S,N*S);
   if(style==='familok'){ // cegła i fugi
     for(let y=0;y<N*S;y+=6){x.fillStyle='rgba(235,205,185,.35)';x.fillRect(0,y,N*S,1);for(let i=(y/6%2)*6;i<N*S;i+=13)x.fillRect(i,y,1,6)}
@@ -147,7 +148,10 @@ function facade(style,v){
   }
   for(let j=0;j<N;j++){
     const top=j*S;
-    if(style==='blok'){x.fillStyle='rgba(60,40,80,.18)';x.fillRect(0,top+S-3,N*S,3)}
+    if(style==='blok'){ // ocieplone bloki: poziome pasy w dwóch kolorach
+      if(j%2&&v!=='w'){x.fillStyle=['#7f9cc0','#e6d3b0','#c98a5a','#8fb0b8'][v];x.fillRect(0,top,N*S,S)}
+      x.fillStyle='rgba(60,40,80,.18)';x.fillRect(0,top+S-3,N*S,3)
+    }
     if(style==='kamienica'){x.fillStyle='rgba(255,245,230,.55)';x.fillRect(0,top+S-5,N*S,5)}
     for(let i=0;i<N;i++){
       const left=i*S;let wx=left+18,wy=top+14,w=28,h=36;
@@ -174,7 +178,8 @@ export function styleOf(h){
   if(/^(house|detached|semidetached_house|bungalow|farm)$/.test(t)&&!h.brick)return 'domek';
   if(h.a>1400)return 'hala';
   // familok: niski dom wielorodzinny, zwykle podłużny i ceglany
-  if(h.brick||(h.a>=150&&h.a<=1100&&o&&o.len/o.wid>=1.25&&o.wid<=18))return 'familok';
+  if(h.brick)return 'cegla';
+  if(h.a>=150&&h.a<=1100&&o&&o.len/o.wid>=1.25&&o.wid<=18)return 'familok';
   if(h.a<230)return 'domek';
   return 'kamienica';
 }
@@ -261,7 +266,9 @@ export function buildCity({origin,elements,buildings,roads}){
   for(const h of houses){
     const t=h.tags||{},levels=parseFloat(t['building:levels']),height=parseFloat(t.height);
     if(t.building&&t.building!=='yes')h.type=t.building;
-    h.brick=t['building:material']==='brick'||/brick|#[89ab][0-9a-f]3[0-9a-f]/i.test(t['building:colour']||'');
+    h.brick=t['building:material']==='brick';
+    const colour=v=>/^(#[0-9a-f]{6}|#[0-9a-f]{3}|white|grey|gray|beige|yellow|orange|red|brown|green|blue|black|pink)$/i.test(v||'')?v.toLowerCase():null;
+    h.colour=colour(t['building:colour']);h.roofColour=colour(t['roof:colour']);
     if(height>0)h.h=height;
     else if(levels>0)h.h=levels*3;
     // bez wysokości mapa daje 3 m: to nie garaż, tylko niski dom z poddaszem
@@ -521,6 +528,8 @@ export function buildCity({origin,elements,buildings,roads}){
   /* budynki: elewacja i dach zależnie od rodzaju */
   const walls=new Map();
   function addWalls(h,style,H,v){
+    if(h.colour&&!h.brick)v='w';
+    const tint=new THREE.Color(v==='w'?h.colour:'#ffffff');
     const key=style+v;if(!walls.has(key))walls.set(key,{style,v,p:[],c:[],uv:[]});
     const w=walls.get(key),f=facade(style,v),ring=orient(grow(h.p,.2));let run=0;
     for(let i=0;i<ring.length;i++){
@@ -528,7 +537,7 @@ export function buildCity({origin,elements,buildings,roads}){
       const k=.74+.3*Math.abs(((b[1]-a[1])*SUN.x-(b[0]-a[0])*SUN.z)/l);
       // całe przęsła na ścianę, żeby okna nie były ucięte
       const bays=Math.max(1,Math.round(l/(f.bay/4)))/4,u0=(run%4)/4,u1=u0+bays,v1=H/f.floor;run++;
-      for(const [p,y,uu,vv] of [[a,0,u0,0],[b,0,u1,0],[b,H,u1,v1],[a,0,u0,0],[b,H,u1,v1],[a,H,u0,v1]]){w.p.push(p[0],y,p[1]);w.uv.push(uu,vv);w.c.push(k,k,k)}
+      for(const [p,y,uu,vv] of [[a,0,u0,0],[b,0,u1,0],[b,H,u1,v1],[a,0,u0,0],[b,H,u1,v1],[a,H,u0,v1]]){w.p.push(p[0],y,p[1]);w.uv.push(uu,vv);w.c.push(tint.r*k,tint.g*k,tint.b*k)}
     }
   }
   const near=houses.filter(h=>Math.hypot(...h.c)<=400).sort((a,b)=>Math.hypot(...a.c)-Math.hypot(...b.c)).slice(0,600);
@@ -538,21 +547,22 @@ export function buildCity({origin,elements,buildings,roads}){
     const seedA=Math.round(h.c[0]/3),seedB=Math.round(h.c[1]/3),r=hash(seedA,seedB);
     const style=styleOf(h);kinds[style]=(kinds[style]||0)+1;
     if(style==='garaz'){solid.prism(grow(h.p,.15),0,h.h+.7,['#b9a9a2','#a49bb0','#c2b49a'][r*3|0],'#6d6478');continue}
-    const S=STYLES[style],v=Math.floor(r*997)%S.walls.length,H=h.h+.7,roof=S.roofs[Math.floor(r*613)%S.roofs.length];
+    const S=STYLES[style],v=Math.floor(r*997)%S.walls.length,H=h.h+.7,roof=h.roofColour||S.roofs[Math.floor(r*613)%S.roofs.length];
     addWalls(h,style,H,v);
     // strop zamyka bryłę
     const ring=orient(grow(h.p,.2));
     for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(ring.map(q=>new THREE.Vector2(q[0],q[1])),[]))solid.tri([ring[i][0],H,ring[i][1]],[ring[k][0],H,ring[k][1]],[ring[j][0],H,ring[j][1]],'#6d6478');
     const o=h.o;if(!o)continue;
-    if(/familok|domek|kamienica/.test(style)&&h.tags?.['roof:shape']!=='flat'&&h.a/o.size>=.68&&o.wid<=18&&h.a<=1100){
-      const rise=clamp(o.wid*(style==='familok'?(H<7.5?.45:.32):.36),1.5,5);
-      gable(o,H,rise,.45,roof,S.walls[v]);
-      const n=style==='familok'?Math.max(2,Math.floor(o.len/9)):1;
+    if(/familok|cegla|domek|kamienica/.test(style)&&h.tags?.['roof:shape']!=='flat'&&h.a/o.size>=.68&&o.wid<=18&&h.a<=1100){
+      const rise=clamp(o.wid*(/familok|cegla/.test(style)?(H<7.5?.48:.34):.38),1.5,5.5);
+      // część śląskich domów ma ciemne, drewniane szczyty
+      gable(o,H,rise,.45,roof,style==='familok'&&r<.45?'#4a3230':h.colour||S.walls[v]);
+      const n=/familok|cegla/.test(style)?Math.max(2,Math.floor(o.len/9)):1;
       for(let i=0;i<n;i++){const t=n===1?o.len*.22:-o.len/2+o.len*(i+.5)/n;solid.box(o.c[0]+o.u[0]*t,o.c[1]+o.u[1]*t,o.u,.8,.6,H+.3,H+rise+.8,'#8a3b30')}
     }else if(style==='blok'){solid.box(o.c[0],o.c[1],o.u,3.2,2.4,H,H+2,'#b7aec4')}
-    if(/familok|domek/.test(style)){ // drzwi od strony ulicy
+    if(/familok|cegla|domek/.test(style)){ // drzwi od strony ulicy
       const e=edges(grow(h.p,.25)).filter(q=>q.l>3).sort((a,b)=>nearRoad(a.m).d-nearRoad(b.m).d)[0];
-      if(e){const u=[(e.b[0]-e.a[0])/e.l,(e.b[1]-e.a[1])/e.l];solid.box(e.m[0]+e.n[0]*.08,e.m[1]+e.n[1]*.08,u,1.5,.12,0,2.5,style==='familok'?'#c8262c':'#e9d8c0');solid.box(e.m[0]+e.n[0]*.14,e.m[1]+e.n[1]*.14,u,1.05,.12,0,2.2,'#5a3a34')}
+      if(e){const u=[(e.b[0]-e.a[0])/e.l,(e.b[1]-e.a[1])/e.l];solid.box(e.m[0]+e.n[0]*.08,e.m[1]+e.n[1]*.08,u,1.5,.12,0,2.5,style==='cegla'?'#c8262c':'#e9d8c0');solid.box(e.m[0]+e.n[0]*.14,e.m[1]+e.n[1]*.14,u,1.05,.12,0,2.2,'#5a3a34');solid.box(e.m[0]+e.n[0]*.55,e.m[1]+e.n[1]*.55,u,1.9,1,2.6,2.75,'#8f4438')}
     }
   }
   for(const x of extra)addWalls(x.h,x.style,x.H,0),solid.prism(x.h.p,x.H-.02,x.H,'#b9b4bf','#b9b4bf');
@@ -584,7 +594,46 @@ export function buildCity({origin,elements,buildings,roads}){
     for(let i=1;i<s.lanes;i++){
       const off=-half+i*lw;
       if(!s.oneway&&s.lanes>=4&&i*2===s.lanes){marking(paint,pts,off-.16,0,0);marking(paint,pts,off+.16,0,0)}
+      else if(!s.oneway&&t.overtaking==='no'){marking(paint,pts,off-.16,0,0);marking(paint,pts,off+.16,0,0)}
       else marking(paint,pts,off,3,s.oneway?6:4.5);
+    }
+  }
+
+  /* wiadukty kolejowe nad ulicami */
+  for(const e of elements){
+    const t=e.tags||{};if(e.type!=='way'||!t.railway||!t.bridge||!e.geometry)continue;
+    const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
+    for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5||Math.hypot(...a)>500)continue;
+      const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+      solid.box(x,z,u,l+.3,5,4.7,5.1,'#6b6470');
+      for(const s of [-2.6,2.6]){
+        solid.box(x-u[1]*s,z+u[0]*s,u,l+.3,.3,5.1,5.35,'#5f8a6c');solid.box(x-u[1]*s,z+u[0]*s,u,l+.3,.2,6.2,6.4,'#5f8a6c');
+        for(let d=-l/2;d<=l/2;d+=2.2)solid.box(x+u[0]*d-u[1]*s,z+u[1]*d+u[0]*s,u,.2,.2,5.3,6.3,'#5f8a6c');
+      }
+    }
+    for(const p of [pts[0],pts.at(-1)]){
+      const q=pts[0]===p?pts[1]:pts.at(-2),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;
+      solid.box(p[0],p[1],[(q[0]-p[0])/l,(q[1]-p[1])/l],1.6,5.6,0,4.7,'#a89a94');
+    }
+  }
+
+  /* ronda: zielona wyspa, bruk i tablice ze strzałkami */
+  for(const e of elements){
+    const t=e.tags||{};if(e.type!=='way'||t.junction!=='roundabout'||!e.geometry||e.geometry.length<8)continue;
+    const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
+    if(Math.hypot(pts[0][0]-pts.at(-1)[0],pts[0][1]-pts.at(-1)[1])>1)continue;
+    pts.pop();const c=centroid(pts);if(Math.hypot(...c)>480)continue;
+    const r=pts.reduce((s,p)=>s+Math.hypot(p[0]-c[0],p[1]-c[1]),0)/pts.length-roadSpec(t).w/2;
+    if(r<2.5||r>60)continue;
+    const circle=rad=>Array.from({length:28},(_,i)=>[c[0]+Math.cos(i/28*Math.PI*2)*rad,c[1]+Math.sin(i/28*Math.PI*2)*rad]);
+    solid.prism(circle(r),0,.14,'#b3a8ac','#b3a8ac');
+    solid.prism(circle(Math.max(1,r-1.6)),.14,.45,'#8a7a80','#3f9a6c');
+    for(let i=0;i<14;i++){const a=hash(i,c[0])*Math.PI*2,d=hash(c[1],i)*Math.max(0,r-3),s=.8+hash(i,i)*1.2;solid.box(c[0]+Math.cos(a)*d,c[1]+Math.sin(a)*d,[Math.cos(a),Math.sin(a)],s,s,.45,.45+s*.9,i%3?'#2f7d58':'#c9b44a')}
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2+.4,x=c[0]+Math.cos(a)*(r-1.2),z=c[1]+Math.sin(a)*(r-1.2),u=[-Math.sin(a),Math.cos(a)];
+      solid.box(x,z,u,.12,.12,.4,1.2,'#d8d4e0');
+      for(let k=0;k<5;k++)solid.box(x+u[0]*(k-2)*.34,z+u[1]*(k-2)*.34,u,.34,.1,1.1,1.75,k%2?'#ffffff':'#d8222c');
     }
   }
 
@@ -625,7 +674,7 @@ export function buildCity({origin,elements,buildings,roads}){
     base.frustumCulled=lit.frustumCulled=false;group.add(base,lit);textured.push(base);windowsLit.push(lit);
   }
   const setPhase=phase=>{
-    solidMesh.material.color.set({day:'#ffffff',dusk:'#d8a8cc',night:'#7f74b4'}[phase]);
+    solidMesh.material.color.set({day:'#ffffff',dusk:'#e2b4c0',night:'#96809f'}[phase]);
     glowMesh.material.color.set(phase==='day'?'#cfd8e0':'#ffffff');
     haloMesh.visible=phase!=='day';
     for(const m of flat)m.material.color.set({day:'#ffffff',dusk:'#d3b0d0',night:'#8c82bc'}[phase]);
