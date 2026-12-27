@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Vice GPS Mapbox</title>
+<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.css">
+<style>
+:root{--pink:#ff4fa3;--cyan:#5ff0e6;--gold:#ffd27a;--glass:rgba(18,11,34,.82);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#120c22;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.box{position:fixed;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:2}
+button{font:800 12px/1 inherit;font-family:inherit;color:#fff;background:#ffffff14;border:1px solid var(--line);border-radius:12px;min-height:42px;padding:0 14px;touch-action:manipulation}
+button.main{background:linear-gradient(135deg,#ff9a6b,var(--pink));color:#1c0c22;border:0}
+button:disabled{opacity:.35}
+#top{left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));max-width:520px;margin:auto;padding:8px}
+#searchRow{display:flex;gap:8px}
+#q{flex:1;min-width:0;font-size:16px;color:#fff;background:#ffffff12;border:1px solid var(--line);border-radius:12px;padding:0 12px;height:42px;outline:none}
+#results{max-height:38vh;overflow:auto}
+#results button{display:block;width:100%;text-align:left;margin-top:6px;padding:10px 12px;line-height:1.35;font-weight:500}
+#nav{display:none;align-items:center;gap:12px;padding:4px}
+#arrow{width:52px;height:52px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:32px;font-weight:900;color:#10202a;background:linear-gradient(145deg,var(--cyan),#8fb8ff)}
+#dist{font-size:22px;font-weight:900;color:var(--gold)}
+#instr{font-size:13px;font-weight:700;line-height:1.3}
+body.nav #nav{display:flex}body.nav #searchRow,body.nav #results{display:none}
+#side{position:fixed;right:10px;top:42%;display:flex;flex-direction:column;gap:8px;z-index:2}
+#side button{width:48px;height:48px;padding:0;background:var(--glass)}
+#hud{position:fixed;left:12px;bottom:calc(98px + env(safe-area-inset-bottom));width:168px;z-index:2;display:none}
+body.three #hud{display:block}
+#card{display:none;min-height:56px;margin-bottom:14px;background:#1d2747ee;border-radius:7px;overflow:hidden;align-items:stretch}
+#cardText{flex:1;min-width:0;padding:6px 10px;line-height:1.2}
+#cardText b{display:block;font-size:12px}
+#cardText span{font-size:17px}
+#cardArrow{width:44px;background:#ff8cc6;color:#17102a;display:grid;place-items:center;font-size:32px;font-weight:900}
+body.three.nav #card{display:flex}body.three.nav #top{display:none}
+#mini{display:block;width:168px;height:110px;border-radius:9px;border:2px solid #ffffffaa;box-shadow:0 6px 20px #0007}
+body.three #side{top:22%}
+@media (orientation:landscape){body.three #side{top:auto}#hud,#mini{width:208px}#mini{height:136px}#bottom{left:auto;margin:0;width:340px}#hud{bottom:calc(12px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left))}#side{top:auto;bottom:90px;flex-direction:row}#top{max-width:380px;margin:0}}
+#bottom{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:10px 12px;display:flex;align-items:center;gap:12px}
+#speed{font-size:36px;font-weight:900;font-style:italic;min-width:56px;text-align:center;line-height:1}
+#speed small{display:block;font-size:9px;font-style:normal;color:var(--cyan);letter-spacing:1px}
+#info{flex:1;min-width:0;font-size:11px;color:#d9d0ea;line-height:1.45}
+#info b{display:block;font-size:14px;color:#fff}
+#status{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(254px + env(safe-area-inset-bottom));max-width:90%;width:max-content;font-size:11px;padding:6px 10px;border-radius:9px;background:var(--glass);z-index:2;text-align:center}
+#status:empty{display:none}
+#credit{position:fixed;right:8px;bottom:calc(92px + env(safe-area-inset-bottom));font-size:8px;opacity:.6;z-index:1}
+</style>
+<style>
+#map{position:fixed;inset:0;width:100%;height:100%}
+#mini{overflow:hidden}
+.mapboxgl-ctrl-bottom-left{bottom:calc(86px + env(safe-area-inset-bottom));left:190px}
+.mapboxgl-ctrl-bottom-right{bottom:calc(86px + env(safe-area-inset-bottom))}
+#mini .mapboxgl-control-container{display:none}
+#mini::after{content:'';position:absolute;left:50%;top:65%;width:14px;height:14px;margin:-7px;background:#fff;border:3px solid #111;border-radius:50%;z-index:2}
+#mini{position:relative}
+</style>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="map"></div>
+<div id="top" class="box">
+  <div id="searchRow"><input id="q" placeholder="Dokąd jedziemy?" autocomplete="off" enterkeyhint="search"><button id="find" class="main">SZUKAJ</button></div>
+  <div id="results"></div>
+  <div id="nav"><div id="arrow">↑</div><div><div id="dist">—</div><div id="instr"></div></div></div>
+</div>
+<div id="side">
+  <button id="cam" aria-label="Kamera 2D lub 3D">2D</button>
+  <button id="tod" aria-label="Pora dnia">AUTO</button>
+  <button id="voice" aria-label="Lektor">🔇</button>
+  <button id="gps" aria-label="Moja lokalizacja">◎</button>
+</div>
+<div id="hud">
+  <div id="card"><div id="cardText"><b id="cardInstr">Jedź prosto</b><span id="cardDist">0 m</span></div><div id="cardArrow">↑</div></div>
+  <div id="mini"></div>
+</div>
+<div id="status">Ładowanie…</div>
+<div id="bottom" class="box">
+  <div id="speed"><span id="kmh">0</span><small>KM/H</small></div>
+  <div id="info"><b id="title">Wybierz cel</b><span id="sub">VICE GPS</span></div>
+  <button id="test" disabled>TEST</button>
+  <button id="go" class="main" disabled>JEDŹ</button>
+</div>
+<div id="credit"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const $=id=>document.getElementById(id);
+const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const D=Math.PI/180,R=6378137;
+// tokenu nie ma w kodzie: wpisujesz go raz, zostaje tylko w tej przeglądarce
+let token='';
+try{token=localStorage.getItem('viceMapboxToken')||''}catch(e){}
+if(!token.startsWith('pk.')){
+  token=(prompt('Wklej publiczny token Mapbox (zaczyna się od pk.)')||'').trim();
+  if(token.startsWith('pk.'))try{localStorage.setItem('viceMapboxToken',token)}catch(e){}
+  else say('Brak tokenu. Odśwież stronę i wklej token pk.',true);
+}
+mapboxgl.accessToken=token;
+
+let pos=[21.0122,52.2297],hasFix=false,heading=0,shownHeading=0,shown=pos.slice(),speed=0,dest=null,route=null;
+let driving=false,testing=false,testAt=0,view3d=true,follow=true,voiceOn=false,spoken='',offSince=0,rerouting=false,watchId=null,todMode='AUTO',ready=false,wake=null;
+
+/* ---------- mapa ---------- */
+const preset=()=>{
+  if(todMode!=='AUTO')return {'DZIEŃ':'day','ZACHÓD':'dusk','NOC':'night'}[todMode];
+  const d=new Date(),h=d.getHours()+d.getMinutes()/60;
+  return h<6.5||h>=18?'night':h<8||h>=15.5?'dusk':'day';
+};
+const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:pos,zoom:17,pitch:70,maxPitch:85,
+  projection:'mercator',antialias:true,language:'pl',
+  config:{basemap:{lightPreset:preset(),show3dObjects:true,show3dBuildings:true,show3dTrees:true,show3dLandmarks:true,show3dFacades:true,showPointOfInterestLabels:true,showTransitLabels:true}}});
+const miniMap=new mapboxgl.Map({container:'mini',style:'mapbox://styles/mapbox/light-v11',center:pos,zoom:15,interactive:false,attributionControl:false,projection:'mercator'});
+map.on('error',e=>{console.error(e.error||e);const s=e.error?.status;if(s===401||s===403){try{localStorage.removeItem('viceMapboxToken')}catch(x){}}if(s===401||s===403)say('Mapbox odrzucił token. Sprawdź token i ograniczenie adresu.',true)});
+
+/* ---------- auto (three.js w warstwie mapy) ---------- */
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const glow=canvasTex(64,64,x=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffffff66');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)});
+function loft(stations,n=28,e=3.6){
+  // nadwozie z przekrojów [z, pół-szerokość, dół, góra], gładkie normalne
+  const pos=[],idx=[],pw=v=>Math.sign(v)*Math.abs(v)**(2/e);
+  for(const [z,w,lo,hi] of stations)for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2,y=pw(Math.sin(a)),tumble=1-.09*Math.max(0,y);
+    pos.push(pw(Math.cos(a))*w*tumble,(lo+hi)/2+y*(hi-lo)/2,z);
+  }
+  for(let s=0;s<stations.length-1;s++)for(let i=0;i<n;i++){
+    const a=s*n+i,b=s*n+(i+1)%n,c=a+n,d=b+n;idx.push(a,b,c,b,d,c);
+  }
+  for(const [s,flip] of [[0,true],[stations.length-1,false]]){
+    const [z,,lo,hi]=stations[s],center=pos.length/3;pos.push(0,(lo+hi)/2,z);
+    for(let i=0;i<n;i++){const a=s*n+i,b=s*n+(i+1)%n;flip?idx.push(center,b,a):idx.push(center,a,b)}
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+function makeCar(){
+  const car=new THREE.Group();
+  const paint=new THREE.MeshPhysicalMaterial({color:0xd9dde4,roughness:.28,metalness:.7,clearcoat:1,clearcoatRoughness:.06});
+  const std=(color,o)=>new THREE.MeshStandardMaterial({color,roughness:.25,metalness:.6,...o});
+  const glass=std(0x10181f,{roughness:.03,metalness:.95}),black=std(0x121317,{roughness:.8,metalness:.05}),rim=std(0xd3d7de,{roughness:.25,metalness:.95});
+  const add=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;car.add(m);return m};
+  add(loft([[-2.36,.5,.5,.66],[-2.22,.82,.4,.78],[-1.8,.98,.35,.9],[-1,.98,.33,.98],[0,1,.33,1.04],[1.2,1,.35,1.1],[1.95,.97,.4,1.12],[2.27,.9,.46,1.06],[2.4,.7,.56,.96]]),paint);
+  add(loft([[-1.15,.66,.9,.99],[-.4,.83,.92,1.5],[.3,.84,.92,1.66],[1.25,.82,.95,1.64],[1.9,.76,1,1.38],[2.15,.62,1,1.12]],28,3),glass);
+  add(loft([[-.35,.56,1.44,1.54],[.3,.68,1.6,1.73],[1.2,.67,1.58,1.71],[1.65,.56,1.46,1.57]],24,3),paint);
+  add(loft([[-2.3,.8,.3,.5],[-1.9,1.01,.28,.55],[1.9,1.01,.28,.55],[2.36,.82,.34,.62]],24,5),black);
+  const box=(w,h,d,mat,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+  const basic=c=>new THREE.MeshBasicMaterial({color:c,fog:false,toneMapped:false});
+  const capsule=(r,l,mat,x,y,z)=>add(new THREE.CapsuleGeometry(r,l,4,10),mat,x,y,z).rotation.z=Math.PI/2;
+  capsule(.035,1.42,basic(0xd0112e),0,.94,2.41);
+  for(const x of [-.66,.66]){capsule(.075,.22,basic(0xff2245),x,.93,2.4);capsule(.065,.24,basic(0xf4fbff),x*.8,.66,-2.35);
+    add(new THREE.SphereGeometry(.15,14,10),paint,x*1.62,1.12,-.6).scale.set(1,.7,1.2);
+    add(new THREE.TorusGeometry(.085,.025,8,16),rim,x*.8,.45,2.39).scale.x=1.5}
+  const plate=canvasTex(128,64,c=>{c.fillStyle='#f5f3ea';c.fillRect(0,0,128,64);c.fillStyle='#1c2b50';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText('VICE',64,44)},false);
+  add(new THREE.PlaneGeometry(.52,.24),new THREE.MeshBasicMaterial({map:plate}),0,.72,2.43);
+  for(const x of [-.93,.93])for(const z of [-1.45,1.5]){
+    add(new THREE.TorusGeometry(.31,.14,14,32),black,x,.45,z).rotation.y=Math.PI/2;
+    add(new THREE.CylinderGeometry(.26,.26,.16,28),black,x,.45,z).rotation.z=Math.PI/2;
+    add(new THREE.TorusGeometry(.24,.028,8,32),rim,x+Math.sign(x)*.11,.45,z).rotation.y=Math.PI/2;
+    for(let i=0;i<5;i++){const a=i*Math.PI*2/5,sp=box(.05,.23,.07,rim,x+Math.sign(x)*.1,.45+Math.cos(a)*.11,z+Math.sin(a)*.11);sp.rotation.x=a}
+  }
+  const flatPlane=(w,h,color,opacity,add_,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glow,color,opacity,transparent:true,depthWrite:false,blending:add_?THREE.AdditiveBlending:THREE.NormalBlending}));m.rotation.x=-Math.PI/2;m.position.set(0,y,z);car.add(m);return m};
+  flatPlane(3.6,6.6,0x000000,.65,false,.1,0);
+  car.userData={beam:flatPlane(6,18,0xbfe8ff,.55,true,.12,-9)};
+  return car;
+}
+
+const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
+  onAdd(m,gl){
+    this.camera=new THREE.Camera();this.scene=new THREE.Scene();
+    this.car=makeCar();this.car.traverse(o=>{if(o.isMesh){o.material.side=THREE.DoubleSide;o.frustumCulled=false}});
+    this.hemi=new THREE.HemisphereLight(0xffffff,0x6a6258,1.6);this.sun=new THREE.DirectionalLight(0xfff0d8,2.2);this.sun.position.set(-30,60,40);
+    this.scene.add(this.car,this.hemi,this.sun);
+    const env=canvasTex(256,128,x=>{const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#5b8fc8');g.addColorStop(.48,'#e6eef2');g.addColorStop(.52,'#77736b');g.addColorStop(1,'#34322f');x.fillStyle=g;x.fillRect(0,0,256,128)});
+    env.mapping=THREE.EquirectangularReflectionMapping;this.scene.environment=env;
+    this.renderer=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
+  },
+  render(gl,matrix){
+    const c=mapboxgl.MercatorCoordinate.fromLngLat(shown,0),s=c.meterInMercatorCoordinateUnits();
+    // stała wielkość auta na ekranie niezależnie od przybliżenia
+    const size=clamp(Math.pow(2,19-map.getZoom()),.6,40)*(view3d?1.7:1.5);
+    const night=preset()==='night';
+    this.hemi.intensity=night?.7:1.6;this.sun.intensity=night?.5:2.2;this.car.userData.beam.visible=night;
+    this.car.rotation.y=-shownHeading*D;
+    const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s*size,-s*size,s*size)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
+    this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
+    this.renderer.resetState();this.renderer.render(this.scene,this.camera);this.renderer.resetState();
+  }
+};
+
+const geo=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}});
+function drawRoute(){
+  for(const [m,main] of [[map,true],[miniMap,false]]){
+    if(!m.isStyleLoaded()&&!m.getSource('route')){m.once('idle',drawRoute);continue}
+    const data=geo(route?route.coords:[]);
+    if(m.getSource('route')){m.getSource('route').setData(data);continue}
+    m.addSource('route',{type:'geojson',data});
+    m.addLayer({id:'route',type:'line',source:'route',...(main?{slot:'middle'}:{}),layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-color':'#ff3d9e','line-width':main?['interpolate',['linear'],['zoom'],13,4,19,16]:4,'line-opacity':.85,...(main?{'line-emissive-strength':1}:{})}});
+  }
+}
+map.on('style.load',()=>{ready=true;if(!map.getLayer('vice-car'))map.addLayer(carLayer);if(route)drawRoute()});
+// przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
+for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){follow=false;say('Naciśnij ◎, aby wrócić do auta')}});
+
+// gdy palec dotyka mapy, nie nadpisujemy kamery (inaczej gest zostałby przerwany)
+let touching=false;
+for(const t of ['pointerdown','touchstart','touchmove'])$('map').addEventListener(t,()=>touching=true,{capture:true,passive:true});
+for(const t of ['pointerup','touchend','touchcancel'])addEventListener(t,e=>{if(!e.touches?.length)touching=false},true);
+
+/* ---------- trasa i nawigacja ---------- */
+const hav=(a,b)=>{const x=(b[0]-a[0])*D*Math.cos((a[1]+b[1])/2*D),y=(b[1]-a[1])*D;return Math.hypot(x,y)*R};
+const bearing=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*D),b[1]-a[1])/D;
+const fmt=m=>m>=1000?(m/1000).toFixed(1)+' km':Math.max(0,Math.round(m/10)*10)+' m';
+function nearest(p){
+  let best={d:Infinity,at:0,point:p,bearing:heading};
+  const c=route.coords,kx=Math.cos(p[1]*D)*D*R,ky=D*R;
+  for(let i=1;i<c.length;i++){
+    const ax=(c[i-1][0]-p[0])*kx,ay=(c[i-1][1]-p[1])*ky,dx=(c[i][0]-c[i-1][0])*kx,dy=(c[i][1]-c[i-1][1])*ky;
+    const t=clamp(-(ax*dx+ay*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(ax+dx*t,ay+dy*t);
+    if(d<best.d)best={d,at:route.cum[i-1]+(route.cum[i]-route.cum[i-1])*t,bearing:bearing(c[i-1],c[i]),point:[c[i-1][0]+(c[i][0]-c[i-1][0])*t,c[i-1][1]+(c[i][1]-c[i-1][1])*t]};
+  }
+  return best;
+}
+function arrow(s){const m=s.maneuver,o=m.modifier||'';return m.type==='arrive'?'⚑':/round|rotary/.test(m.type)?'↻':o==='uturn'?'↶':o.includes('slight left')?'↖':o.includes('slight right')?'↗':o.includes('left')?'↰':o.includes('right')?'↱':'↑'}
+function speak(t){if(voiceOn&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';speechSynthesis.speak(u)}}
+$('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊':'🔇';if(voiceOn)speak('Lektor włączony')};
+async function api(url){const r=await fetch(url+(url.includes('?')?'&':'?')+'access_token='+mapboxgl.accessToken);if(!r.ok)throw Error('Mapbox '+r.status);return r.json()}
+async function getRoute(to){
+  const j=await api(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pos.join(',')};${to.join(',')}?overview=full&geometries=geojson&steps=true&language=pl`);
+  if(!j.routes?.length)throw Error('brak trasy');
+  const x=j.routes[0],coords=x.geometry.coordinates,cum=[0];
+  for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+hav(coords[i-1],coords[i]));
+  route={coords,cum,total:cum.at(-1),duration:x.duration};
+  let at=0;route.steps=x.legs[0].steps.map(s=>{const o={...s,at};at+=s.distance;return o});
+  drawRoute();spoken='';$('go').disabled=$('test').disabled=false;updateNav(0);
+}
+function updateNav(at){
+  if(!route)return;
+  const next=route.steps.find(s=>s.at>at+8)||route.steps.at(-1),left=Math.max(0,route.total-at),toTurn=Math.max(0,next.at-at),t=next.maneuver.instruction||next.name||'';
+  $('arrow').textContent=$('cardArrow').textContent=arrow(next);$('dist').textContent=$('cardDist').textContent=fmt(toTurn);$('instr').textContent=$('cardInstr').textContent=t;
+  const sec=left/route.total*route.duration;
+  $('title').textContent=fmt(left)+' · '+Math.ceil(sec/60)+' min';
+  $('sub').textContent='przyjazd '+new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+  const key=next.at+(toTurn<60?'b':'a');
+  if(driving&&toTurn<300&&key!==spoken){spoken=key;speak((toTurn<60?'':'Za '+Math.round(toTurn/50)*50+' metrów, ')+t)}
+  if(left<20&&driving){speak('Jesteś na miejscu');stop();say('Jesteś na miejscu 🏁')}
+}
+async function search(){
+  const q=$('q').value.trim();if(!q)return;$('q').blur();say('Szukam…');
+  try{
+    const j=await api(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&language=pl&limit=5&proximity=${pos.join(',')}`);
+    $('results').textContent='';
+    if(!j.features?.length)return say('Nic nie znalazłem');
+    say('');
+    for(const f of j.features){
+      const p=f.properties,b=document.createElement('button');b.textContent=p.full_address||[p.name,p.place_formatted].filter(Boolean).join(', ');
+      b.onclick=async()=>{
+        $('results').textContent='';$('q').value=p.name;dest=f.geometry.coordinates;say('Wyznaczam trasę…');
+        try{await getRoute(dest);say('Trasa gotowa')}catch(e){say('Błąd: '+e.message)}
+      };
+      $('results').append(b);
+    }
+  }catch(e){say('Błąd: '+e.message)}
+}
+$('find').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
+
+function start(test){
+  driving=true;testing=test;testAt=0;follow=true;spoken='';
+  document.body.classList.add('nav');$('go').textContent='STOP';$('test').disabled=true;
+  navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});speak('Ruszamy');
+}
+function stop(){driving=testing=false;speed=0;document.body.classList.remove('nav');$('go').textContent='JEDŹ';$('test').disabled=!route;wake?.release().catch(()=>{})}
+$('go').onclick=()=>driving?stop():start(false);
+$('test').onclick=()=>start(true);
+$('cam').onclick=()=>{view3d=!view3d;follow=true;$('cam').textContent=view3d?'2D':'3D';document.body.classList.toggle('three',view3d);if(view3d)miniMap.resize()};
+document.body.classList.add('three');
+const tod=()=>{if(ready)map.setConfigProperty('basemap','lightPreset',preset())};
+$('tod').onclick=()=>{const l=['AUTO','DZIEŃ','ZACHÓD','NOC'];todMode=l[(l.indexOf(todMode)+1)%4];$('tod').textContent=todMode;tod()};
+setInterval(tod,60000);
+
+/* ---------- GPS ---------- */
+let lastFix=null;
+function onFix(p){
+  if(testing)return;
+  const ll=[p.coords.longitude,p.coords.latitude];
+  let h=p.coords.heading,v=p.coords.speed;
+  const moved=lastFix?hav(lastFix.ll,ll):0;
+  if(!(v>=0))v=lastFix?moved/Math.max(1,(p.timestamp-lastFix.t)/1000):0;
+  if(!(h>=0)||v<1.5)h=lastFix&&moved>4?bearing(lastFix.ll,ll):heading;
+  if(!lastFix||moved>4)lastFix={ll,t:p.timestamp};
+  speed=v;heading=h;pos=ll;
+  if(!hasFix){hasFix=true;shown=ll.slice();shownHeading=h;say('')}
+  if(route){
+    const n=nearest(ll);
+    if(n.d<30){pos=n.point;if(driving)heading=n.bearing}
+    updateNav(n.at);
+    if(driving&&n.d>60&&p.coords.accuracy<50){
+      offSince||=Date.now();
+      if(Date.now()-offSince>4000&&!rerouting){rerouting=true;say('Przeliczam trasę…');getRoute(dest).catch(e=>say(e.message)).finally(()=>{rerouting=false;offSince=0})}
+    }else offSince=0;
+  }
+}
+function locate(){
+  const fail=()=>say('Brak dostępu do GPS',true);
+  if(!navigator.geolocation)return fail();
+  if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+  watchId=navigator.geolocation.watchPosition(onFix,fail,{enableHighAccuracy:true,maximumAge:1000,timeout:12000});
+}
+$('gps').onclick=()=>{follow=true;if(!testing)locate()};
+
+/* ---------- pętla ---------- */
+let last=performance.now(),miniAt=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
+  if(testing&&route){
+    speed=13;testAt=Math.min(route.total,testAt+speed*dt);
+    let i=1;while(i<route.cum.length-1&&route.cum[i]<testAt)i++;
+    const a=route.coords[i-1],b=route.coords[i],t=(testAt-route.cum[i-1])/(route.cum[i]-route.cum[i-1]||1);
+    pos=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];heading=bearing(a,b);updateNav(testAt);
+  }
+  const ease=1-Math.exp(-dt*7);
+  if(hav(shown,pos)>150)shown=pos.slice();else shown=[shown[0]+(pos[0]-shown[0])*ease,shown[1]+(pos[1]-shown[1])*ease];
+  shownHeading+=(((heading-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*5));
+  $('kmh').textContent=Math.round(speed*3.6);
+  if(!ready)return;
+  if(follow&&!touching&&!map.isZooming()){
+    const h=innerHeight,wide=innerWidth>h;
+    map.jumpTo({center:shown,bearing:shownHeading,zoom:view3d?19:16.8,pitch:view3d?74:48,
+      padding:{top:h*(view3d?(wide?.3:.28):.2),bottom:wide?20:60,left:0,right:0}});
+  }else map.triggerRepaint();
+  if(view3d&&now-miniAt>150){miniAt=now;miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}
+}
+requestAnimationFrame(frame);
+locate();
+say('Ładowanie mapy…');
+</script>
+</body>
+</html>
