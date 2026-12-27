@@ -96,6 +96,8 @@ function tileToLocal(tx,ty){
   return [(tx*s-Math.PI*R-origin[0])*k,-((Math.PI*R-ty*s)-origin[1])*k];
 }
 
+function toLL(x,z){const m=[origin[0]+x/k,origin[1]-z/k];return [m[0]/R/D,(2*Math.atan(Math.exp(m[1]/R))-Math.PI/2)/D]}
+
 /* ---------- dekoder kafli wektorowych (MVT / protobuf) ---------- */
 function reader(buf){
   let p=0;const td=new TextDecoder();
@@ -190,8 +192,8 @@ const paving=canvasTex(128,128,x=>{x.fillStyle='#cfc8bb';x.fillRect(0,0,128,128)
 const glow=canvasTex(64,64,x=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffffff66');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)},false);
 const lam=(color,o={})=>new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide,...o});
 const flatM=color=>new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,fog:false,toneMapped:false});
-const asphalt=noise('#8a8884',2500,.11),grass=noise('#5f7045',9000,.22);
-const groundTex=noise('#83836f',7000,.14);groundTex.repeat.set(1000,1000);
+const asphalt=noise('#77787a',9000,.07),grass=noise('#5f7045',9000,.13);
+const groundTex=noise('#6f7a52',9000,.1);groundTex.repeat.set(1000,1000);
 const M={
   ground:lam(0xffffff,{map:groundTex}),water:new THREE.MeshPhongMaterial({color:0x2b93a8,shininess:90,side:THREE.DoubleSide}),
   green:lam(0xffffff,{map:grass}),minor:lam(0xc4c0ba,{map:asphalt}),major:lam(0xd8d3ca,{map:asphalt}),walk:lam(0xffffff,{map:paving}),
@@ -201,8 +203,8 @@ const M={
   trunk:lam(0x8a6a4c),leaf:lam(0x4f8a3c,{flatShading:true}),frond:lam(0x4e8f35),pole:lam(0x8b9299),
   bulb:new THREE.MeshBasicMaterial({color:0xffe2a8}),
   pool:new THREE.MeshBasicMaterial({map:glow,color:0xffb45e,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),
-  route:new THREE.MeshBasicMaterial({color:0xd9458f,side:THREE.DoubleSide,transparent:true,opacity:.55,depthWrite:false,fog:false,toneMapped:false}),
-  m_water:flatM(0x9bd3ea),m_green:flatM(0xc4e3b4),m_case:flatM(0xbcc2cc),m_minor:flatM(0xffffff),m_major:flatM(0xffd98a),m_block:flatM(0xd9d6d0),m_edge:flatM(0xc3beb6),
+  route:new THREE.MeshBasicMaterial({color:0xd63f8c,side:THREE.DoubleSide,transparent:true,opacity:.72,depthWrite:false,fog:false,toneMapped:false}),
+  m_water:flatM(0x9bd3ea),m_green:flatM(0xc4e3b4),m_case:flatM(0xbcc2cc),m_minor:flatM(0xffffff),m_major:flatM(0xffd98a),m_block:flatM(0xd9d6d0),m_edge:flatM(0xc3beb6),m_field:flatM(0xeeebdc),m_town:flatM(0xeeebe4),
   m_solid:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false,toneMapped:false})
 };
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),M.ground);
@@ -258,7 +260,7 @@ function chainMat(k){
   const side=canvasTex(64,384,x=>{x.fillStyle=wall;x.fillRect(0,0,64,384);x.fillStyle=band;x.fillRect(0,0,64,26);x.fillRect(0,150,64,22)});
   return chainMats[k]=[front,side].map(t=>lam(0xffffff,{map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:phase==='NOC'?.55:0}));
 }
-let shopPts=[];
+let shopPts=[],rounds=[];
 
 /* ---------- roślinność ---------- */
 function merge(list){
@@ -276,6 +278,9 @@ const palmCrown=merge(Array.from({length:11},(_,i)=>{
 }));
 M.frond.side=THREE.DoubleSide;
 M.concrete=lam(0x9d9a94);
+M.ring=lam(0xc4c0ba,{map:asphalt});
+M.town=lam(0x8f8f86,{map:grass.clone()});M.town.map=noise('#c4c2b8',7000,.08);
+M.field=lam(0xffffff,{map:noise('#8c8458',9000,.1)});M.rail=lam(0xb9bfc4);
 // wysokość jezdni pod autem: tylko drogi biegnące w tym samym kierunku
 function liftAt(x,z,dx,dz){
   let h=0,d=6;
@@ -375,7 +380,7 @@ function inside(p,r){
 }
 const PALETTE=['#f2b08a','#f6e3c4','#eea6b4','#a9d8cf','#ffffff','#f4cf7a','#b7c9e8'].map(c=>new THREE.Color(c));
 const ROOFS=['#8e4a3a','#6f3f36','#54565a','#77797b','#a9a69f'].map(c=>new THREE.Color(c));
-const WIDTHS={motorway:15,trunk:13,primary:12,secondary:11,tertiary:9.5,minor:8,service:4.5};
+const WIDTHS={motorway:11.5,trunk:10.5,primary:12,secondary:11,tertiary:9.5,minor:8,service:4.5};
 
 function labelSprite(name){
   const c=document.createElement('canvas'),x=c.getContext('2d'),font='600 30px -apple-system,sans-serif';
@@ -417,8 +422,8 @@ function buildTile(data,tx,ty){
   const group=new THREE.Group(),g3=new THREE.Group(),g2=new THREE.Group(),mini={roads:[],blocks:[],water:[],lifts:[]};
   group.add(g3,g2);
   const local=(layer,ring)=>ring.map(p=>tileToLocal(tx+p[0]/layer.extent,ty+p[1]/layer.extent));
-  const buf={water:[],green:[],minor:[],major:[],walk:[],line:[],yellow:[]};
-  const map2={m_green:[],m_water:[],m_case:[],m_minor:[],m_major:[],m_edge:[],m_block:[]};
+  const buf={field:[],town:[],water:[],green:[],minor:[],major:[],walk:[],line:[]};const rails=[];
+  const map2={m_field:[],m_town:[],m_green:[],m_water:[],m_case:[],m_minor:[],m_major:[],m_edge:[],m_block:[]};
   const trees=[],palms=[],lamps=[],parked=[];
   const area=(name,key,y,park)=>{
     const l=data[name];if(!l)return;
@@ -438,6 +443,11 @@ function buildTile(data,tx,ty){
       }
     }
   };
+  const zone=(name,classes,key,y)=>{const l=data[name];if(!l)return;
+    for(const f of l.features)if(f.type===3&&classes.includes(f.props.class))for(const poly of polygons(f.parts))
+      for(const t of triangulate(poly.map(q=>local(l,q)))){tri(buf[key],...t,y);tri(map2['m_'+key],...t,y)}};
+  zone('landcover',['farmland'],'field',-.25);
+  zone('landuse',['residential','commercial','industrial','retail','school','hospital'],'town',-.23);
   area('landcover','green',-.2,true);area('park','green',-.18,false);area('water','water',-.12,false);
   const b=data.building,houses=[];
   if(b)b.features.forEach((f,n)=>{
@@ -477,9 +487,29 @@ function buildTile(data,tx,ty){
     });
     return hs.some(v=>v>.05)?{pts:dense,hs}:null;
   }
+  const all=[];let pid=0;
+  if(roads)for(const f of roads.features){const w=WIDTHS[f.props.class];if(f.type!==2||!w||f.props.brunnel)continue;
+    for(const part of f.parts){const q=local(roads,part),id=pid++;for(let i=1;i<q.length;i++)all.push([q[i-1],q[i],w,id])}}
+  // czy punkt leży na innej jezdni (skrzyżowanie) albo na rondzie
+  const onOther=(x,z,dx,dz,margin=0)=>rounds.some(o=>Math.hypot(x-o.c[0],z-o.c[1])<o.r+8+margin)||all.some(([a,c,w])=>{
+    const ux=c[0]-a[0],uz=c[1]-a[1],l=Math.hypot(ux,uz)||1;
+    if(Math.abs((ux*dx+uz*dz)/l)>.9)return false;
+    const t=clamp(((x-a[0])*ux+(z-a[1])*uz)/(l*l),0,1);return Math.hypot(x-a[0]-ux*t,z-a[1]-uz*t)<w/2+margin;
+  });
+  const paint=(q,width,y,dash)=>{
+    for(let i=1;i<q.length;i++){
+      const a=q[i-1],c=q[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.1)continue;
+      const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,step=dash?9:3;
+      for(let d=0;d<l;d+=step){
+        const e=Math.min(l,d+(dash?3.5:3)),m=(d+e)/2;
+        if(onOther(a[0]+dx*m,a[1]+dz*m,dx,dz,.6))continue;
+        ribbonFlat(buf.line,[a[0]+dx*d,a[1]+dz*d],[a[0]+dx*e,a[1]+dz*e],width,y);
+      }
+    }
+  };
   if(roads)for(const f of roads.features){
     const w=WIDTHS[f.props.class];if(f.type!==2||!w||f.props.brunnel==='tunnel')continue;
-    const big=w>=9.5,service=f.props.class==='service';
+    const big=w>=9.5,service=f.props.class==='service',fast=f.props.class==='motorway'||f.props.class==='trunk'||!!f.props.ramp,oneway=!!f.props.oneway;
     for(const part of f.parts){
       let pts=local(roads,part);
       mini.roads.push({pts,w});
@@ -489,20 +519,33 @@ function buildTile(data,tx,ty){
       for(let i=1;i<pts.length;i++)segs.push([pts[i-1],pts[i],w]);
       ribbon(map2.m_case,pts,w+1.8,-.05);
       ribbon(big?map2.m_major:map2.m_minor,pts,w,big?.03:0);
-      if(!service)ribbon(buf.walk,pts,w+5,-.06);
+      if(!service&&!fast)ribbon(buf.walk,pts,w+5,-.06);
+      if(fast)ribbon(buf.green,pts,w+9,-.09);
       ribbon(buf[big?'major':'minor'],pts,w,big?.02:0);
       if(service){raise(prof,buf,mark);continue}
-      if(f.props.class==='minor')along(pts,13,(x,z,dx,dz)=>{const n=Math.abs(Math.round(x*7+z*3));if(n%3===0&&parked.length<1200)parked.push([x-dz*(w/2+.2),z+dx*(w/2+.2),Math.atan2(dx,dz),n])});
+      if(f.props.class==='minor'&&!oneway)along(pts,13,(x,z,dx,dz)=>{const n=Math.abs(Math.round(x*7+z*3));if(n%3===0&&parked.length<1200)parked.push([x-dz*(w/2+.2),z+dx*(w/2+.2),Math.atan2(dx,dz),n])});
       const off=(d)=>pts.map((p,i)=>{
         const a=pts[Math.max(0,i-1)],c=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1;
         return [p[0]-(c[1]-a[1])/l*d,p[1]+(c[0]-a[0])/l*d];
       });
-      if(big){ribbon(buf.yellow,off(.2),.16,.06);ribbon(buf.yellow,off(-.2),.16,.06)}
-      else along(pts,9,(x,z,dx,dz)=>ribbon(buf.line,[[x-dx*1.6,z-dz*1.6],[x+dx*1.6,z+dz*1.6]],.16,.06));
-      ribbon(buf.line,off(w/2-.45),.14,.055);ribbon(buf.line,off(-w/2+.45),.14,.055);
-      along(pts,42,(x,z,dx,dz)=>{if(lamps.length<2500)lamps.push([x-dz*(w/2+1.4),z+dx*(w/2+1.4),Math.atan2(-dx,-dz)])});
+      if(!oneway)paint(pts,.14,.06,!big);else if(w>=9.5)paint(pts,.14,.06,true);
+      if(big||fast){paint(off(w/2-.45),.14,.055);paint(off(-w/2+.45),.14,.055)}
+      if(fast&&!prof)for(const side of [-1,1]){
+        const g=off(side*(w/2+1.3));
+        for(let i=1;i<g.length;i++){
+          const a=g[i-1],c=g[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(!l)continue;
+          const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l;
+          for(let d=0;d<l;d+=4){const e=Math.min(l,d+4),p=[a[0]+dx*d,a[1]+dz*d],q=[a[0]+dx*e,a[1]+dz*e];
+            if(onOther((p[0]+q[0])/2,(p[1]+q[1])/2,dx,dz,1.5))continue;
+            rails.push(p[0],.5,p[1],q[0],.5,q[1],q[0],.85,q[1],p[0],.5,p[1],q[0],.85,q[1],p[0],.85,p[1],
+              p[0],0,p[1],p[0]+dx*.14,0,p[1]+dz*.14,p[0]+dx*.14,.85,p[1]+dz*.14,p[0],0,p[1],p[0]+dx*.14,.85,p[1]+dz*.14,p[0],.85,p[1]);
+          }
+        }
+      }
       raise(prof,buf,mark);
       if(prof){deck(prof,w,bridge,decks,piers);continue}
+      if(fast)continue;
+      along(pts,42,(x,z,dx,dz)=>{if(lamps.length<2500&&!onOther(x-dz*(w/2+1.4),z+dx*(w/2+1.4),0,0,1.5))lamps.push([x-dz*(w/2+1.4),z+dx*(w/2+1.4),Math.atan2(-dx,-dz)])});
       along(pts,24,(x,z,dx,dz)=>{const side=verge.length%2?1:-1;verge.push([x-dz*side*(w/2+3.6),z+dx*side*(w/2+3.6)])});
     }
   }
@@ -510,10 +553,10 @@ function buildTile(data,tx,ty){
   const onRoad=p=>segs.some(([a,c,w])=>{const dx=c[0]-a[0],dz=c[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dz*t)<w/2+2});
   for(const p of verge){
     if(palms.length>=3000)break;
-    if(!onRoad(p)&&!houses.some(h=>inside(p,h.rings[0])))palms.push(p);
+    if(!onRoad(p)&&!rounds.some(o=>Math.hypot(p[0]-o.c[0],p[1]-o.c[1])<o.r+12)&&!houses.some(h=>inside(p,h.rings[0])))palms.push(p);
   }
   const addFlat=(src,parent)=>{for(const [key,a] of Object.entries(src))if(a.length){
-    const o=mesh(a,M[key]);const uv=[];for(let i=0;i<a.length;i+=3)uv.push(a[i]/11,a[i+2]/11);
+    const o=mesh(a,M[key]);const uv=[];for(let i=0;i<a.length;i+=3)uv.push(a[i]/6,a[i+2]/6);
     o.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));o.receiveShadow=true;parent.add(o)}};
 
   const styles=[0,1,2,3].map(()=>({p:[],u:[],c:[]})),stores=[],wp=[],wu=[],wc=[],rp=[],rc=[],ru=[],edges=[],sp=[],su=[],sc=[],chimneys=[],units=[],bp=[],bc=[];
@@ -620,6 +663,7 @@ function buildTile(data,tx,ty){
   
   if(decks.length){const o=mesh(decks,M.concrete,decks.map((v,i)=>i));o.geometry.deleteAttribute('uv');o.castShadow=o.receiveShadow=true;g3.add(o)}
   instanced(piers,new THREE.BoxGeometry(1.6,5.2,1.6),M.concrete,2.6);
+  if(rails.length){const o=mesh(rails,M.rail,rails.map((v,i)=>i));o.geometry.deleteAttribute('uv');g3.add(o)}
   instanced(parked,parkBody,M.parked,0);
   instanced(parked,parkGlass,M.dark,0);
   if(parked.length){const im=g3.children.at(-2);parked.forEach((p,i)=>im.setColorAt(i,PAINT[p[3]%PAINT.length]))}
@@ -659,7 +703,7 @@ async function loadTiles(ll){
       const key=x+'/'+y;if(tiles.has(key))continue;
       const r=await fetch(tileURL.replace('{z}',Z).replace('{x}',x).replace('{y}',y));
       if(!r.ok)throw Error(r.status);
-      const t=buildTile(decodeTile(new Uint8Array(await r.arrayBuffer()),['building','transportation','transportation_name','water','landcover','park','poi']),x,y);
+      const t=buildTile(decodeTile(new Uint8Array(await r.arrayBuffer()),['building','transportation','transportation_name','water','landcover','landuse','park','poi']),x,y);
       t.g3.visible=!styleFlat;t.g2.visible=styleFlat;tiles.set(key,t);scene.add(t.group);
       await new Promise(requestAnimationFrame);
     }
@@ -708,7 +752,7 @@ function roadAt(p){
 function buildExtras(){
   extras.traverse(o=>{if(o.isSprite){o.material.map.dispose();o.material.dispose()}else o.geometry?.dispose()});
   extras.clear();pois=[];
-  const zebra=[],park=[],island=[],curb=[],lights=[],shelters=[],found=[];
+  const zebra=[],park=[],island=[],curb=[],lights=[],shelters=[],found=[],circles=[],ringRoad=[],ringLine=[];
   const addPoi=(kind,p,label)=>{
     if(pois.some(q=>q.kind===kind&&Math.hypot(q.p[0]-p[0],q.p[1]-p[1])<(kind==='bus'?14:label?15:45)))return;
     const sp=badge(kind,label);sp.position.set(p[0],2.5,p[1]);extras.add(sp);pois.push({kind,p,sp});
@@ -724,9 +768,9 @@ function buildExtras(){
       if(t.highway==='traffic_signals'||t.crossing==='traffic_signals')
         for(const side of [-1,1])lights.push([p[0]+nx*side*(rd.w/2+.7),p[1]+nz*side*(rd.w/2+.7),Math.atan2(-rd.dx*side,-rd.dz*side)]);
     }else if(t.junction==='roundabout'&&line?.length>3){
-      const cx=p[0],cz=p[1],ring=line.map(q=>{const d=Math.hypot(q[0]-cx,q[1]-cz)||1,f=Math.max(0,d-5)/d;return [cx+(q[0]-cx)*f,cz+(q[1]-cz)*f]});
-      for(const f of triangulate([ring]))tri(island,...f,.13);
-      ribbon(curb,[...ring,ring[0]],.5,.16);
+      // rondo bywa podzielone na łuki: zbieramy punkty po nazwie/okolicy
+      let o=circles.find(c=>Math.hypot(c.p[0]-p[0],c.p[1]-p[1])<45);
+      if(!o)circles.push(o={p,pts:[]});o.pts.push(...line);
     }else if(t.amenity==='parking'){
       if(line?.length>2){
         for(const f of triangulate([line]))tri(park,...f,.012);
@@ -748,8 +792,24 @@ function buildExtras(){
     let nx=-rd.dz,nz=rd.dx,side=(q.p[0]*nx+q.p[1]*nz)%2>1?1:-1;
     shelters.push([q.p[0]+nx*side*(rd.w/2+1.6),q.p[1]+nz*side*(rd.w/2+1.6),Math.atan2(rd.dx,rd.dz)]);
   }
-  const sig=found.map(f=>f.chain+Math.round(f.p[0])+','+Math.round(f.p[1])).sort().join('|');
-  if(sig!==shopSig){shopSig=sig;shopPts=found;rebuildTiles()}
+  const next=[];
+  for(const {pts} of circles){
+    const xs=pts.map(q=>q[0]),zs=pts.map(q=>q[1]),c=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2];
+    const R0=pts.reduce((a,q)=>a+Math.hypot(q[0]-c[0],q[1]-c[1]),0)/pts.length;if(R0<6||R0>80)continue;
+    next.push({c,r:R0});
+    const inner=Math.max(3,R0-4),outer=R0+4.5,at=(rr,a)=>[c[0]+Math.cos(a)*rr,c[1]+Math.sin(a)*rr];
+    const annulus=(out,a0,a1,y,u,v)=>{tri(out,at(u,a0),at(v,a0),at(v,a1),y);tri(out,at(u,a0),at(v,a1),at(u,a1),y)};
+    for(let i=0;i<64;i++){
+      const a0=i/64*Math.PI*2,a1=(i+1)/64*Math.PI*2;
+      annulus(ringRoad,a0,a1,.075,inner,outer);
+      annulus(island,a0,a1,.13,0,inner-1.2);
+      annulus(curb,a0,a1,.11,inner-1.2,inner);
+      annulus(ringLine,a0,a1,.085,inner+.35,inner+.55);
+      if(i%2)annulus(ringLine,a0,a1,.085,outer-.3,outer-.1);
+    }
+  }
+  const sig=found.map(f=>f.chain+Math.round(f.p[0])+','+Math.round(f.p[1])).concat(next.map(o=>'r'+Math.round(o.c[0])+','+Math.round(o.c[1]))).sort().join('|');
+  if(sig!==shopSig){shopSig=sig;shopPts=found;rounds=next;rebuildTiles()}
   if(shelters.length)for(const [geo,mat] of [
     [new THREE.BoxGeometry(1.5,.12,3.6).translate(0,2.5,0),M.dark],
     [new THREE.BoxGeometry(.06,1.9,3.4).translate(.68,1.3,0),new THREE.MeshLambertMaterial({color:0x9fc0d0,transparent:true,opacity:.55})],
@@ -759,8 +819,8 @@ function buildExtras(){
     shelters.forEach((h,i)=>{q4.setFromAxisAngle(new THREE.Vector3(0,1,0),h[2]);im.setMatrixAt(i,m4.compose(new THREE.Vector3(h[0],0,h[1]),q4,new THREE.Vector3(1,1,1)))});
     im.computeBoundingSphere();im.castShadow=true;extras.add(im);
   }
-  for(const [a,mat] of [[park,M.minor],[zebra,M.line],[island,M.green],[curb,M.walk]])if(a.length){
-    const o=mesh(a,mat),uv=[];for(let i=0;i<a.length;i+=3)uv.push(a[i]/11,a[i+2]/11);
+  for(const [a,mat] of [[ringRoad,M.ring],[ringLine,M.line],[park,M.ring],[zebra,M.line],[island,M.green],[curb,M.walk]])if(a.length){
+    const o=mesh(a,mat),uv=[];for(let i=0;i<a.length;i+=3)uv.push(a[i]/6,a[i+2]/6);
     o.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));o.receiveShadow=true;extras.add(o);
   }
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1);
@@ -889,6 +949,8 @@ function setStyle(flat){
   M.ground.emissive.set(flat?0xeeebe4:0);if(flat)M.ground.color.set(0);
   M.ground.needsUpdate=true;
   sun.castShadow=!flat;
+  // ronda i parkingi: jasne w 2D, asfalt w 3D
+  M.ring.map=flat?null:asphalt;M.ring.color.set(flat?0:0xc4c0ba);M.ring.emissive.set(flat?0xffffff:0);M.ring.needsUpdate=true;
   document.body.classList.toggle('three',!flat);
   for(const t of tiles.values()){t.g3.visible=!flat;t.g2.visible=flat}
 }
@@ -1004,7 +1066,25 @@ function stop(){
 }
 $('go').onclick=()=>driving?stop():start(false);
 $('test').onclick=()=>start(true);
-$('cam').onclick=()=>{follow3d=!follow3d;$('cam').textContent=follow3d?'2D':'3D'};
+let pan=[0,0],zoom2d=1;const touches=new Map();
+const view=$('view');
+view.addEventListener('pointerdown',e=>{if(follow3d)return;view.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])});
+view.addEventListener('pointermove',e=>{
+  const old=touches.get(e.pointerId);if(!old||follow3d)return;
+  const now=[e.clientX,e.clientY],other=[...touches].find(([id])=>id!==e.pointerId)?.[1];
+  if(other){
+    const d0=Math.hypot(old[0]-other[0],old[1]-other[1]),d1=Math.hypot(now[0]-other[0],now[1]-other[1]);
+    if(d0>10&&d1>10)zoom2d=clamp(zoom2d*d0/d1,.3,3);
+  }else{
+    const h=shownHeading*D,fx=Math.sin(h),fz=-Math.cos(h),mpp=Math.hypot(235,195)*zoom2d*2*Math.tan(20*D)/innerHeight;
+    const dx=(now[0]-old[0])*mpp,dy=(now[1]-old[1])*mpp*1.3;
+    pan=[pan[0]+fz*dx+fx*dy,pan[1]-fx*dx+fz*dy];
+  }
+  touches.set(e.pointerId,now);
+});
+for(const type of ['pointerup','pointercancel'])view.addEventListener(type,e=>touches.delete(e.pointerId));
+view.addEventListener('wheel',e=>{if(!follow3d)zoom2d=clamp(zoom2d*(1+Math.sign(e.deltaY)*.1),.3,3)},{passive:true});
+$('cam').onclick=()=>{pan=[0,0];zoom2d=1;follow3d=!follow3d;$('cam').textContent=follow3d?'2D':'3D'};
 
 /* ---------- GPS ---------- */
 let lastFix=null;
@@ -1038,7 +1118,7 @@ function locate(){
   if(watchId!==null)navigator.geolocation.clearWatch(watchId);
   watchId=navigator.geolocation.watchPosition(onFix,()=>fallback('Brak dostępu do GPS, pokazuję Warszawę'),{enableHighAccuracy:true,maximumAge:1000,timeout:12000});
 }
-$('gps').onclick=()=>{testing&&stop();locate()};
+$('gps').onclick=()=>{pan=[0,0];zoom2d=1;if(!testing)locate()};
 
 /* ---------- minimapa ---------- */
 const mini=$('mini').getContext('2d');
@@ -1093,22 +1173,22 @@ function frame(now){
   car.scale.setScalar(3.2-2.15*blend);
   // 3D: kamera za autem; 2D: ukośnie z góry, budynki widoczne w 3D
   if((blend<.5)!==styleFlat)setStyle(blend<.5);
-  const wide=innerWidth>innerHeight,back=150-138*blend,height=235-229.6*blend,ahead=45-31*blend,shift=(wide?-1.3:-.2)*blend;
-  const ox=-fz*shift,oz=fx*shift;
+  const wide=innerWidth>innerHeight,back=150*zoom2d*(1-blend)+12*blend,height=235*zoom2d*(1-blend)+5.4*blend,ahead=45*(1-blend)+14*blend,shift=(wide?-1.3:-.2)*blend;
+  const flat=1-blend,ox=-fz*shift+pan[0]*flat,oz=fx*shift+pan[1]*flat;
   // auto zawsze nad dolnym paskiem i minimapą
   camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*(wide?.06:.05+.07*blend),innerWidth,innerHeight);
   camera.position.set(cx+ox-fx*back,height+cy,cz+oz-fz*back);
   camera.up.set(0,1,0);
   camera.lookAt(cx+ox+fx*ahead,.9*blend+cy,cz+oz+fz*ahead);
   camera.fov=40+22*blend;camera.updateProjectionMatrix();
-  for(const q of pois)q.sp.visible=Math.hypot(q.p[0]-cx,q.p[1]-cz)<(blend>.5?170:320);
-  scene.fog.near=900-750*blend;scene.fog.far=1800-1100*blend;
+  for(const q of pois)q.sp.visible=Math.hypot(q.p[0]-cx-pan[0]*flat,q.p[1]-cz-pan[1]*flat)<(blend>.5?170:320*zoom2d);
+  scene.fog.near=2500-2350*blend;scene.fog.far=5000-4300*blend;
   sun.position.set(cx+60,110,cz+45);sun.target.position.set(cx+fx*30,0,cz+fz*30);
   renderer.render(scene,camera);
 
   $('kmh').textContent=Math.round(speed*3.6);
   if(!styleFlat&&now-miniAt>80){miniAt=now;drawMini()}
-  if(now-tileAt>1500){tileAt=now;loadTiles(pos);loadExtras(pos)}
+  if(now-tileAt>1500){tileAt=now;loadTiles(follow3d||Math.hypot(...pan)<200?pos:toLL(shown[0]+pan[0],shown[1]+pan[1]));loadExtras(pos)}
   if(route&&(!routeMesh||liftTiles!==tiles.size)){liftTiles=tiles.size;drawRoute()}
 }
 requestAnimationFrame(frame);
