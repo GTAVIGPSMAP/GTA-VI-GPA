@@ -58,31 +58,80 @@ body.three #side{top:22%}
 #mini::after{content:'';position:absolute;left:50%;top:65%;width:14px;height:14px;margin:-7px;background:#fff;border:3px solid #111;border-radius:50%;z-index:2}
 #mini{position:relative}
 </style>
+<style>
+/* układ „karta podróży”: mapa odsłonięta, jedna karta na dole, reszta po pociągnięciu w górę */
+:root{--bh:112px}
+#top{position:fixed;z-index:3;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));max-width:520px;margin:auto;padding:0}
+#bar{display:flex;justify-content:space-between;gap:10px}
+.pill{background:var(--glass);border-radius:22px;min-height:44px;font-size:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#panel,#nav{position:static;padding:8px}
+#panel{display:none}
+body.searching #panel{display:block}body.searching #bar{display:none}
+#close{min-width:42px;padding:0}
+#nav{display:none}
+body.nav #nav{display:flex}body.nav #panel,body.nav #open{display:none}body.nav #bar{justify-content:flex-end;margin-bottom:8px}
+body.three.nav #top{display:block}body.three.nav #nav{display:none}
+#bottom{display:block;padding:0 12px 10px;border-radius:22px}
+#head{display:flex;align-items:center;gap:8px;position:relative;padding:14px 0 8px;touch-action:none;cursor:pointer;font-size:12px;font-weight:800;color:#d9d0ea}
+#head i{position:absolute;left:50%;top:6px;width:34px;height:4px;margin-left:-17px;border-radius:2px;background:#ffffff55}
+#destName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.open #chev{transform:rotate(180deg)}
+#row{display:flex;align-items:center;gap:12px}
+#speed{display:none}body.nav #speed{display:block}
+#info b{font-size:17px}
+#go{min-width:92px;min-height:48px;font-size:14px}
+#extra{display:none;gap:8px;margin-top:10px}
+#extra button{flex:1;padding:0 6px}
+body.open #extra{display:flex}
+#side{display:none;top:auto;bottom:calc(var(--bh) + 22px + env(safe-area-inset-bottom))}
+body.free #side{display:flex}
+body.three #side{top:auto}
+#side button{border-radius:24px;font-size:20px}
+#hud{bottom:calc(var(--bh) + 20px + env(safe-area-inset-bottom));width:150px}
+#mini{width:150px;height:98px}
+#card{margin-bottom:8px}
+#status{bottom:auto;top:calc(62px + env(safe-area-inset-top))}
+body.nav:not(.three) #status{top:calc(150px + env(safe-area-inset-top))}
+.mapboxgl-ctrl-bottom-left{left:170px;bottom:calc(var(--bh) + 14px + env(safe-area-inset-bottom))}
+.mapboxgl-ctrl-bottom-right{bottom:calc(var(--bh) + 14px + env(safe-area-inset-bottom))}
+@media (orientation:landscape){
+  #top{max-width:380px;margin:0}
+  #bottom{left:auto;margin:0;width:340px}
+  #hud{width:190px;bottom:calc(12px + env(safe-area-inset-bottom))}#mini{width:190px;height:124px}
+  #side{right:362px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  .mapboxgl-ctrl-bottom-left{left:214px;bottom:8px}.mapboxgl-ctrl-bottom-right{right:360px;bottom:8px}
+}
+</style>
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="map"></div>
-<div id="top" class="box">
-  <div id="searchRow"><input id="q" placeholder="Dokąd jedziemy?" autocomplete="off" enterkeyhint="search"><button id="find" class="main">SZUKAJ</button></div>
-  <div id="results"></div>
-  <div id="nav"><div id="arrow">↑</div><div><div id="dist">—</div><div id="instr"></div></div></div>
+<div id="top">
+  <div id="bar">
+    <button id="open" class="pill">🔍 <span>Dokąd?</span></button>
+    <button id="cam" class="pill" aria-label="Widok 2D lub 3D">🗺 Widok <span id="camLabel">2D</span></button>
+  </div>
+  <div id="panel" class="box">
+    <div id="searchRow"><input id="q" placeholder="Dokąd jedziemy?" autocomplete="off" enterkeyhint="search"><button id="find" class="main">SZUKAJ</button><button id="close" aria-label="Zamknij">✕</button></div>
+    <div id="results"></div>
+  </div>
+  <div id="nav" class="box"><div id="arrow">↑</div><div><div id="dist">—</div><div id="instr"></div></div></div>
 </div>
-<div id="side">
-  <button id="cam" aria-label="Kamera 2D lub 3D">2D</button>
-  <button id="voice" aria-label="Lektor">🔇</button>
-  <button id="gps" aria-label="Moja lokalizacja">◎</button>
-</div>
+<div id="side"><button id="gps" aria-label="Wróć do auta">◎</button></div>
 <div id="hud">
   <div id="card"><div id="cardText"><b id="cardInstr">Jedź prosto</b><span id="cardDist">0 m</span></div><div id="cardArrow">↑</div></div>
   <div id="mini"></div>
 </div>
 <div id="status">Ładowanie…</div>
 <div id="bottom" class="box">
-  <div id="speed"><span id="kmh">0</span><small>KM/H</small></div>
-  <div id="info"><b id="title">Wybierz cel</b><span id="sub">VICE GPS</span></div>
-  <button id="test" disabled>TEST</button>
-  <button id="go" class="main" disabled>JEDŹ</button>
+  <div id="head" role="button" aria-label="Więcej opcji"><i></i><span id="destName">VICE GPS</span><b id="chev">⌃</b></div>
+  <div id="row">
+    <div id="speed"><span id="kmh">0</span><small>KM/H</small></div>
+    <div id="info"><b id="title">Wybierz cel</b><span id="sub">Dotknij SZUKAJ</span></div>
+    <button id="go" class="main">SZUKAJ</button>
+  </div>
+  <div id="extra"><button id="test" disabled>▶ Test trasy</button><button id="voice">🔇 Lektor</button><button id="clear" disabled>✕ Usuń trasę</button></div>
 </div>
 <div id="credit"></div>
 
@@ -405,7 +454,7 @@ function drawRoute(){
 }
 map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
 // przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
-for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){follow=false;say('Naciśnij ◎, aby wrócić do auta')}});
+for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){follow=false;say('◎ wraca do auta')}});
 
 // gdy palec dotyka mapy, nie nadpisujemy kamery (inaczej gest zostałby przerwany)
 let touching=false;
@@ -428,7 +477,7 @@ function nearest(p){
 }
 function arrow(s){const m=s.maneuver,o=m.modifier||'';return m.type==='arrive'?'⚑':/round|rotary/.test(m.type)?'↻':o==='uturn'?'↶':o.includes('slight left')?'↖':o.includes('slight right')?'↗':o.includes('left')?'↰':o.includes('right')?'↱':'↑'}
 function speak(t){if(voiceOn&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';speechSynthesis.speak(u)}}
-$('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊':'🔇';if(voiceOn)speak('Lektor włączony')};
+$('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊 Lektor':'🔇 Lektor';if(voiceOn)speak('Lektor włączony')};
 async function api(url){const r=await fetch(url+(url.includes('?')?'&':'?')+'access_token='+mapboxgl.accessToken);if(!r.ok)throw Error('Mapbox '+r.status);return r.json()}
 async function getRoute(to){
   const j=await api(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pos.join(',')};${to.join(',')}?overview=full&geometries=geojson&steps=true&language=pl`);
@@ -437,11 +486,11 @@ async function getRoute(to){
   for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+hav(coords[i-1],coords[i]));
   route={coords,cum,total:cum.at(-1),duration:x.duration};
   let at=0;route.steps=x.legs[0].steps.map(s=>{const o={...s,at};at+=s.distance;return o});
-  drawRoute();spoken='';$('go').disabled=$('test').disabled=false;updateNav(0);
+  drawRoute();spoken='';$('test').disabled=$('clear').disabled=driving;$('go').textContent=driving?'STOP':'JEDŹ';updateNav(0);
 }
 function updateNav(at){
   if(!route)return;
-  const next=route.steps.find(s=>s.at>at+8)||route.steps.at(-1),left=Math.max(0,route.total-at),toTurn=Math.max(0,next.at-at),t=next.maneuver.instruction||next.name||'';
+  const next=route.steps.find(s=>s.at>at+8)||route.steps.at(-1),left=Math.max(0,route.total-at),toTurn=Math.max(0,next.at-at),t=next.maneuver.type==='arrive'&&toTurn>60?'Jedź do celu':next.maneuver.instruction||next.name||'';
   $('arrow').textContent=$('cardArrow').textContent=arrow(next);$('dist').textContent=$('cardDist').textContent=fmt(toTurn);$('instr').textContent=$('cardInstr').textContent=t;
   const sec=left/route.total*route.duration;
   $('title').textContent=fmt(left)+' · '+Math.ceil(sec/60)+' min';
@@ -460,7 +509,7 @@ async function search(){
     for(const f of j.features){
       const p=f.properties,b=document.createElement('button');b.textContent=p.full_address||[p.name,p.place_formatted].filter(Boolean).join(', ');
       b.onclick=async()=>{
-        $('results').textContent='';$('q').value=p.name;dest=f.geometry.coordinates;say('Wyznaczam trasę…');
+        $('results').textContent='';$('q').value=p.name;document.body.classList.remove('searching');$('destName').textContent=p.name;dest=f.geometry.coordinates;say('Wyznaczam trasę…');
         try{await getRoute(dest);say('Trasa gotowa')}catch(e){say('Błąd: '+e.message)}
       };
       $('results').append(b);
@@ -471,13 +520,22 @@ $('find').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
 
 function start(test){
   driving=true;testing=test;testAt=0;follow=true;spoken='';
-  document.body.classList.add('nav');$('go').textContent='STOP';$('test').disabled=true;
+  document.body.classList.add('nav');document.body.classList.remove('open','searching');$('go').textContent='STOP';$('test').disabled=$('clear').disabled=true;
   navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});speak('Ruszamy');
 }
-function stop(){driving=testing=false;speed=0;document.body.classList.remove('nav');$('go').textContent='JEDŹ';$('test').disabled=!route;wake?.release().catch(()=>{})}
-$('go').onclick=()=>driving?stop():start(false);
+function stop(){driving=testing=false;speed=0;document.body.classList.remove('nav');$('go').textContent=route?'JEDŹ':'SZUKAJ';$('test').disabled=$('clear').disabled=!route;wake?.release().catch(()=>{})}
+const openSearch=()=>{document.body.classList.add('searching');document.body.classList.remove('open');$('q').focus()};
+$('open').onclick=openSearch;
+$('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
+$('go').onclick=()=>driving?stop():route?start(false):openSearch();
+$('clear').onclick=()=>{stop();route=null;dest=null;drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent='VICE GPS';$('title').textContent='Wybierz cel';$('sub').textContent='Dotknij SZUKAJ';document.body.classList.remove('open')};
+// karta: dotknięcie lub pociągnięcie w górę pokazuje dodatkowe opcje
+let grabY=null;
+$('head').onpointerdown=e=>{grabY=e.clientY;$('head').setPointerCapture(e.pointerId)};
+$('head').onpointerup=e=>{if(grabY===null)return;const dy=e.clientY-grabY;grabY=null;document.body.classList.toggle('open',dy<-20?true:dy>20?false:!document.body.classList.contains('open'))};
+new ResizeObserver(()=>document.documentElement.style.setProperty('--bh',$('bottom').offsetHeight+'px')).observe($('bottom'));
 $('test').onclick=()=>start(true);
-$('cam').onclick=()=>{view3d=!view3d;follow=true;$('cam').textContent=view3d?'2D':'3D';document.body.classList.toggle('three',view3d);if(view3d)miniMap.resize()};
+$('cam').onclick=()=>{view3d=!view3d;follow=true;$('camLabel').textContent=view3d?'2D':'3D';document.body.classList.toggle('three',view3d);if(view3d)miniMap.resize()};
 document.body.classList.add('three');
 setInterval(applyLook,60000);
 // drzewa dorysowują się po wczytaniu kafli i co ok. 100 m jazdy
@@ -524,6 +582,7 @@ function frame(now){
     const a=route.coords[i-1],b=route.coords[i],t=(testAt-route.cum[i-1])/(route.cum[i]-route.cum[i-1]||1);
     pos=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];heading=bearing(a,b);updateNav(testAt);
   }
+  document.body.classList.toggle('free',!follow);
   const ease=1-Math.exp(-dt*7);
   if(hav(shown,pos)>150)shown=pos.slice();else shown=[shown[0]+(pos[0]-shown[0])*ease,shown[1]+(pos[1]-shown[1])*ease];
   shownHeading+=(((heading-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*5));
@@ -532,7 +591,7 @@ function frame(now){
   if(follow&&!touching&&!map.isZooming()){
     const h=innerHeight,wide=innerWidth>h;
     map.jumpTo({center:shown,bearing:shownHeading,zoom:view3d?20.45:17.3,pitch:view3d?77:58,
-      padding:{top:h*(view3d?(wide?.34:.36):.2),bottom:wide?10:40,left:0,right:0}});
+      padding:{top:h*(view3d?(wide?.34:.24):.16),bottom:wide?10:view3d?10:110,left:0,right:0}});
   }else map.triggerRepaint();
   if(view3d&&now-miniAt>150){miniAt=now;miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}
 }
