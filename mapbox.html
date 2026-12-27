@@ -88,7 +88,7 @@ body.three #side{top:22%}
 
 <script type="module">
 import * as THREE from 'three';
-import {buildCity,disposeCity,overpassQuery} from './city.js?v=1';
+import {buildCity,disposeCity,overpassQuery} from './city.js?v=2';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -114,7 +114,7 @@ const LOOK={
     fog:{color:'#ffd9d0','high-color':'#6cc7e8','space-color':'#7fb8ee','horizon-blend':.09,'star-intensity':0,range:[1.5,12]}},
   dusk:{map:{colorLand:'#4b3466',colorRoads:'#b0628f',colorTrunks:'#cf6c93',colorMotorways:'#ee7f95',colorBuildings:'#7a4a86',colorGreenspace:'#2f6a6a',colorWater:'#5a55b8',colorCommercial:'#5d3a70',colorIndustrial:'#493a66',colorEducation:'#563a6c',colorMedical:'#66386a',colorRoadLabels:'#ffe0cf',colorPlaceLabels:'#ffffff'},
     wall:['#c9628f','#5f5aa8','#e8876f','#7c4a96'],roof:['#8f3f6e','#403b7c','#a9564f','#56306e'],glass:'#2a1b45',lit:.3,emis:.65,leaf:['#1d5f63','#2b7f74'],palm:'#17504f',trunk:'#4a2f4e',
-    fog:{color:'#ff8a7a','high-color':'#8a4fc0','space-color':'#2b1b5c','horizon-blend':.14,'star-intensity':.05,range:[1.2,11]}},
+    fog:{color:'#ff9455','high-color':'#e2778f','space-color':'#5a5590','horizon-blend':.2,'star-intensity':.05,range:[1.2,11]}},
   night:{map:{colorLand:'#231d3f',colorRoads:'#80466f',colorTrunks:'#9c4f7c',colorMotorways:'#bd5684',colorBuildings:'#2c2552',colorGreenspace:'#173a44',colorWater:'#1d2a66',colorCommercial:'#2e2550',colorIndustrial:'#272347',colorEducation:'#2c2450',colorMedical:'#35234c',colorRoadLabels:'#ffc9e2',colorPlaceLabels:'#ffffff'},
     wall:['#3a2a5e','#24305a','#4a2a55','#2b2448'],roof:['#2a1f47','#1b2444','#36203f','#1f1a36'],glass:'#141028',lit:.45,emis:.9,leaf:['#12363f','#1b4d52'],palm:'#155a5c',trunk:'#2a1f38',
     fog:{color:'#4a2a6e','high-color':'#24185a','space-color':'#0d0a26','horizon-blend':.12,'star-intensity':.35,range:[1.2,11]}}
@@ -128,7 +128,7 @@ function preset(){
 }
 const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:pos,zoom:17,pitch:70,maxPitch:85,
   projection:'mercator',antialias:true,language:'pl',
-  config:{basemap:{lightPreset:'day',show3dObjects:true,show3dBuildings:false,show3dTrees:true,show3dLandmarks:true,show3dFacades:false,showPointOfInterestLabels:true,showTransitLabels:true}}});
+  config:{basemap:{lightPreset:'day',show3dObjects:true,show3dBuildings:false,show3dTrees:true,show3dLandmarks:true,show3dFacades:false,showPointOfInterestLabels:false,showTransitLabels:true}}});
 const miniMap=new mapboxgl.Map({container:'mini',style:'mapbox://styles/mapbox/dark-v11',center:pos,zoom:15,interactive:false,attributionControl:false,projection:'mercator'});
 map.on('error',e=>{console.error(e.error||e);const s=e.error?.status;if(s===401||s===403){try{localStorage.removeItem('viceMapboxToken')}catch(x){}}if(s===401||s===403)say('Mapbox odrzucił token. Sprawdź token i ograniczenie adresu.',true)});
 
@@ -236,8 +236,8 @@ function buildTrees(){
     out.push({type:'Feature',properties:{k,b:base,h:top},geometry:{type:'Polygon',coordinates:[ring]}});
   };
   for(const t of [...found.values()].sort((a,b)=>a.d-b.d).slice(0,1100)){
-    const s=.8+t.r*.45;
-    if(t.palm){part(t,0,.28,0,7.5*s);part(t,3,3.4*s,7.2*s,7.6*s,true);part(t,3,2.2*s,7.6*s,8.1*s,true)}
+    const s=.62+t.r*.3;
+    if(t.palm){part(t,0,.22,0,7*s);part(t,3,2.7*s,6.7*s,7.05*s,true);part(t,3,1.8*s,7.05*s,7.5*s,true)}
     else{part(t,0,.3,0,2.4*s);part(t,1,2*s,2*s,3.6*s);part(t,2,2.5*s,3.6*s,5.2*s);part(t,1,1.5*s,5.2*s,6.4*s)}
   }
   map.getSource('vice-trees').setData({type:'FeatureCollection',features:out});
@@ -342,8 +342,8 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
   },
   render(gl,matrix){
     const c=mapboxgl.MercatorCoordinate.fromLngLat(shown,0),s=c.meterInMercatorCoordinateUnits();
-    // stała wielkość auta na ekranie niezależnie od przybliżenia
-    const size=clamp(Math.pow(2,19-map.getZoom()),.6,40)*(view3d?(innerWidth>innerHeight?4.6:6):2.2);
+    // w 3D auto w prawie prawdziwej skali, w 2D stała wielkość na ekranie
+    const size=view3d?1.25:clamp(Math.pow(2,19-map.getZoom()),.6,40)*2.2;
     const night=preset()!=='day';
     this.hemi.intensity=night?.7:1.6;this.sun.intensity=night?.5:2.2;this.car.userData.beam.visible=night;
     this.car.rotation.y=-shownHeading*D;
@@ -400,7 +400,7 @@ function drawRoute(){
     if(m.getSource('route')){m.getSource('route').setData(data);continue}
     m.addSource('route',{type:'geojson',data});
     m.addLayer({id:'route',type:'line',source:'route',...(main?{slot:'middle'}:{}),layout:{'line-cap':'round','line-join':'round'},
-      paint:{'line-color':'#ff3d9e','line-width':main?['interpolate',['linear'],['zoom'],13,4,19,16,21,36]:4,'line-opacity':.85,...(main?{'line-emissive-strength':1}:{})}});
+      paint:{'line-color':'#ff3d9e','line-width':main?['interpolate',['linear'],['zoom'],13,4,19,14,21,24]:4,'line-opacity':.85,...(main?{'line-emissive-strength':1}:{})}});
   }
 }
 map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
@@ -531,7 +531,7 @@ function frame(now){
   if(!ready)return;
   if(follow&&!touching&&!map.isZooming()){
     const h=innerHeight,wide=innerWidth>h;
-    map.jumpTo({center:shown,bearing:shownHeading,zoom:view3d?20.7:17.3,pitch:view3d?77:58,
+    map.jumpTo({center:shown,bearing:shownHeading,zoom:view3d?20.45:17.3,pitch:view3d?77:58,
       padding:{top:h*(view3d?(wide?.34:.36):.2),bottom:wide?10:40,left:0,right:0}});
   }else map.triggerRepaint();
   if(view3d&&now-miniAt>150){miniAt=now;miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}
