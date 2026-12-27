@@ -32,7 +32,7 @@ export function brandOf(tags){
 
 export const overpassQuery=(lng,lat,r=700)=>{
   const a=`(around:${r},${lat},${lng})`;
-  return `[out:json][timeout:25];(nwr${a}[shop~"^(supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;`;
+  return `[out:json][timeout:25];(nwr${a}[shop~"^(supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;way(around:450,${lat},${lng})[building];out geom 3000;`;
 };
 
 /* ---------- zbieranie trójkątów z cieniowaniem w kolorach wierzchołków ---------- */
@@ -159,7 +159,7 @@ function facade(style,v){
       x.fillStyle='#35506b';x.fillRect(wx,wy,w,h);
       x.fillStyle='rgba(190,225,255,.35)';x.fillRect(wx,wy,w,h*.4);
       x.fillStyle=style==='szpital'?'#c9d8e4':'#f4efe6';x.fillRect(wx+w/2-1,wy,2,h);if(style==='familok'||style==='kamienica')x.fillRect(wx,wy+h*.38,w,2);
-      if(rnd()<(style==='hala'?.2:style==='szpital'?.6:.4)){g.fillStyle=['#ffd9a0','#ffeac2','#f4b56a','#ffd9a0','#bfe9ff'][rnd()*5|0];g.fillRect(wx+1,wy+1,w/2-2,h-2);g.fillRect(wx+w/2+1,wy+1,w/2-2,h-2)}
+      if(rnd()<(style==='hala'?.2:style==='szpital'?.6:style==='familok'?.22:.32)){g.fillStyle=['#ffd9a0','#ffeac2','#f4b56a','#ffd9a0',style==='familok'?'#ffcf8a':'#bfe9ff'][rnd()*5|0];g.fillRect(wx+1,wy+1,w/2-2,h-2);g.fillRect(wx+w/2+1,wy+1,w/2-2,h-2)}
       if(style==='blok'&&i%2===v%2){x.fillStyle='rgba(50,30,70,.55)';x.fillRect(left+10,top+40,44,4);x.fillStyle='#f6f0ea';x.fillRect(left+10,top+44,44,13);g.clearRect(left+10,top+40,44,17)}
     }
   }
@@ -171,11 +171,11 @@ export function styleOf(h){
   if(/industrial|warehouse|retail|commercial|supermarket|hangar|manufacture/.test(t))return 'hala';
   if(/garage|garages|shed|hut|roof|carport/.test(t)||h.a<45||h.h<3.2)return 'garaz';
   if(h.h>11.5)return 'blok';
-  if(/^(house|detached|semidetached_house|bungalow|farm)$/.test(t)||h.a<170)return 'domek';
-  if(h.a<230&&!(o&&o.len/o.wid>=1.6&&h.h>=5.5))return 'domek';
+  if(/^(house|detached|semidetached_house|bungalow|farm)$/.test(t)&&!h.brick)return 'domek';
   if(h.a>1400)return 'hala';
-  // familok: niski, podłużny dom wielorodzinny
-  if(o&&o.len/o.wid>=1.5&&o.wid<=17&&h.a<=1100)return 'familok';
+  // familok: niski dom wielorodzinny, zwykle podłużny i ceglany
+  if(h.brick||(h.a>=150&&h.a<=1100&&o&&o.len/o.wid>=1.25&&o.wid<=18))return 'familok';
+  if(h.a<230)return 'domek';
   return 'kamienica';
 }
 
@@ -251,6 +251,22 @@ export function buildCity({origin,elements,buildings,roads}){
   const nearRoad=p=>{let best={d:1e9,q:p,u:[1,0]};for(const s of segs){const h=segDist(p,s.a,s.b);if(h.d<best.d)best=h}return best};
   const houseAt=p=>houses.find(h=>inside(p[0],p[1],h.p));
   const used=new Set();
+  // uzupełnij budynki z mapy o to, co wie OpenStreetMap
+  for(const e of elements){
+    const t=e.tags;if(e.type!=='way'||!t?.building)continue;
+    const ring=osmRing(e);if(!ring||ring.length<3)continue;
+    const c=centroid(ring);
+    for(const h of houses)if(!h.tags&&Math.abs(h.c[0]-c[0])<60&&Math.abs(h.c[1]-c[1])<60&&(inside(h.c[0],h.c[1],ring)||inside(c[0],c[1],h.p)))h.tags=t;
+  }
+  for(const h of houses){
+    const t=h.tags||{},levels=parseFloat(t['building:levels']),height=parseFloat(t.height);
+    if(t.building&&t.building!=='yes')h.type=t.building;
+    h.brick=t['building:material']==='brick'||/brick|#[89ab][0-9a-f]3[0-9a-f]/i.test(t['building:colour']||'');
+    if(height>0)h.h=height;
+    else if(levels>0)h.h=levels*3;
+    // bez wysokości mapa daje 3 m: to nie garaż, tylko niski dom z poddaszem
+    else if(h.h<=3.5&&h.a>=90&&!/garage|shed|hut|roof|carport|retail|commercial|industrial|warehouse|service|kiosk/.test(h.type||''))h.h=h.a>=170?5.5:4.2;
+  }
 
   /* sklep wolnostojący: cały budynek w barwach sieci */
   function store(p,h,b){
@@ -528,8 +544,8 @@ export function buildCity({origin,elements,buildings,roads}){
     const ring=orient(grow(h.p,.2));
     for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(ring.map(q=>new THREE.Vector2(q[0],q[1])),[]))solid.tri([ring[i][0],H,ring[i][1]],[ring[k][0],H,ring[k][1]],[ring[j][0],H,ring[j][1]],'#6d6478');
     const o=h.o;if(!o)continue;
-    if(/familok|domek|kamienica/.test(style)&&h.a/o.size>=.68&&o.wid<=18&&h.a<=1100){
-      const rise=clamp(o.wid*(style==='familok'?.3:.36),1.5,4.2);
+    if(/familok|domek|kamienica/.test(style)&&h.tags?.['roof:shape']!=='flat'&&h.a/o.size>=.68&&o.wid<=18&&h.a<=1100){
+      const rise=clamp(o.wid*(style==='familok'?(H<7.5?.45:.32):.36),1.5,5);
       gable(o,H,rise,.45,roof,S.walls[v]);
       const n=style==='familok'?Math.max(2,Math.floor(o.len/9)):1;
       for(let i=0;i<n;i++){const t=n===1?o.len*.22:-o.len/2+o.len*(i+.5)/n;solid.box(o.c[0]+o.u[0]*t,o.c[1]+o.u[1]*t,o.u,.8,.6,H+.3,H+rise+.8,'#8a3b30')}
@@ -613,7 +629,7 @@ export function buildCity({origin,elements,buildings,roads}){
     glowMesh.material.color.set(phase==='day'?'#cfd8e0':'#ffffff');
     haloMesh.visible=phase!=='day';
     for(const m of flat)m.material.color.set({day:'#ffffff',dusk:'#d3b0d0',night:'#8c82bc'}[phase]);
-    for(const m of textured)m.material.color.set({day:'#ffffff',dusk:'#d8a8cc',night:'#8a7fc0'}[phase]);
+    for(const m of textured)m.material.color.set({day:'#ffffff',dusk:'#ecc3bc',night:'#b7979c'}[phase]);
     for(const m of windowsLit)m.visible=phase!=='day';
   };
   const lngLat=r=>r.map(([x,z])=>[origin[0]+x/kx,origin[1]-z/ky]);

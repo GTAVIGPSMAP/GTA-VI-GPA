@@ -137,7 +137,7 @@ body.nav:not(.three) #status{top:calc(150px + env(safe-area-inset-top))}
 
 <script type="module">
 import * as THREE from 'three';
-import {buildCity,disposeCity,overpassQuery} from './city.js?v=4';
+import {buildCity,disposeCity,overpassQuery} from './city.js?v=5';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -446,18 +446,18 @@ const geo=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordina
 // metry na piksele przy danym przybliżeniu (dla szerokości linii w metrach)
 const metres=m=>{const k=z=>m*512*2**z/(40075016*Math.cos(pos[1]*D));return ['interpolate',['exponential',2],['zoom'],12,k(12),22,k(22)]};
 function drawRoute(){
-  const data=geo(route?route.coords:[]),mine=geo(route?laneLine(route.coords):[]);
+  const data=geo(route?route.coords:[]);
   for(const [m,main] of [[map,true],[miniMap,false]]){
     try{
-      if(m.getSource('route')){m.getSource('route').setData(main?mine:data);if(main)m.getSource('route-base').setData(data);continue}
+      if(m.getSource('route')){m.getSource('route').setData(data);if(main)m.getSource('route-base').setData(data);continue}
       const round={'line-cap':'round','line-join':'round'},emis=main?{'line-emissive-strength':1}:{};
       if(main){
         // wąska jezdnia pod trasą, pod warstwą miasta: gdzie mamy dane o drodze, zakrywa ją prawdziwa
         if(!m.getSource('route-base'))m.addSource('route-base',{type:'geojson',data});
         m.addLayer({id:'route-road',type:'line',source:'route-base',slot:'middle',layout:round,paint:{'line-color':'#4a3f63','line-width':metres(5),'line-emissive-strength':.6}},m.getLayer('vice-city')?'vice-city':undefined);
       }
-      m.addSource('route',{type:'geojson',data:main?mine:data});
-      m.addLayer({id:'route',type:'line',source:'route',...(main?{slot:'middle'}:{}),layout:round,paint:{'line-color':'#ff3d9e','line-width':main?metres(1):5,'line-opacity':.85,...emis}});
+      m.addSource('route',{type:'geojson',data});
+      m.addLayer({id:'route',type:'line',source:'route',...(main?{slot:'middle'}:{}),layout:round,paint:{'line-color':'#ff3d9e','line-width':main?metres(1):5,'line-opacity':.85,...(main?{'line-offset':metres(1.6)}:{}),...emis}});
     }catch(e){clearTimeout(drawRoute.t);drawRoute.t=setTimeout(drawRoute,700)} // styl jeszcze się ładuje
   }
 }
@@ -479,17 +479,6 @@ setInterval(()=>{
   }
   nearSegs=out;
 },1500);
-function laneLine(coords){
-  if(!city?.roads.length)return coords;
-  const c=city.origin,kx=Math.cos(c[1]*D)*D*R,ky=D*R;
-  return coords.map((p,i)=>{
-    if(hav(c,p)>600)return p;
-    const a=coords[Math.max(0,i-1)],b=coords[Math.min(coords.length-1,i+1)],dx=(b[0]-a[0])*kx,dy=(b[1]-a[1])*ky,l=Math.hypot(dx,dy)||1;
-    const near=roadAt(p,city.roads);if(!near||near.d>8)return p;
-    const off=offsetOf(near.s);
-    return [p[0]+dy/l*off/kx,p[1]-dx/l*off/ky];
-  });
-}
 function roadAt(p,segs=nearSegs){
   const kx=Math.cos(p[1]*D)*D*R,ky=D*R;let best=null;
   for(const s of segs){
@@ -500,7 +489,7 @@ function roadAt(p,segs=nearSegs){
 }
 function placeCar(dt){
   const near=roadAt(shown);
-  const want=near&&near.d<14?offsetOf(near.s):route&&driving?1.4:0;
+  const want=route&&driving?1.6:near&&near.d<14?offsetOf(near.s):0;
   lane+=(want-lane)*(1-Math.exp(-dt*3));
   const base=!route&&near&&near.d<14&&speed>2?near.point:shown,h=shownHeading*D;
   carAt=[base[0]+Math.cos(h)*lane/(Math.cos(base[1]*D)*D*R),base[1]-Math.sin(h)*lane/(D*R)];
