@@ -1,0 +1,26 @@
+name: Rozkład ZTM
+on:
+  schedule:
+    - cron: '30 2,9,15 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/ztm.py', '.github/workflows/ztm.yml']
+permissions:
+  contents: write
+jobs:
+  rozklad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pobierz i przerób rozkład
+        run: |
+          curl -sSfL -o /tmp/gtfs.zip https://github.com/TransportGZM-GTFS-mirror/TransportGZM-GTFS-extended-ver/releases/latest/download/TransportGZM-GTFS.zip
+          python3 scripts/ztm.py /tmp/gtfs.zip /tmp/ztm
+      - name: Wyślij na gałąź ztm-data
+        run: |
+          cd /tmp/ztm
+          git init -q -b ztm-data
+          git add -A
+          git -c user.name=ztm-bot -c user.email=ztm-bot@users.noreply.github.com commit -qm "Rozkład ZTM [skip ci]"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ztm-data
