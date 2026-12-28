@@ -15,8 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Pobierz i przerób rozkład
         run: |
-          curl -sSfL -o /tmp/gtfs.zip https://github.com/TransportGZM-GTFS-mirror/TransportGZM-GTFS-extended-ver/releases/latest/download/TransportGZM-GTFS.zip
-          python3 scripts/ztm.py /tmp/gtfs.zip /tmp/ztm
+          python3 scripts/ztm.py /tmp/ztm
       - name: Wyślij na gałąź ztm-data
         run: |
           cd /tmp/ztm

@@ -111,6 +111,18 @@ body.nav #modes,body.nav #picks,body.nav #opts{display:none}
 #opts{display:none;margin-top:8px}#opts button{flex:1;padding:0 4px}
 body.open.car #opts{display:flex}
 @media (orientation:landscape){#modes{margin-bottom:4px}#modes button{min-height:32px}}
+#busCam.on{background:#5ff0e6;color:#140c24}
+#bus{display:none;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:10px 12px;z-index:4;max-height:62vh;flex-direction:column;gap:8px}
+body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #side{display:none}
+#busHead{display:flex;align-items:center;gap:8px}#busHead b{flex:1;min-width:0;font-size:15px}
+#busQ{font-size:16px;color:#fff;background:#ffffff12;border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:40px;outline:none}
+#busStops{display:flex;gap:6px;overflow-x:auto;flex:none}#busStops button{flex:none}#busStops button.on{background:#5ff0e6;color:#140c24}
+#busDeps{overflow:auto;font-size:12px;color:#d9d0ea;min-height:60px}
+.dep{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.dep i{flex:none;min-width:42px;text-align:center;font-style:normal;font-weight:900;font-size:15px;color:#140c24;background:#ffc93c;border-radius:8px;padding:5px 4px}
+.dep>div{flex:1;min-width:0}.dep b{display:block;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dep .when{flex:none;text-align:right}.dep .live,.dep .ok{color:#5ff0e6}.dep .warn{color:#ffc93c}.dep .late{color:#ff8a8a}
+#bus small{font-size:9px;opacity:.55}
 </style>
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
@@ -120,6 +132,7 @@ body.open.car #opts{display:flex}
 <div id="top">
   <div id="bar">
     <button id="open" class="pill">🔍 <span>Dokąd?</span></button>
+    <button id="busCam" class="pill" aria-label="Autobusy">🚌 Autobusy</button>
     <button id="cam" class="pill" aria-label="Widok 2D lub 3D">🗺 Widok <span id="camLabel">2D</span></button>
   </div>
   <div id="panel" class="box">
@@ -132,6 +145,13 @@ body.open.car #opts{display:flex}
 <div id="hud">
   <div id="card"><div id="cardText"><b id="cardInstr">Jedź prosto</b><span id="cardDist">0 m</span></div><div id="cardArrow">↑</div></div>
   <div id="mini"></div>
+</div>
+<div id="bus" class="box">
+  <div id="busHead"><b id="busTitle">Odjazdy</b><button id="busGo" hidden>🚶 Prowadź</button><button id="busOff">Wyłącz</button><button id="busClose" aria-label="Zamknij">✕</button></div>
+  <input id="busQ" placeholder="Szukaj przystanku" autocomplete="off" enterkeyhint="search">
+  <div id="busStops"></div>
+  <div id="busDeps"></div>
+  <small>Dane: ZTM GZM (CC BY 4.0), Koleje Śląskie, ZTP Kraków</small>
 </div>
 <div id="status">Ładowanie…</div>
 <div id="bottom" class="box">
@@ -151,6 +171,7 @@ body.open.car #opts{display:flex}
 <script type="module">
 import * as THREE from 'three';
 import {buildCity,disposeCity,overpassQuery} from './city.js?v=7';
+import {initBus} from './bus.js?v=1';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -562,12 +583,19 @@ function placeCar(dt){
 }
 map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;applyMode();if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
 // przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
-for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){follow=false;say('◎ wraca do auta')}});
+for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){bus.unfollow();follow=false;say('◎ wraca do auta')}});
 
 // gdy palec dotyka mapy, nie nadpisujemy kamery (inaczej gest zostałby przerwany)
 let touching=false;
 for(const t of ['pointerdown','touchstart','touchmove'])$('map').addEventListener(t,()=>touching=true,{capture:true,passive:true});
 for(const t of ['pointerup','touchend','touchcancel'])addEventListener(t,e=>{if(!e.touches?.length)touching=false},true);
+
+/* ---------- autobusy ---------- */
+const bus=initBus({map,say,getPos:()=>pos,
+  getRenderer:(m,gl)=>renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true}),
+  follow:()=>{follow=true},release:()=>{follow=true},
+  walkTime:async(from,to)=>{const j=await api(`https://api.mapbox.com/directions/v5/mapbox/walking/${from.join(',')};${to.join(',')}?overview=false`);if(!j.routes?.length)throw Error('brak trasy');return j.routes[0].duration},
+  walkTo:(to,name)=>{if(driving)stop();mode='walk';saveTravel();follow=true;applyMode();dest=to;$('destName').textContent=name;replan()}});
 
 /* ---------- trasa i nawigacja ---------- */
 const hav=(a,b)=>{const x=(b[0]-a[0])*D*Math.cos((a[1]+b[1])/2*D),y=(b[1]-a[1])*D;return Math.hypot(x,y)*R};
@@ -666,12 +694,12 @@ async function search(){
 $('find').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
 
 function start(test){
-  driving=true;testing=test;testAt=0;follow=true;spoken='';
+  bus.unfollow();bus.close();driving=true;testing=test;testAt=0;follow=true;spoken='';
   document.body.classList.add('nav');document.body.classList.remove('open','searching');$('go').textContent='STOP';$('test').disabled=$('clear').disabled=true;
   navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});speak('Ruszamy');
 }
 function stop(){driving=testing=false;speed=0;document.body.classList.remove('nav');$('go').textContent=route?'JEDŹ':'SZUKAJ';$('test').disabled=$('clear').disabled=!route;wake?.release().catch(()=>{})}
-const openSearch=()=>{document.body.classList.add('searching');document.body.classList.remove('open');$('q').focus()};
+const openSearch=()=>{bus.close();document.body.classList.add('searching');document.body.classList.remove('open');$('q').focus()};
 $('open').onclick=openSearch;
 $('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
@@ -716,7 +744,7 @@ function locate(){
   if(watchId!==null)navigator.geolocation.clearWatch(watchId);
   watchId=navigator.geolocation.watchPosition(onFix,fail,{enableHighAccuracy:true,maximumAge:1000,timeout:12000});
 }
-$('gps').onclick=()=>{follow=true;if(!testing)locate()};
+$('gps').onclick=()=>{bus.unfollow();follow=true;if(!testing)locate()};
 
 /* ---------- pętla ---------- */
 let last=performance.now(),miniAt=0;
@@ -729,7 +757,7 @@ function frame(now){
     const a=route.coords[i-1],b=route.coords[i],t=(testAt-route.cum[i-1])/(route.cum[i]-route.cum[i-1]||1);
     pos=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];heading=bearing(a,b);updateNav(testAt);
   }
-  document.body.classList.toggle('free',!follow);
+  document.body.classList.toggle('free',!follow||!!bus.followed());
   const ease=1-Math.exp(-dt*7);
   if(hav(shown,pos)>150)shown=pos.slice();else shown=[shown[0]+(pos[0]-shown[0])*ease,shown[1]+(pos[1]-shown[1])*ease];
   shownHeading+=(((heading-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*5));
@@ -738,7 +766,8 @@ function frame(now){
   if(!ready)return;
   if(follow&&!touching&&!map.isZooming()){
     const h=innerHeight,wide=innerWidth>h;
-    map.jumpTo({center:carAt,bearing:shownHeading,zoom:view3d?MODES[mode].zoom:17.3,pitch:view3d?MODES[mode].pitch:58,
+    const ride=bus.followed();
+    map.jumpTo({center:ride?.ll||carAt,bearing:ride?.heading??shownHeading,zoom:view3d?MODES[mode].zoom:17.3,pitch:view3d?MODES[mode].pitch:58,
       padding:{top:h*(view3d?(wide?.34:.24):.16),bottom:wide?10:view3d?10:110,left:0,right:0}});
   }else map.triggerRepaint();
   if(view3d&&now-miniAt>150){miniAt=now;miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}

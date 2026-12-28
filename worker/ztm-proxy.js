@@ -2,7 +2,12 @@
 const FEEDS = {
   '/pojazdy': 'https://gtfsrt.transportgzm.pl:5443/gtfsrt/gzm/vehiclePositions',
   '/kursy': 'https://gtfsrt.transportgzm.pl:5443/gtfsrt/gzm/tripUpdates',
-  '/przystanki': 'https://rj.transportgzm.pl/api/v2/stops/data/'
+  '/krk/pojazdy-a': 'https://gtfs.ztp.krakow.pl/VehiclePositions_A.pb',
+  '/krk/pojazdy-t': 'https://gtfs.ztp.krakow.pl/VehiclePositions_T.pb',
+  '/krk/pojazdy-m': 'https://gtfs.ztp.krakow.pl/VehiclePositions_M.pb',
+  '/krk/kursy-a': 'https://gtfs.ztp.krakow.pl/TripUpdates_A.pb',
+  '/krk/kursy-t': 'https://gtfs.ztp.krakow.pl/TripUpdates_T.pb',
+  '/krk/kursy-m': 'https://gtfs.ztp.krakow.pl/TripUpdates_M.pb'
 };
 const CORS = { 'Access-Control-Allow-Origin': 'https://gtavigpsmap.github.io' };
 
@@ -23,7 +28,7 @@ export default {
     }
     if (!FEEDS[path]) return new Response('Nie ma takiego adresu', { status: 404, headers: CORS });
     try {
-      const r = await fetch(FEEDS[path], { cf: { cacheTtl: path === '/przystanki' ? 3600 : 15, cacheEverything: true } });
+      const r = await fetch(FEEDS[path], { cf: { cacheTtl: 15, cacheEverything: true } });
       return new Response(r.body, {
         status: r.status,
         headers: { ...CORS, 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' }

@@ -1,0 +1,265 @@
+// komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
+import * as THREE from 'three';
+
+const DATA='https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/';
+const LIVE='https://ztm.pwiciel98.workers.dev';
+const D=Math.PI/180,R=6378137;
+// telefon trzyma w pamięci tylko region, w którym jesteś; live: [przedrostek, pojazdy, opóźnienia]
+const REGIONS={
+  slask:{name:'Śląskie',box:[18.0,49.35,19.5,51.1],live:[['g','/pojazdy','/kursy']]},
+  malopolska:{name:'Małopolska',box:[19.5,49.15,21.45,50.55],live:['a','t','m'].map(p=>[p,'/krk/pojazdy-'+p,'/krk/kursy-'+p])}
+};
+export const regionAt=([x,y])=>Object.keys(REGIONS).find(k=>{const [w,s,e,n]=REGIONS[k].box;return x>=w&&x<e&&y>=s&&y<n})||null;
+export function catchIt(msLeft,walkSeconds){
+  const spare=msLeft/1000-walkSeconds;
+  if(spare>=120)return ['zdążysz','ok'];
+  if(spare>=0)return ['na styk, wyjdź teraz','warn'];
+  return msLeft/1000>=walkSeconds*.55?['zdążysz tylko biegiem','warn']:['nie zdążysz','late'];
+}
+const dist=(a,b)=>Math.hypot((b[0]-a[0])*D*Math.cos(a[1]*D),(b[1]-a[1])*D)*R;
+const fold=s=>s.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+/* ---------- GTFS-RT (protobuf) bez bibliotek ---------- */
+function fields(buf){
+  const out={},view=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);let i=0;
+  const varint=()=>{let v=0n,shift=0n,b;do{b=buf[i++];v|=BigInt(b&127)<<shift;shift+=7n}while(b&128);return v};
+  while(i<buf.length){
+    const key=Number(varint()),no=key>>3,type=key&7;let v;
+    if(type===0)v=Number(BigInt.asIntN(64,varint()));
+    else if(type===2){const n=Number(varint());v=buf.subarray(i,i+n);i+=n}
+    else if(type===5){v=view.getFloat32(i,true);i+=4}
+    else if(type===1){v=view.getFloat64(i,true);i+=8}
+    else break;
+    (out[no]??=[]).push(v);
+  }
+  return out;
+}
+const text=b=>b?new TextDecoder().decode(b):'';
+const sub=(f,n)=>f[n]?fields(f[n][0]):{};
+const entities=buf=>(fields(new Uint8Array(buf))[2]||[]).map(fields);
+export function parseVehicles(buf,p=''){
+  const out=[];
+  for(const e of entities(buf)){
+    if(!e[4])continue;
+    const v=fields(e[4][0]),at=sub(v,2),veh=sub(v,8);
+    if(!at[1]||!at[2])continue;
+    out.push({id:p+'_'+(text(veh[1]?.[0])||text(e[1]?.[0])),trip:p+'_'+text(sub(v,1)[1]?.[0]),ll:[at[2][0],at[1][0]],bearing:at[3]?.[0]});
+  }
+  return out;
+}
+export function parseUpdates(buf,p='',out=new Map()){
+  for(const e of entities(buf)){
+    if(!e[3])continue;
+    const u=fields(e[3][0]);
+    out.set(p+'_'+text(sub(u,1)[1]?.[0]),(u[2]||[]).map(raw=>{
+      const s=fields(raw),arr=sub(s,2),dep=sub(s,3);
+      return {seq:s[1]?.[0],stop:text(s[4]?.[0]),delay:dep[1]?.[0]??arr[1]?.[0],time:dep[2]?.[0]??arr[2]?.[0]};
+    }));
+  }
+  return out;
+}
+
+/* ---------- rozkład ---------- */
+const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+// plan: [minuta, service_id, trip_id, numer przystanku w kursie]; także nocne kursy z wczoraj (po 24:00)
+export function departures(plan,days,updates,stop,now){
+  const out=[],raw=stop.slice(2);
+  for(const back of [1,0]){
+    const base=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back),on=new Set((days[ymd(base)]||[]).map(String));
+    for(const [min,service,trip,seq] of plan){
+      if(!on.has(String(service)))continue;
+      const planned=new Date(base.getFullYear(),base.getMonth(),base.getDate(),0,min).getTime();
+      if(planned<now-3600e3||planned>+now+6*3600e3)continue;
+      const list=updates.get(trip);let delay=null;
+      if(list){
+        const u=list.find(s=>s.stop===raw||s.seq===seq)||list.filter(s=>s.seq<seq).at(-1)||list[0];
+        if(u)delay=u.delay??(u.time&&(u.stop===raw||u.seq===seq)?u.time-planned/1000:null);
+      }
+      const at=planned+(delay||0)*1000;
+      if(at>=now-45e3)out.push({trip,planned,at,delay});
+    }
+  }
+  return out.sort((a,b)=>a.at-b.at);
+}
+
+export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walkTo}){
+  const $=id=>document.getElementById(id);
+  let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),followed=null,timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
+  const buses=new Map();
+  const json=async p=>{const r=await fetch(DATA+region+'/'+p,{cache:'no-cache'});if(!r.ok)throw Error('rozkład '+r.status);return r.json()};
+  const load=()=>{
+    if(loading)return loading;
+    const mine=region;
+    return loading=Promise.all([json('stops.json'),json('meta.json'),json('trips.json')])
+      .then(([s,m,t])=>{if(region===mine){stops=s;meta=m;trips=t}}).catch(e=>{if(region===mine)loading=null;throw e});
+  };
+  // zmiana regionu: wyrzucamy z pamięci poprzedni i wczytujemy nowy
+  function setRegion(next){
+    if(next===region)return false;
+    region=next;stops=meta=trips=loading=stop=walk=stopsAt=null;plan=[];updates=new Map();unfollow();
+    for(const b of buses.values())scene.remove(b.mesh);buses.clear();
+    removeStops();$('busStops').textContent='';$('busGo').hidden=true;
+    $('busTitle').textContent=region?'Odjazdy · '+REGIONS[region].name:'Odjazdy';
+    return true;
+  }
+  const removeStops=()=>{if(map.getLayer('vice-stops'))map.removeLayer('vice-stops');if(map.getSource('vice-stops'))map.removeSource('vice-stops')};
+  const info=trip=>{const t=trips?.trips[trip];return t?{line:t[0],head:trips.heads[t[1]]}:{line:'?',head:''}};
+
+  /* ---------- pojazdy 3D ---------- */
+  const scene=new THREE.Scene(),camera=new THREE.Camera();
+  let origin=null,renderer=null;
+  const mat=c=>new THREE.MeshBasicMaterial({color:c});
+  const parts=[[[2.55,2.3,12],[0,1.65,0],mat(0xffc93c)],[[2.6,.95,11.2],[0,2.15,.1],mat(0x1d2547)],[[2.57,.25,12.02],[0,1.15,0],mat(0xff4fa3)],
+    [[2.4,.3,11.4],[0,2.95,0],mat(0xf6efe4)],[[2.2,1.5,.1],[0,1.95,-6.02],mat(0x274063)],[[2.5,.7,1.1],[0,.45,-3.9],mat(0x14141a)],[[2.5,.7,1.1],[0,.45,3.6],mat(0x14141a)]]
+    .map(([s,p,m])=>({g:new THREE.BoxGeometry(...s),p,m}));
+  const labels=new Map();
+  function label(line){
+    if(!labels.has(line)){
+      const c=document.createElement('canvas');c.width=192;c.height=96;const x=c.getContext('2d');
+      x.fillStyle='#140c24';x.fillRect(0,0,192,96);x.strokeStyle='#5ff0e6';x.lineWidth=8;x.strokeRect(4,4,184,88);
+      x.fillStyle='#fff';x.font='900 56px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(line,96,52,170);
+      const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+      labels.set(line,new THREE.SpriteMaterial({map:t,depthTest:false}));
+    }
+    return labels.get(line);
+  }
+  function model(line){
+    const g=new THREE.Group(),body=new THREE.Group();
+    for(const q of parts){const m=new THREE.Mesh(q.g,q.m);m.position.set(...q.p);body.add(m)}
+    const s=new THREE.Sprite(label(line));s.scale.set(3.2,1.6,1);s.position.y=5;s.renderOrder=5;
+    g.add(body,s);g.traverse(o=>o.frustumCulled=false);g.userData.body=body;return g;
+  }
+  // płynny ruch od poprzedniej do nowej pozycji
+  const where=(b,now)=>{const t=Math.min(1,(now-b.t0)/14000);return [b.from[0]+(b.to[0]-b.from[0])*t,b.from[1]+(b.to[1]-b.from[1])*t]};
+  const layer={id:'vice-bus',type:'custom',renderingMode:'3d',slot:'top',
+    onAdd(m,gl){renderer=getRenderer(m,gl)},
+    render(gl,matrix){
+      if(!on||!origin||!buses.size)return;
+      const c=mapboxgl.MercatorCoordinate.fromLngLat(origin,0),s=c.meterInMercatorCoordinateUnits(),now=performance.now();
+      const k=map.getZoom()<18.5?Math.min(12,2**(18.5-map.getZoom())):1;
+      let moving=false;
+      for(const b of buses.values()){
+        const ll=where(b,now);
+        b.mesh.position.set((ll[0]-origin[0])*D*R*Math.cos(origin[1]*D),0,-(ll[1]-origin[1])*D*R);
+        b.mesh.userData.body.rotation.y=-b.heading*D;b.mesh.scale.setScalar(k);
+        if(now-b.t0<14000)moving=true;
+      }
+      camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));
+      renderer.resetState();renderer.render(scene,camera);renderer.resetState();
+      if(moving)map.triggerRepaint();
+    }
+  };
+
+  /* ---------- przystanki na mapie ---------- */
+  function addLayers(){
+    if(!on||!stops)return;
+    const c=getPos();
+    const data=()=>({type:'FeatureCollection',features:stops.filter(s=>dist(c,[s[3],s[2]])<20000).map(s=>({type:'Feature',properties:{id:s[0],name:s[1]},geometry:{type:'Point',coordinates:[s[3],s[2]]}}))});
+    if(!map.getSource('vice-stops')){
+      map.addSource('vice-stops',{type:'geojson',data:data()});stopsAt=c;
+      map.addLayer({id:'vice-stops',type:'circle',source:'vice-stops',slot:'top',minzoom:13,paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,4,18,11],'circle-color':'#5ff0e6','circle-stroke-color':'#140c24','circle-stroke-width':3,'circle-emissive-strength':1}});
+    }else if(dist(c,stopsAt)>5000){map.getSource('vice-stops').setData(data());stopsAt=c}
+    if(!map.getLayer('vice-bus'))map.addLayer(layer);
+  }
+  map.on('click','vice-stops',e=>choose(e.features[0].properties.id));
+
+  /* ---------- dane na żywo ---------- */
+  async function refresh(){
+    if(!on)return;
+    if(setRegion(regionAt(getPos()))){start();return}
+    if(!region||!stops)return;
+    addLayers();
+    const mine=region,feeds=REGIONS[region].live;
+    try{
+      const get=async p=>{const r=await fetch(LIVE+p,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.arrayBuffer()};
+      const answers=await Promise.allSettled(feeds.map(async([p,v,u])=>[p,...await Promise.all([get(v),get(u)])]));
+      if(!on||region!==mine)return;
+      const got=answers.filter(a=>a.status==='fulfilled').map(a=>a.value);
+      if(!got.length)throw Error('brak danych na żywo');
+      const fresh=new Map(),vehicles=[];
+      for(const [p,v,u] of got){parseUpdates(u,p,fresh);vehicles.push(...parseVehicles(v,p))}
+      updates=fresh;
+      const all=vehicles,center=(followed&&all.find(x=>x.id===followed)?.ll)||getPos(),now=performance.now(),seen=new Set();
+      if(!origin||dist(origin,center)>3000)origin=center.slice();
+      for(const x of all){
+        if(dist(center,x.ll)>2500&&x.id!==followed)continue;
+        seen.add(x.id);
+        let b=buses.get(x.id);
+        const line=info(x.trip).line;
+        if(b&&b.line!==line){scene.remove(b.mesh);buses.delete(x.id);b=null}
+        if(!b){b={line,mesh:model(line),from:x.ll,to:x.ll,t0:now,heading:x.bearing||0};scene.add(b.mesh);buses.set(x.id,b)}
+        else{
+          const from=where(b,now),moved=dist(from,x.ll);
+          if(moved>4)b.heading=x.bearing||Math.atan2((x.ll[0]-from[0])*Math.cos(from[1]*D),x.ll[1]-from[1])/D;
+          b.from=moved>600?x.ll:from;b.to=x.ll;b.t0=now;
+        }
+        b.trip=x.trip;
+      }
+      for(const [id,b] of buses)if(!seen.has(id)){scene.remove(b.mesh);buses.delete(id);if(id===followed)unfollow()}
+      liveOk=true;
+    }catch(e){liveOk=false;console.warn('[autobusy]',e)}
+    render();map.triggerRepaint();
+  }
+
+  /* ---------- panel ---------- */
+  const el=(tag,textContent,click,cls)=>{const n=document.createElement(tag);n.textContent=textContent;if(click)n.onclick=click;if(cls)n.className=cls;return n};
+  function listStops(){
+    const q=fold($('busQ').value.trim()),here=getPos(),box=$('busStops');box.textContent='';
+    if(!stops)return;
+    stops.filter(s=>!q||fold(s[1]).includes(q)).map(s=>[s,dist(here,[s[3],s[2]])]).sort((a,b)=>a[1]-b[1]).slice(0,4)
+      .forEach(([s,d])=>box.append(el('button',`${s[1]} · ${d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'}`,()=>choose(s[0]),stop?.[0]===s[0]?'on':'')));
+  }
+  async function choose(id){
+    stop=stops.find(s=>s[0]===id);if(!stop)return;
+    document.body.classList.add('busing');$('busQ').blur();plan=[];walk=null;listStops();$('busTitle').textContent=stop[1];$('busDeps').textContent='Wczytuję odjazdy…';
+    $('busGo').hidden=false;const here=getPos(),to=[stop[3],stop[2]];
+    walkTime(here,to).then(s=>{if(stop?.[0]===id){walk=s;render()}}).catch(()=>{if(stop?.[0]===id){walk=dist(here,to)*1.35/1.3;render()}});
+    try{const p=await json(`d/${encodeURIComponent(id.replaceAll('/','-'))}.json`);if(stop[0]!==id)return;plan=p;render()}catch(e){$('busDeps').textContent='Nie udało się pobrać rozkładu'}
+  }
+  function render(){
+    if(!stop||!plan.length||!meta)return;
+    const box=$('busDeps'),now=new Date(),list=departures(plan,meta.days,updates,stop[0],now).slice(0,8);box.textContent='';
+    if(!meta.days[ymd(now)])box.append(el('p','Rozkład na dziś nie jest jeszcze pobrany.'));
+    if(!list.length)box.append(el('p','Brak odjazdów w najbliższych godzinach.'));
+    if(walk!==null)box.append(el('p',`Pieszo na przystanek: ${Math.max(1,Math.ceil(walk/60))} min`));
+    for(const d of list){
+      const {line,head}=info(d.trip),row=el('div','',null,'dep'),mins=Math.round((d.at-now)/60000);
+      const clock=new Date(d.at).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+      const late=d.delay===null?'wg rozkładu':Math.abs(d.delay)<60?'na czas':Math.round(Math.abs(d.delay)/60)+(d.delay>0?' min spóźnienia':' min przed czasem');
+      const mid=el('div','');mid.append(el('b',head),el('span',late,null,d.delay===null?'':Math.abs(d.delay)>=120?'late':'live'));
+      if(walk!==null){const [word,cls]=catchIt(d.at-now,walk);mid.append(el('span',' · '+word,null,cls))}
+      const when=el('div','',null,'when');when.append(el('b',clock),el('span',mins<1?'teraz':'za '+mins+' min'));
+      row.append(el('i',line),mid,when);
+      const bus=[...buses].find(([,b])=>b.trip===d.trip);
+      if(bus){const cam=el('button','🎥',()=>{followed=bus[0];follow();close();say('Śledzę linię '+line+' · ◎ wraca do Ciebie')});cam.setAttribute('aria-label','Śledź autobus');row.append(cam)}
+      box.append(row);
+    }
+    if(!liveOk)box.append(el('p','Brak danych na żywo — pokazuję rozkład.'));
+  }
+  const unfollow=()=>{if(followed){followed=null;release()}};
+  const close=()=>{document.body.classList.remove('busing');$('busQ').blur()};
+  async function start(){
+    if(!region){$('busDeps').textContent='Rozkłady mam na razie dla Śląska i okolic Krakowa.';return}
+    const mine=region;
+    if(!stops)$('busDeps').textContent='Pobieram przystanki i rozkład…';
+    try{await load()}catch(e){if(region===mine)$('busDeps').textContent='Nie udało się pobrać rozkładu. Spróbuj za chwilę.';return}
+    if(!on||region!==mine)return;
+    if(!stop)$('busDeps').textContent='Wybierz przystanek z listy albo dotknij kółka na mapie.';
+    listStops();addLayers();refresh();
+  }
+  function open(){
+    on=true;document.body.classList.add('busing');document.body.classList.remove('searching','open');$('busCam').classList.add('on');
+    setRegion(regionAt(getPos()));clearInterval(timer);timer=setInterval(refresh,15000);start();
+  }
+  function off(){
+    on=false;clearInterval(timer);close();$('busCam').classList.remove('on');
+    setRegion(null);if(map.getLayer('vice-bus'))map.removeLayer('vice-bus');
+  }
+  $('busGo').onclick=()=>{if(!stop)return;const s=stop;close();walkTo([s[3],s[2]],s[1])};
+  $('busCam').onclick=open;$('busClose').onclick=close;$('busOff').onclick=off;$('busQ').oninput=listStops;
+  return {
+    unfollow,close,
+    // pozycja i kierunek śledzonego autobusu dla kamery
+    followed:()=>{const b=followed&&buses.get(followed);return b?{ll:where(b,performance.now()),heading:b.heading}:null}
+  };
+}
