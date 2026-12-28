@@ -32,7 +32,7 @@ export function brandOf(tags){
 
 export const overpassQuery=(lng,lat,r=700)=>{
   const a=`(around:${r},${lat},${lng})`;
-  return `[out:json][timeout:25];(nwr${a}[shop~"^(supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;way(around:450,${lat},${lng})[building];out geom 3000;way(around:600,${lat},${lng})[railway~"^(rail|light_rail|tram)$"][bridge];out geom 200;`;
+  return `[out:json][timeout:25];(nwr${a}[shop~"^(supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;(way(around:600,${lat},${lng})[building];relation(around:600,${lat},${lng})[building];);out geom 5000;way(around:600,${lat},${lng})[railway~"^(rail|light_rail|tram)$"][bridge];out geom 200;`;
 };
 
 /* ---------- zbieranie trójkątów z cieniowaniem w kolorach wierzchołków ---------- */
@@ -142,7 +142,7 @@ function facade(style,v){
   const base=make(),lit=make(),x=base.getContext('2d'),g=lit.getContext('2d');
   let seed=11+key.length*97+(v==='w'?7:v)*131;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   x.fillStyle=wall;x.fillRect(0,0,N*S,N*S);
-  if(style==='familok'){ // cegła i fugi
+  if(style==='cegla'){ // cegła i fugi
     for(let y=0;y<N*S;y+=6){x.fillStyle='rgba(235,205,185,.35)';x.fillRect(0,y,N*S,1);for(let i=(y/6%2)*6;i<N*S;i+=13)x.fillRect(i,y,1,6)}
     for(let i=0;i<500;i++){x.fillStyle=rnd()<.5?'rgba(60,10,10,.22)':'rgba(255,170,120,.16)';x.fillRect(rnd()*N*S|0,(rnd()*N*S/6|0)*6+1,11,5)}
   }
@@ -158,12 +158,12 @@ function facade(style,v){
       if(style==='hala'){if(j%2||i%2)continue;wy=top+10;h=16;w=40;wx=left+12}
       if(style==='kamienica'){wx=left+20;w=24;h=40;wy=top+11}
       if(style==='domek'){w=26;h=28;wy=top+17}
-      if(style==='familok'){x.fillStyle='#c8262c';x.fillRect(wx-5,wy-5,w+10,h+10);x.fillStyle='#e9d8c0';x.fillRect(wx-6,wy-10,w+12,5)}
+      if(style==='cegla'){x.fillStyle='#c8262c';x.fillRect(wx-5,wy-5,w+10,h+10);x.fillStyle='#e9d8c0';x.fillRect(wx-6,wy-10,w+12,5)}
       x.fillStyle=style==='szpital'?'#c9d8e4':'#f4efe6';x.fillRect(wx-2,wy-2,w+4,h+4);
       x.fillStyle='#35506b';x.fillRect(wx,wy,w,h);
       x.fillStyle='rgba(190,225,255,.35)';x.fillRect(wx,wy,w,h*.4);
-      x.fillStyle=style==='szpital'?'#c9d8e4':'#f4efe6';x.fillRect(wx+w/2-1,wy,2,h);if(style==='familok'||style==='kamienica')x.fillRect(wx,wy+h*.38,w,2);
-      if(rnd()<(style==='hala'?.2:style==='szpital'?.6:style==='familok'?.22:.32)){g.fillStyle=['#ffd9a0','#ffeac2','#f4b56a','#ffd9a0',style==='familok'?'#ffcf8a':'#bfe9ff'][rnd()*5|0];g.fillRect(wx+1,wy+1,w/2-2,h-2);g.fillRect(wx+w/2+1,wy+1,w/2-2,h-2)}
+      x.fillStyle=style==='szpital'?'#c9d8e4':'#f4efe6';x.fillRect(wx+w/2-1,wy,2,h);if(/familok|cegla|kamienica/.test(style))x.fillRect(wx,wy+h*.38,w,2);
+      if(rnd()<(style==='hala'?.2:style==='szpital'?.6:/familok|cegla/.test(style)?.22:style==='blok'?.2:.3)){g.fillStyle=['#ffd9a0','#ffeac2','#f4b56a','#ffd9a0',/familok|cegla/.test(style)?'#ffcf8a':'#bfe9ff'][rnd()*5|0];g.fillRect(wx+1,wy+1,w/2-2,h-2);g.fillRect(wx+w/2+1,wy+1,w/2-2,h-2)}
       if(style==='blok'&&i%2===v%2){x.fillStyle='rgba(50,30,70,.55)';x.fillRect(left+10,top+40,44,4);x.fillStyle='#f6f0ea';x.fillRect(left+10,top+44,44,13);g.clearRect(left+10,top+40,44,17)}
     }
   }
@@ -237,14 +237,45 @@ export function buildCity({origin,elements,buildings,roads}){
   const osmRing=e=>e.geometry&&e.geometry.length>3?ringOf(e.geometry.map(q=>[q.lon,q.lat])):null;
   const group=new THREE.Group(),solid=new Mesher(true),glow=new Mesher(false),exclude=[];
 
-  const houses=[],seen=new Set();
-  for(const f of buildings){
-    const g=f.geometry,list=g.type==='Polygon'?[g.coordinates[0]]:g.type==='MultiPolygon'?g.coordinates.map(p=>p[0]):[];
-    for(const r of list){
-      const p=ringOf(r);if(p.length<3)continue;
-      const c=centroid(p),key=Math.round(c[0])+','+Math.round(c[1]);if(Math.hypot(...c)>600||seen.has(key))continue;seen.add(key);
-      houses.push({p,c,h:+f.properties.height||6,a:Math.abs(area(p)),type:f.properties.type,o:obb(p)});
+  // relacje (np. duży szpital lub kościół) zamieniamy na obrysy z części zewnętrznych
+  const list=[];
+  for(const e of elements){
+    if(e.type!=='relation'){list.push(e);continue}
+    const parts=(e.members||[]).filter(m=>m.role!=='inner'&&m.geometry?.length>1).map(m=>m.geometry.slice());
+    const same=(a,b)=>Math.abs(a.lat-b.lat)<1e-7&&Math.abs(a.lon-b.lon)<1e-7;
+    while(parts.length){
+      const ring=parts.shift();
+      for(let joined=true;joined&&!same(ring[0],ring.at(-1));){
+        joined=false;
+        for(let i=0;i<parts.length;i++){
+          const p=parts[i];if(same(p.at(-1),ring.at(-1)))p.reverse();
+          if(same(p[0],ring.at(-1))){ring.push(...p.slice(1));parts.splice(i,1);joined=true;break}
+        }
+      }
+      list.push({type:'way',tags:e.tags,geometry:ring});
     }
+  }
+  // budynki z jednego źródła (OpenStreetMap), żeby nic się nie nakładało;
+  // dane z mapy służą tylko wtedy, gdy OSM nie odpowiada
+  const colour=v=>/^(#[0-9a-f]{6}|#[0-9a-f]{3}|white|grey|gray|beige|yellow|orange|red|brown|green|blue|black|pink)$/i.test(v||'')?v.toLowerCase():null;
+  const raw=[];
+  for(const e of list){
+    const t=e.tags;if(e.type!=='way'||!t?.building||t.building==='no'||t.building==='roof')continue;
+    const p=osmRing(e);if(p&&p.length>=3)raw.push({p,t});
+  }
+  const complete=raw.length>0;
+  if(!complete)for(const f of buildings){
+    const g=f.geometry,rings=g.type==='Polygon'?[g.coordinates[0]]:g.type==='MultiPolygon'?g.coordinates.map(p=>p[0]):[];
+    for(const r of rings){const p=ringOf(r);if(p.length>=3)raw.push({p,t:{},h:+f.properties.height||0,type:f.properties.type})}
+  }
+  const houses=[];
+  for(const x of raw.map(x=>({...x,c:centroid(x.p),a:Math.abs(area(x.p))})).sort((a,b)=>b.a-a.a)){
+    // obrys leżący w większym budynku to duplikat
+    if(Math.hypot(...x.c)>600||x.a<8||houses.some(h=>Math.abs(h.c[0]-x.c[0])<80&&Math.abs(h.c[1]-x.c[1])<80&&inside(x.c[0],x.c[1],h.p)))continue;
+    const t=x.t,type=t.building&&t.building!=='yes'?t.building:x.type||'',levels=parseFloat(t['building:levels']),height=parseFloat(t.height);
+    let hh=height>0?height:levels>0?levels*3:x.h>3.5?x.h:0;
+    if(!hh)hh=/garage|shed|hut|carport|service|kiosk/.test(type)?3:/church|chapel/.test(type)?9:/hospital/.test(type)?10:/apartments/.test(type)&&x.a>350?13.5:/retail|commercial|industrial|warehouse|supermarket/.test(type)?5:x.a>=170?5.5:x.a>=60?4.2:3;
+    houses.push({p:x.p,c:x.c,a:x.a,h:hh,type,o:obb(x.p),tags:t,brick:t['building:material']==='brick',colour:colour(t['building:colour']),roofColour:colour(t['roof:colour'])});
   }
   const segs=[];
   for(const f of roads){
@@ -256,25 +287,6 @@ export function buildCity({origin,elements,buildings,roads}){
   const nearRoad=p=>{let best={d:1e9,q:p,u:[1,0]};for(const s of segs){const h=segDist(p,s.a,s.b);if(h.d<best.d)best=h}return best};
   const houseAt=p=>houses.find(h=>inside(p[0],p[1],h.p));
   const used=new Set();
-  // uzupełnij budynki z mapy o to, co wie OpenStreetMap
-  for(const e of elements){
-    const t=e.tags;if(e.type!=='way'||!t?.building)continue;
-    const ring=osmRing(e);if(!ring||ring.length<3)continue;
-    const c=centroid(ring);
-    for(const h of houses)if(!h.tags&&Math.abs(h.c[0]-c[0])<60&&Math.abs(h.c[1]-c[1])<60&&(inside(h.c[0],h.c[1],ring)||inside(c[0],c[1],h.p)))h.tags=t;
-  }
-  for(const h of houses){
-    const t=h.tags||{},levels=parseFloat(t['building:levels']),height=parseFloat(t.height);
-    if(t.building&&t.building!=='yes')h.type=t.building;
-    h.brick=t['building:material']==='brick';
-    const colour=v=>/^(#[0-9a-f]{6}|#[0-9a-f]{3}|white|grey|gray|beige|yellow|orange|red|brown|green|blue|black|pink)$/i.test(v||'')?v.toLowerCase():null;
-    h.colour=colour(t['building:colour']);h.roofColour=colour(t['roof:colour']);
-    if(height>0)h.h=height;
-    else if(levels>0)h.h=levels*3;
-    // bez wysokości mapa daje 3 m: to nie garaż, tylko niski dom z poddaszem
-    else if(h.h<=3.5&&h.a>=90&&!/garage|shed|hut|roof|carport|retail|commercial|industrial|warehouse|service|kiosk/.test(h.type||''))h.h=h.a>=170?5.5:4.2;
-  }
-
   /* sklep wolnostojący: cały budynek w barwach sieci */
   function store(p,h,b){
     const small=Math.abs(area(p))<320,H=small?Math.max(3.3,h+.25):Math.max(4.4,h+.4),out=grow(p,.3),B=small?.8:1.2;
@@ -452,24 +464,6 @@ export function buildCity({origin,elements,buildings,roads}){
 
   /* dane z OpenStreetMap */
   const shops=[],lamps=[];
-  // relacje (np. duży szpital lub kościół) zamieniamy na obrysy z części zewnętrznych
-  const list=[];
-  for(const e of elements){
-    if(e.type!=='relation'){list.push(e);continue}
-    const parts=(e.members||[]).filter(m=>m.role!=='inner'&&m.geometry?.length>1).map(m=>m.geometry.slice());
-    const same=(a,b)=>Math.abs(a.lat-b.lat)<1e-7&&Math.abs(a.lon-b.lon)<1e-7;
-    while(parts.length){
-      const ring=parts.shift();
-      for(let joined=true;joined&&!same(ring[0],ring.at(-1));){
-        joined=false;
-        for(let i=0;i<parts.length;i++){
-          const p=parts[i];if(same(p.at(-1),ring.at(-1)))p.reverse();
-          if(same(p[0],ring.at(-1))){ring.push(...p.slice(1));parts.splice(i,1);joined=true;break}
-        }
-      }
-      list.push({type:'way',tags:e.tags,geometry:ring});
-    }
-  }
   const insideRing=ring=>houses.filter(h=>!used.has(h)&&inside(h.c[0],h.c[1],ring)).sort((a,b)=>b.a-a.a);
   const medical=t=>/^(hospital|clinic)$/.test(t.amenity)||t.building==='hospital';
   const medName=t=>t.amenity==='clinic'?'PRZYCHODNIA':'SZPITAL';
@@ -531,26 +525,28 @@ export function buildCity({origin,elements,buildings,roads}){
     if(h.colour&&!h.brick)v='w';
     const tint=new THREE.Color(v==='w'?h.colour:'#ffffff');
     const key=style+v;if(!walls.has(key))walls.set(key,{style,v,p:[],c:[],uv:[]});
-    const w=walls.get(key),f=facade(style,v),ring=orient(grow(h.p,.2));let run=0;
+    const w=walls.get(key),f=facade(style,v),ring=orient(h.p);let run=0;
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.2)continue;
       const k=.74+.3*Math.abs(((b[1]-a[1])*SUN.x-(b[0]-a[0])*SUN.z)/l);
       // całe przęsła na ścianę, żeby okna nie były ucięte
       const bays=Math.max(1,Math.round(l/(f.bay/4)))/4,u0=(run%4)/4,u1=u0+bays,v1=H/f.floor;run++;
-      for(const [p,y,uu,vv] of [[a,0,u0,0],[b,0,u1,0],[b,H,u1,v1],[a,0,u0,0],[b,H,u1,v1],[a,H,u0,v1]]){w.p.push(p[0],y,p[1]);w.uv.push(uu,vv);w.c.push(tint.r*k,tint.g*k,tint.b*k)}
+      for(const [p,y,uu,vv] of [[a,0,u0,0],[b,0,u1,0],[b,H,u1,v1],[a,0,u0,0],[b,H,u1,v1],[a,H,u0,v1]]){w.p.push(p[0],y,p[1]);w.uv.push(uu,vv);const g=k*(y?1.05:.7);w.c.push(tint.r*g,tint.g*g,tint.b*g)}
     }
   }
-  const near=houses.filter(h=>Math.hypot(...h.c)<=400).sort((a,b)=>Math.hypot(...a.c)-Math.hypot(...b.c)).slice(0,600);
+  const near=houses.filter(h=>Math.hypot(...h.c)<=520).sort((a,b)=>Math.hypot(...a.c)-Math.hypot(...b.c)).slice(0,900);
+  const shade=new Mesher(false);
   const kinds={};
   for(const h of near){
     if(used.has(h))continue;
     const seedA=Math.round(h.c[0]/3),seedB=Math.round(h.c[1]/3),r=hash(seedA,seedB);
     const style=styleOf(h);kinds[style]=(kinds[style]||0)+1;
     if(style==='garaz'){solid.prism(grow(h.p,.15),0,h.h+.7,['#b9a9a2','#a49bb0','#c2b49a'][r*3|0],'#6d6478');continue}
+    for(const e of edges(h.p)){const d=1.3;shade.quad([e.a[0],.045,e.a[1]],[e.b[0],.045,e.b[1]],[e.b[0]+e.n[0]*d,.045,e.b[1]+e.n[1]*d],[e.a[0]+e.n[0]*d,.045,e.a[1]+e.n[1]*d],'#150c28')}
     const S=STYLES[style],v=Math.floor(r*997)%S.walls.length,H=h.h+.7,roof=h.roofColour||S.roofs[Math.floor(r*613)%S.roofs.length];
     addWalls(h,style,H,v);
     // strop zamyka bryłę
-    const ring=orient(grow(h.p,.2));
+    const ring=orient(h.p);
     for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(ring.map(q=>new THREE.Vector2(q[0],q[1])),[]))solid.tri([ring[i][0],H,ring[i][1]],[ring[k][0],H,ring[k][1]],[ring[j][0],H,ring[j][1]],'#6d6478');
     const o=h.o;if(!o)continue;
     if(/familok|cegla|domek|kamienica/.test(style)&&h.tags?.['roof:shape']!=='flat'&&h.a/o.size>=.68&&o.wid<=18&&h.a<=1100){
@@ -664,6 +660,7 @@ export function buildCity({origin,elements,buildings,roads}){
 
   const solidMesh=solid.mesh(),glowMesh=glow.mesh(),haloMesh=halos.mesh({transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending});
   group.add(solidMesh,glowMesh,haloMesh);
+  const shadeMesh=shade.mesh({transparent:true,opacity:.26,depthWrite:false});group.add(shadeMesh);
   const flat=[walk,asphalt,paint].map((m,i)=>{const mesh=m.mesh({depthWrite:false});mesh.renderOrder=i-3;group.add(mesh);return mesh});
   const textured=[],windowsLit=[];
   for(const w of walls.values()){
@@ -683,7 +680,7 @@ export function buildCity({origin,elements,buildings,roads}){
   };
   const lngLat=r=>r.map(([x,z])=>[origin[0]+x/kx,origin[1]-z/ky]);
   const ll=p=>[origin[0]+p[0]/kx,origin[1]-p[1]/ky];
-  return {group,setPhase,origin,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service})),exclude:exclude.map(lngLat),stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9}};
+  return {group,setPhase,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service})),exclude:exclude.map(lngLat),stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9}};
 }
 
 export function disposeCity(city){

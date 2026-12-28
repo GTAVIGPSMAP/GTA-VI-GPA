@@ -90,6 +90,7 @@ body.three #side{top:auto}
 #hud{bottom:calc(var(--bh) + 20px + env(safe-area-inset-bottom));width:150px}
 #mini{width:150px;height:98px}
 #card{margin-bottom:8px}
+#cardText b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #status{bottom:auto;top:calc(62px + env(safe-area-inset-top))}
 body.nav:not(.three) #status{top:calc(150px + env(safe-area-inset-top))}
 .mapboxgl-ctrl-bottom-left{left:170px;bottom:calc(var(--bh) + 14px + env(safe-area-inset-bottom))}
@@ -137,7 +138,7 @@ body.nav:not(.three) #status{top:calc(150px + env(safe-area-inset-top))}
 
 <script type="module">
 import * as THREE from 'three';
-import {buildCity,disposeCity,overpassQuery} from './city.js?v=6';
+import {buildCity,disposeCity,overpassQuery} from './city.js?v=7';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -437,6 +438,7 @@ function updateCity(){
   try{
     const next=buildCity({origin:cityData.origin,elements:cityData.elements,buildings:map.querySourceFeatures('vice-streets',{sourceLayer:'building'}),roads:map.querySourceFeatures('vice-streets',{sourceLayer:'road'})});
     if(city){cityLayer.scene.remove(city.group);disposeCity(city)}
+    for(const id of ['vice-walls','vice-roofs'])if(map.getLayer(id))map.setFilter(id,next.complete?['==',['literal',1],0]:['==',['get','extrude'],'true']);
     city=next;city.setPhase(preset());cityLayer.scene.add(city.group);treesAt=null;lookNow='';applyLook();if(route)drawRoute();map.triggerRepaint();
   }catch(e){console.error('[miasto]',e)}
 }
@@ -533,7 +535,8 @@ async function getRoute(to){
 function updateNav(at){
   if(!route)return;
   const next=route.steps.find(s=>s.at>at+8)||route.steps.at(-1),left=Math.max(0,route.total-at),toTurn=Math.max(0,next.at-at),t=next.maneuver.type==='arrive'&&toTurn>60?'Jedź do celu':next.maneuver.instruction||next.name||'';
-  $('arrow').textContent=$('cardArrow').textContent=arrow(next);$('dist').textContent=$('cardDist').textContent=fmt(toTurn);$('instr').textContent=$('cardInstr').textContent=t;
+  $('arrow').textContent=$('cardArrow').textContent=arrow(next);$('dist').textContent=$('cardDist').textContent=fmt(toTurn);const exit=next.maneuver.exit,brief=/round|rotary/.test(next.maneuver.type)&&exit?`Na rondzie ${exit}. zjazd`:t;
+  $('instr').textContent=$('cardInstr').textContent=brief;
   const sec=left/route.total*route.duration;
   $('title').textContent=fmt(left)+' · '+Math.ceil(sec/60)+' min';
   $('sub').textContent='przyjazd '+new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
