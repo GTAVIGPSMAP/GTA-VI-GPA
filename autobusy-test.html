@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test danych ZTM</title>
+<style>body{font:16px/1.5 -apple-system,sans-serif;background:#120c22;color:#fff;padding:16px}p{background:#ffffff14;border-radius:12px;padding:12px;margin:8px 0;word-break:break-word}</style></head>
+<body><h3>Czy telefon może pobrać dane ZTM?</h3><div id="out"></div>
+<script>
+const tests=[
+ ['Pozycje autobusów na żywo','https://gtfsrt.transportgzm.pl:5443/gtfsrt/gzm/vehiclePositions'],
+ ['Opóźnienia kursów','https://gtfsrt.transportgzm.pl:5443/gtfsrt/gzm/tripUpdates'],
+ ['Lista przystanków','https://rj.transportgzm.pl/api/v2/stops/data/']];
+for(const [name,url] of tests){
+  const p=document.createElement('p');p.textContent=name+': sprawdzam…';document.getElementById('out').append(p);
+  const stop=new AbortController();setTimeout(()=>stop.abort(),20000);
+  fetch(url,{cache:'no-store',signal:stop.signal})
+    .then(async r=>{const n=(await r.arrayBuffer()).byteLength;p.textContent=(r.ok?'✅ ':'❌ ')+name+': odpowiedź '+r.status+', '+Math.round(n/1024)+' KB'})
+    .catch(e=>p.textContent='❌ '+name+': zablokowane lub brak odpowiedzi ('+e.name+')');
+}
+</script></body></html>

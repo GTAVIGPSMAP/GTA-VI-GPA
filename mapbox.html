@@ -102,6 +102,15 @@ body.nav:not(.three) #status{top:calc(150px + env(safe-area-inset-top))}
   #side{right:362px;bottom:calc(14px + env(safe-area-inset-bottom))}
   .mapboxgl-ctrl-bottom-left{left:214px;bottom:8px}.mapboxgl-ctrl-bottom-right{right:360px;bottom:8px}
 }
+#modes,#opts{display:flex;gap:6px}
+#modes{margin-bottom:8px}#modes button{flex:1;min-height:38px;padding:0 4px}
+#modes button.on,#opts button.on,#picks button.on{background:#5ff0e6;color:#140c24;border-color:transparent}
+body.nav #modes,body.nav #picks,body.nav #opts{display:none}
+#picks{display:flex;gap:6px;margin-top:8px}#picks:empty{display:none}
+#picks button{flex:1;min-height:38px;padding:4px;line-height:1.3}
+#opts{display:none;margin-top:8px}#opts button{flex:1;padding:0 4px}
+body.open.car #opts{display:flex}
+@media (orientation:landscape){#modes{margin-bottom:4px}#modes button{min-height:32px}}
 </style>
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
@@ -127,11 +136,14 @@ body.nav:not(.three) #status{top:calc(150px + env(safe-area-inset-top))}
 <div id="status">Ładowanie…</div>
 <div id="bottom" class="box">
   <div id="head" role="button" aria-label="Więcej opcji"><i></i><span id="destName">VICE GPS</span><b id="chev">⌃</b></div>
+  <div id="modes"><button data-m="car">🚗 Auto</button><button data-m="bike">🚲 Rower</button><button data-m="walk">🚶 Pieszo</button></div>
   <div id="row">
     <div id="speed"><span id="kmh">0</span><small>KM/H</small></div>
     <div id="info"><b id="title">Wybierz cel</b><span id="sub">Dotknij SZUKAJ</span></div>
     <button id="go" class="main">SZUKAJ</button>
   </div>
+  <div id="picks"></div>
+  <div id="opts"><button data-x="toll">Bez opłat</button><button data-x="motorway">Bez autostrad</button><button data-x="ferry">Bez promów</button></div>
   <div id="extra"><button id="test" disabled>▶ Test trasy</button><button id="voice">🔇 Lektor</button><button id="clear" disabled>✕ Usuń trasę</button></div>
 </div>
 <div id="credit"></div>
@@ -156,6 +168,16 @@ mapboxgl.accessToken=token;
 
 let pos=[21.0122,52.2297],hasFix=false,heading=0,shownHeading=0,shown=pos.slice(),speed=0,dest=null,route=null;
 let driving=false,testing=false,testAt=0,view3d=true,follow=true,voiceOn=false,spoken='',offSince=0,rerouting=false,watchId=null,ready=false,wake=null;
+
+/* ---------- tryb podróży ---------- */
+const MODES={
+  car:{profile:'driving-traffic',zoom:20.45,pitch:77,test:13,off:60,arrive:20,warn:300,now:60,lane:1.6},
+  bike:{profile:'cycling',zoom:20.7,pitch:76,test:5,off:40,arrive:15,warn:150,now:30,lane:0},
+  walk:{profile:'walking',zoom:20.9,pitch:75,test:3,off:35,arrive:12,warn:80,now:20,lane:0}
+};
+let mode='car',pref='fast',avoid={},options=[],routeSeq=0;
+try{const o=JSON.parse(localStorage.getItem('viceTravel'))||{};mode=MODES[o.mode]?o.mode:'car';pref=o.pref==='eco'?'eco':'fast';avoid=o.avoid||{}}catch(e){}
+const saveTravel=()=>{try{localStorage.setItem('viceTravel',JSON.stringify({mode,pref,avoid}))}catch(e){}};
 
 /* ---------- wygląd: Vice City, pora dnia z zegara telefonu ---------- */
 const LOOK={
@@ -380,12 +402,51 @@ function makeCar(){
   return car;
 }
 
+// pieszy i rowerzysta: przód to -z, jak w aucie; nogi i koła ruszają się w czasie jazdy
+function makeRider(bike){
+  const g=new THREE.Group(),mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.1,emissive:new THREE.Color(c).multiplyScalar(.25)});
+  const skin=mat(0xf0c09a),shirt=mat(0xff4fa3),jeans=mat(0x2f6fb0),shoe=mat(0xf5f3ea),dark=mat(0x191923),frame=mat(0x2fd6cc);
+  const bar=(a,b,r,m,parent=g)=>{
+    const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),len=d.length(),c=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,10),m);
+    c.position.set(...a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(c);return c;
+  };
+  const ball=(p,r,m)=>{const b=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);b.position.set(...p);g.add(b)};
+  const limb=(x,y,z,to,r,m,end)=>{const p=new THREE.Group();p.position.set(x,y,z);bar([0,0,0],to,r,m,p);bar(to,[to[0],to[1],to[2]-.1],r*1.05,end,p);g.add(p);return p};
+  const hipY=bike?1.02:.92,hipZ=bike?.22:0,neck=bike?[0,1.5,-.18]:[0,1.5,0];
+  bar([0,hipY+.05,hipZ],[neck[0],neck[1]-.08,neck[2]],.19,shirt);
+  ball([0,neck[1]+.2,neck[2]],.15,skin);ball([0,neck[1]+.27,neck[2]+.03],.155,bike?shirt:dark);
+  const legs=[-1,1].map(k=>limb(k*.11,hipY,hipZ,bike?[0,-.55,-.28]:[0,-.83,0],.085,jeans,shoe));
+  const arms=[-1,1].map(k=>limb(k*.27,neck[1]-.14,neck[2],bike?[-k*.02,-.26,-.4]:[k*.04,-.58,0],.058,shirt,skin));
+  const wheels=[];
+  if(bike){
+    for(const z of [-.62,.62]){
+      const w=new THREE.Group();w.position.set(0,.34,z);
+      const tyre=new THREE.Mesh(new THREE.TorusGeometry(.33,.04,10,32),dark);tyre.rotation.y=Math.PI/2;w.add(tyre);
+      for(let i=0;i<3;i++){const a=i*Math.PI/3;bar([0,Math.cos(a)*.3,Math.sin(a)*.3],[0,-Math.cos(a)*.3,-Math.sin(a)*.3],.008,shoe,w)}
+      g.add(w);wheels.push(w);
+    }
+    for(const [a,b] of [[[0,.34,.62],[0,.36,.05]],[[0,.36,.05],[0,.95,.22]],[[0,.95,.22],[0,.34,.62]],[[0,.95,.22],[0,.98,-.42]],[[0,.36,.05],[0,.98,-.42]],[[0,.34,-.62],[0,1.14,-.45]],[[-.26,1.14,-.48],[.26,1.14,-.48]]])bar(a,b,.028,frame);
+    bar([0,.98,.14],[0,.98,.32],.05,dark);
+  }
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(bike?1.1:1.2,bike?2.4:1.2),new THREE.MeshBasicMaterial({map:glow,color:0x000000,opacity:.55,transparent:true,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=.05;g.add(shadow);
+  g.userData.animate=(t,v)=>{
+    const move=v>.4,a=move?Math.sin(t*(bike?6:7)):0;
+    legs.forEach((l,i)=>l.rotation.x=(i?-a:a)*(bike?.32:.55));
+    if(!bike)arms.forEach((l,i)=>l.rotation.x=(i?a:-a)*.45);
+    for(const w of wheels)if(move)w.rotation.x=-t*v/.37;
+  };
+  return g;
+}
+
 const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
   onAdd(m,gl){
     this.camera=new THREE.Camera();this.scene=new THREE.Scene();
     this.car=makeCar();this.car.traverse(o=>{if(o.isMesh){o.material.side=THREE.DoubleSide;o.frustumCulled=false;
       if(o.material.clearcoat){o.material.color.set(0xf3ebdd);o.material.metalness=.15;o.material.emissive.set(0x3a342c)}}});
     this.hemi=new THREE.HemisphereLight(0xffffff,0x6a6258,1.6);this.sun=new THREE.DirectionalLight(0xfff0d8,2.2);this.sun.position.set(-30,60,40);
+    this.riders={bike:makeRider(true),walk:makeRider(false)};
+    for(const r of Object.values(this.riders)){r.traverse(o=>{o.frustumCulled=false});this.scene.add(r)}
     this.scene.add(this.car,this.hemi,this.sun);
     const env=canvasTex(256,128,x=>{const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#5b8fc8');g.addColorStop(.48,'#e6eef2');g.addColorStop(.52,'#77736b');g.addColorStop(1,'#34322f');x.fillStyle=g;x.fillRect(0,0,256,128)});
     env.mapping=THREE.EquirectangularReflectionMapping;this.scene.environment=env;
@@ -394,13 +455,16 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
   render(gl,matrix){
     const c=mapboxgl.MercatorCoordinate.fromLngLat(carAt,0),s=c.meterInMercatorCoordinateUnits();
     // w 3D auto w prawie prawdziwej skali, w 2D stała wielkość na ekranie
-    const size=view3d?1.05:clamp(Math.pow(2,19-map.getZoom()),.6,40)*2.2;
+    const size=(view3d?1.05:clamp(Math.pow(2,19-map.getZoom()),.6,40)*2.2)*(mode==='car'?1:1.15);
+    this.car.visible=mode==='car';
+    for(const [k,r] of Object.entries(this.riders)){r.visible=mode===k;r.rotation.y=-shownHeading*D;if(r.visible)r.userData.animate(performance.now()/1000,speed)}
     const night=preset()!=='day';
     this.hemi.intensity=night?.7:1.6;this.sun.intensity=night?.5:2.2;this.car.userData.beam.visible=night;
     this.car.rotation.y=-shownHeading*D;
     const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s*size,-s*size,s*size)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
     this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
     this.renderer.resetState();this.renderer.render(this.scene,this.camera);this.renderer.resetState();
+    if(mode!=='car'&&speed>.4)map.triggerRepaint();
   }
 };
 
@@ -459,7 +523,7 @@ function drawRoute(){
         m.addLayer({id:'route-road',type:'line',source:'route-base',slot:'middle',layout:round,paint:{'line-color':'#4a3f63','line-width':metres(5),'line-emissive-strength':.6}},m.getLayer('vice-city')?'vice-city':undefined);
       }
       m.addSource('route',{type:'geojson',data});
-      m.addLayer({id:'route',type:'line',source:'route',...(main?{slot:'middle'}:{}),layout:round,paint:{'line-color':'#ff3d9e','line-width':main?metres(1):5,'line-opacity':.85,...(main?{'line-offset':metres(1.6)}:{}),...emis}});
+      m.addLayer({id:'route',type:'line',source:'route',...(main?{slot:'middle'}:{}),layout:round,paint:{'line-color':'#ff3d9e','line-width':main?metres(1):5,'line-opacity':.85,...(main?{'line-offset':metres(MODES[mode].lane)}:{}),...emis}});
     }catch(e){clearTimeout(drawRoute.t);drawRoute.t=setTimeout(drawRoute,700)} // styl jeszcze się ładuje
   }
 }
@@ -491,12 +555,12 @@ function roadAt(p,segs=nearSegs){
 }
 function placeCar(dt){
   const near=roadAt(shown);
-  const want=route&&driving?1.6:near&&near.d<14?offsetOf(near.s):0;
+  const want=route&&driving?MODES[mode].lane:mode==='car'&&near&&near.d<14?offsetOf(near.s):0;
   lane+=(want-lane)*(1-Math.exp(-dt*3));
-  const base=!route&&near&&near.d<14&&speed>2?near.point:shown,h=shownHeading*D;
+  const base=mode==='car'&&!route&&near&&near.d<14&&speed>2?near.point:shown,h=shownHeading*D;
   carAt=[base[0]+Math.cos(h)*lane/(Math.cos(base[1]*D)*D*R),base[1]-Math.sin(h)*lane/(D*R)];
 }
-map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
+map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;applyMode();if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
 // przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
 for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){follow=false;say('◎ wraca do auta')}});
 
@@ -523,15 +587,53 @@ function arrow(s){const m=s.maneuver,o=m.modifier||'';return m.type==='arrive'?'
 function speak(t){if(voiceOn&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';speechSynthesis.speak(u)}}
 $('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊 Lektor':'🔇 Lektor';if(voiceOn)speak('Lektor włączony')};
 async function api(url){const r=await fetch(url+(url.includes('?')?'&':'?')+'access_token='+mapboxgl.accessToken);if(!r.ok)throw Error('Mapbox '+r.status);return r.json()}
+// szacunek paliwa dla zwykłego auta: postoje i wolna jazda oraz duża prędkość kosztują więcej
+function litres(r){
+  return r.legs[0].steps.reduce((sum,s)=>{const v=clamp(s.distance/(s.duration||1)*3.6,8,140);return sum+s.distance/1000*(3+100/v+.0004*v*v)/100},0);
+}
 async function getRoute(to){
-  const j=await api(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${pos.join(',')};${to.join(',')}?overview=full&geometries=geojson&steps=true&language=pl`);
+  const seq=++routeSeq,m=MODES[mode];
+  let url=`https://api.mapbox.com/directions/v5/mapbox/${m.profile}/${pos.join(',')};${to.join(',')}?overview=full&geometries=geojson&steps=true&language=pl&alternatives=true`;
+  const ex=mode==='car'?['toll','motorway','ferry'].filter(k=>avoid[k]):[];
+  if(ex.length)url+='&exclude='+ex.join(',');
+  const j=await api(url);
+  if(seq!==routeSeq)return;
   if(!j.routes?.length)throw Error('brak trasy');
-  const x=j.routes[0],coords=x.geometry.coordinates,cum=[0];
+  const list=j.routes.map(r=>({r,l:litres(r)}));
+  const fast=list.reduce((a,b)=>b.r.duration<a.r.duration?b:a),eco=list.reduce((a,b)=>b.l<a.l?b:a);
+  options=mode!=='car'?[]:eco===fast?[{id:'fast',name:'Najszybsza i eko',...fast}]:[{id:'fast',name:'Najszybsza',...fast},{id:'eco',name:'Eko',...eco}];
+  setRoute((mode==='car'&&pref==='eco'?eco:fast).r);
+  if(ex.length&&j.routes[0].legs[0].notifications?.some(n=>n.type==='violation'))say('Nie dało się w pełni ominąć wybranych dróg',true);
+}
+function setRoute(x){
+  const coords=x.geometry.coordinates,cum=[0];
   for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+hav(coords[i-1],coords[i]));
   route={coords,cum,total:cum.at(-1),duration:x.duration};
   let at=0;route.steps=x.legs[0].steps.map(s=>{const o={...s,at};at+=s.distance;return o});
-  drawRoute();spoken='';$('test').disabled=$('clear').disabled=driving;$('go').textContent=driving?'STOP':'JEDŹ';updateNav(0);
+  drawRoute();spoken='';$('test').disabled=$('clear').disabled=driving;$('go').textContent=driving?'STOP':'JEDŹ';updateNav(0);showPicks(x);
 }
+function showPicks(chosen){
+  $('picks').textContent='';
+  for(const o of options){
+    const b=document.createElement('button');b.textContent=`${o.name} · ${Math.ceil(o.r.duration/60)} min · ${fmt(o.r.distance)} · ok. ${o.l.toFixed(1).replace('.',',')} l`;
+    b.classList.toggle('on',o.r===chosen);
+    b.onclick=()=>{if(o.id!==pref&&options.length>1){pref=o.id;saveTravel()}setRoute(o.r)};
+    $('picks').append(b);
+  }
+}
+async function replan(){
+  if(!dest)return;say('Wyznaczam trasę…');
+  try{await getRoute(dest);if($('status').textContent==='Wyznaczam trasę…')say('Trasa gotowa')}catch(e){route=null;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=true;say('Błąd: '+e.message)}
+}
+function applyMode(){
+  document.body.classList.toggle('car',mode==='car');
+  for(const b of $('modes').children)b.classList.toggle('on',b.dataset.m===mode);
+  for(const b of $('opts').children)b.classList.toggle('on',!!avoid[b.dataset.x]);
+  // pieszo i rowerem pokazujemy też chodniki, alejki i ścieżki
+  if(ready){map.setConfigProperty('basemap','showPedestrianRoads',mode!=='car');if(map.getLayer('route'))map.setPaintProperty('route','line-offset',metres(MODES[mode].lane))}
+}
+for(const b of $('modes').children)b.onclick=()=>{if(driving||mode===b.dataset.m)return;mode=b.dataset.m;saveTravel();follow=true;applyMode();replan()};
+for(const b of $('opts').children)b.onclick=()=>{avoid[b.dataset.x]=!avoid[b.dataset.x];saveTravel();applyMode();replan()};
 function updateNav(at){
   if(!route)return;
   const next=route.steps.find(s=>s.at>at+8)||route.steps.at(-1),left=Math.max(0,route.total-at),toTurn=Math.max(0,next.at-at),t=next.maneuver.type==='arrive'&&toTurn>60?'Jedź do celu':next.maneuver.instruction||next.name||'';
@@ -540,9 +642,9 @@ function updateNav(at){
   const sec=left/route.total*route.duration;
   $('title').textContent=fmt(left)+' · '+Math.ceil(sec/60)+' min';
   $('sub').textContent='przyjazd '+new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
-  const key=next.at+(toTurn<60?'b':'a');
-  if(driving&&toTurn<300&&key!==spoken){spoken=key;speak((toTurn<60?'':'Za '+Math.round(toTurn/50)*50+' metrów, ')+t)}
-  if(left<20&&driving){speak('Jesteś na miejscu');stop();say('Jesteś na miejscu 🏁')}
+  const M=MODES[mode],key=next.at+(toTurn<M.now?'b':'a');
+  if(driving&&toTurn<M.warn&&key!==spoken){spoken=key;speak((toTurn<M.now?'':'Za '+Math.round(toTurn/50)*50+' metrów, ')+t)}
+  if(left<M.arrive&&driving){speak('Jesteś na miejscu');stop();say('Jesteś na miejscu 🏁')}
 }
 async function search(){
   const q=$('q').value.trim();if(!q)return;$('q').blur();say('Szukam…');
@@ -555,7 +657,7 @@ async function search(){
       const p=f.properties,b=document.createElement('button');b.textContent=p.full_address||[p.name,p.place_formatted].filter(Boolean).join(', ');
       b.onclick=async()=>{
         $('results').textContent='';$('q').value=p.name;document.body.classList.remove('searching');$('destName').textContent=p.name;dest=f.geometry.coordinates;say('Wyznaczam trasę…');
-        try{await getRoute(dest);say('Trasa gotowa')}catch(e){say('Błąd: '+e.message)}
+        replan();
       };
       $('results').append(b);
     }
@@ -573,7 +675,7 @@ const openSearch=()=>{document.body.classList.add('searching');document.body.cla
 $('open').onclick=openSearch;
 $('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
-$('clear').onclick=()=>{stop();route=null;dest=null;drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent='VICE GPS';$('title').textContent='Wybierz cel';$('sub').textContent='Dotknij SZUKAJ';document.body.classList.remove('open')};
+$('clear').onclick=()=>{stop();route=null;dest=null;routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent='VICE GPS';$('title').textContent='Wybierz cel';$('sub').textContent='Dotknij SZUKAJ';document.body.classList.remove('open')};
 // karta: dotknięcie lub pociągnięcie w górę pokazuje dodatkowe opcje
 let grabY=null;
 $('head').onpointerdown=e=>{grabY=e.clientY;$('head').setPointerCapture(e.pointerId)};
@@ -581,7 +683,7 @@ $('head').onpointerup=e=>{if(grabY===null)return;const dy=e.clientY-grabY;grabY=
 new ResizeObserver(()=>document.documentElement.style.setProperty('--bh',$('bottom').offsetHeight+'px')).observe($('bottom'));
 $('test').onclick=()=>start(true);
 $('cam').onclick=()=>{view3d=!view3d;follow=true;$('camLabel').textContent=view3d?'2D':'3D';document.body.classList.toggle('three',view3d);if(view3d)miniMap.resize()};
-document.body.classList.add('three');
+document.body.classList.add('three');applyMode();
 setInterval(applyLook,60000);
 // drzewa dorysowują się po wczytaniu kafli i co ok. 100 m jazdy
 setInterval(()=>{if(ready&&(!treesAt||hav(treesAt,shown)>100||Date.now()-treesTime>8000))buildTrees()},1500);
@@ -600,9 +702,9 @@ function onFix(p){
   if(!hasFix){hasFix=true;shown=ll.slice();shownHeading=h;say('')}
   if(route){
     const n=nearest(ll);
-    if(n.d<30){pos=n.point;if(driving)heading=n.bearing}
+    if(n.d<(mode==='car'?30:12)){pos=n.point;if(driving)heading=n.bearing}
     updateNav(n.at);
-    if(driving&&n.d>60&&p.coords.accuracy<50){
+    if(driving&&n.d>MODES[mode].off&&p.coords.accuracy<50){
       offSince||=Date.now();
       if(Date.now()-offSince>4000&&!rerouting){rerouting=true;say('Przeliczam trasę…');getRoute(dest).catch(e=>say(e.message)).finally(()=>{rerouting=false;offSince=0})}
     }else offSince=0;
@@ -622,7 +724,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
   if(testing&&route){
-    speed=13;testAt=Math.min(route.total,testAt+speed*dt);
+    speed=MODES[mode].test;testAt=Math.min(route.total,testAt+speed*dt);
     let i=1;while(i<route.cum.length-1&&route.cum[i]<testAt)i++;
     const a=route.coords[i-1],b=route.coords[i],t=(testAt-route.cum[i-1])/(route.cum[i]-route.cum[i-1]||1);
     pos=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];heading=bearing(a,b);updateNav(testAt);
@@ -636,7 +738,7 @@ function frame(now){
   if(!ready)return;
   if(follow&&!touching&&!map.isZooming()){
     const h=innerHeight,wide=innerWidth>h;
-    map.jumpTo({center:carAt,bearing:shownHeading,zoom:view3d?20.45:17.3,pitch:view3d?77:58,
+    map.jumpTo({center:carAt,bearing:shownHeading,zoom:view3d?MODES[mode].zoom:17.3,pitch:view3d?MODES[mode].pitch:58,
       padding:{top:h*(view3d?(wide?.34:.24):.16),bottom:wide?10:view3d?10:110,left:0,right:0}});
   }else map.triggerRepaint();
   if(view3d&&now-miniAt>150){miniAt=now;miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}
