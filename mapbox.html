@@ -119,6 +119,9 @@ body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #
 #busStops{display:flex;gap:6px;overflow-x:auto;flex:none}#busStops button{flex:none}#busStops button.on{background:#5ff0e6;color:#140c24}
 #busDeps{overflow:auto;font-size:12px;color:#d9d0ea;min-height:60px}
 .dep{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.busTag{min-height:0;min-width:34px;padding:4px 8px;border-radius:9px;border:2px solid #140c24;background:#ffc93c;color:#140c24;font-weight:900;font-size:14px;line-height:1.1;box-shadow:0 3px 8px #0006;cursor:pointer}
+.busTag.train{background:#e8364f;color:#fff}.busTag.mine{background:#5ff0e6;color:#140c24;z-index:2;font-size:16px}
+body.riding #bottom,body.riding #hud{display:none}
 .dep{cursor:pointer}.dep .pin{flex:none;font-size:16px}
 #ride{position:absolute;left:10px;right:10px;top:calc(64px + env(safe-area-inset-top));max-width:520px;margin:auto;padding:8px 8px 8px 12px;z-index:3;display:flex;gap:8px;align-items:center}
 #ride[hidden]{display:none}#rideText{flex:1;min-width:0;font-size:11px;line-height:1.5;color:#d9d0ea}#rideText b{display:block;font-size:14px;color:#fff}#rideText span{display:block}
@@ -168,14 +171,14 @@ body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #
   </div>
   <div id="picks"></div>
   <div id="opts"><button data-x="toll">Bez opłat</button><button data-x="motorway">Bez autostrad</button><button data-x="ferry">Bez promów</button></div>
-  <div id="extra"><button id="test" disabled>▶ Test trasy</button><button id="voice">🔇 Lektor</button><button id="clear" disabled>✕ Usuń trasę</button></div>
+  <div id="extra"><button id="test" disabled>▶ Test trasy</button><button id="houses"></button><button id="voice">🔇 Lektor</button><button id="clear" disabled>✕ Usuń trasę</button></div>
 </div>
 <div id="credit"></div>
 
 <script type="module">
 import * as THREE from 'three';
 import {buildCity,disposeCity,overpassQuery} from './city.js?v=7';
-import {initBus} from './bus.js?v=2';
+import {initBus} from './bus.js?v=3';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -230,6 +233,11 @@ const miniMap=new mapboxgl.Map({container:'mini',style:'mapbox://styles/mapbox/d
 map.on('error',e=>{console.error(e.error||e);const s=e.error?.status;if(s===401||s===403){try{localStorage.removeItem('viceMapboxToken')}catch(x){}}if(s===401||s===403)say('Mapbox odrzucił token. Sprawdź token i ograniczenie adresu.',true)});
 
 /* ---------- budynki z oknami ---------- */
+// domyślnie zwykłe budynki 3D jak w nawigacji; styl Vice (sklepy, familoki) do włączenia przyciskiem
+const PLAIN={day:'#f4e4de',dusk:'#b595c4',night:'#6f63a6'};
+let plain=true;
+try{plain=localStorage.getItem('viceHouses')!=='vice'}catch(e){}
+const housesLabel=()=>$('houses').textContent=plain?'Budynki: zwykłe':'Budynki: Vice';
 function windows(p,i,block){
   const L=LOOK[p],c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   let seed=19+i*31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -352,7 +360,10 @@ function applyLook(){
   if(!ready)return;
   const p=preset(),L=LOOK[p];if(p===lookNow)return;lookNow=p;
   const quiet=city?.roads.length?{day:'#e2cfc6',dusk:'#533c72',night:'#2a2449'}[p]:null;
-  for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,quiet&&(k==='colorRoads'||k==='colorTrunks')?quiet:v);
+  for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,quiet&&!plain&&(k==='colorRoads'||k==='colorTrunks')?quiet:plain&&k==='colorBuildings'?PLAIN[p]:v);
+  map.setConfigProperty('basemap','show3dBuildings',plain);map.setConfigProperty('basemap','show3dFacades',plain);
+  if(city)city.group.visible=!plain;
+  for(const id of ['vice-walls','vice-roofs','vice-trees'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',plain?'none':'visible');
   map.setFog(L.fog);
   city?.setPhase(p);
   if(map.getLayer('vice-walls')){
@@ -595,8 +606,42 @@ let touching=false;
 for(const t of ['pointerdown','touchstart','touchmove'])$('map').addEventListener(t,()=>touching=true,{capture:true,passive:true});
 for(const t of ['pointerup','touchend','touchcancel'])addEventListener(t,e=>{if(!e.touches?.length)touching=false},true);
 
+housesLabel();
+$('houses').onclick=()=>{plain=!plain;try{localStorage.setItem('viceHouses',plain?'plain':'vice')}catch(e){}housesLabel();lookNow='';applyLook();map.triggerRepaint()};
+
 /* ---------- autobusy ---------- */
-const bus=initBus({map,say,getPos:()=>pos,
+// siatka odcinków ulic z kafli mapy, żeby pojazdy jechały prawym pasem, a nie poboczem
+let grid=new Map(),gridAt=0;
+const cell=(x,y)=>Math.floor(x*600)+':'+Math.floor(y*1000);
+function buildGrid(){
+  gridAt=Date.now();
+  const next=new Map();
+  for(const f of map.querySourceFeatures('vice-streets',{sourceLayer:'road'})){
+    const c=f.properties.class;if(!/^(motorway|trunk|primary|secondary|tertiary|street|street_limited|service)/.test(c))continue;
+    const g=f.geometry,oneway=String(f.properties.oneway)==='true';
+    for(const l of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[])
+      for(let i=1;i<l.length;i++){
+        const a=l[i-1],b=l[i],seg={a,b,oneway},steps=Math.ceil(hav(a,b)/60)||1;
+        for(let j=0;j<=steps;j++){const k=cell(a[0]+(b[0]-a[0])*j/steps,a[1]+(b[1]-a[1])*j/steps);if(!next.has(k))next.set(k,new Set());next.get(k).add(seg)}
+      }
+  }
+  grid=next;
+}
+function snapRoad(p,heading){
+  if(!ready||!map.getSource('vice-streets'))return p;
+  if(Date.now()-gridAt>2500)buildGrid();
+  const kx=Math.cos(p[1]*D)*D*R,ky=D*R,h=heading*D;let best=null;
+  for(const dx of [-1,0,1])for(const dy of [-1,0,1])for(const s of grid.get(cell(p[0]+dx/600,p[1]+dy/1000))||[]){
+    const ax=(s.a[0]-p[0])*kx,ay=(s.a[1]-p[1])*ky,vx=(s.b[0]-s.a[0])*kx,vy=(s.b[1]-s.a[1])*ky,len=Math.hypot(vx,vy)||1;
+    if(Math.abs((vx*Math.sin(h)+vy*Math.cos(h))/len)<.85)continue; // ulica w poprzek
+    const t=clamp(-(ax*vx+ay*vy)/(len*len),0,1),d=Math.hypot(ax+vx*t,ay+vy*t);
+    if(d<16&&(!best||d<best.d))best={d,s,x:ax+vx*t,y:ay+vy*t};
+  }
+  const lane=best?.s.oneway?0:1.8,base=best?[p[0]+best.x/kx,p[1]+best.y/ky]:p;
+  return [base[0]+Math.cos(h)*lane/kx,base[1]-Math.sin(h)*lane/ky];
+}
+let busView=false;
+const bus=initBus({map,say,getPos:()=>pos,snap:snapRoad,view:v=>{busView=v;applyMode()},
   getRenderer:(m,gl)=>renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true}),
   follow:()=>{follow=true},release:()=>{follow=true},
   walkTime:async(from,to)=>{const j=await api(`https://api.mapbox.com/directions/v5/mapbox/walking/${from.join(',')};${to.join(',')}?overview=false`);if(!j.routes?.length)throw Error('brak trasy');return j.routes[0].duration},
@@ -663,7 +708,7 @@ function applyMode(){
   for(const b of $('modes').children)b.classList.toggle('on',b.dataset.m===mode);
   for(const b of $('opts').children)b.classList.toggle('on',!!avoid[b.dataset.x]);
   // pieszo i rowerem pokazujemy też chodniki, alejki i ścieżki
-  if(ready){map.setConfigProperty('basemap','showPedestrianRoads',mode!=='car');if(map.getLayer('route'))map.setPaintProperty('route','line-offset',metres(MODES[mode].lane))}
+  if(ready){map.setConfigProperty('basemap','showPedestrianRoads',mode!=='car'&&!busView);if(map.getLayer('route'))map.setPaintProperty('route','line-offset',metres(MODES[mode].lane))}
 }
 for(const b of $('modes').children)b.onclick=()=>{if(driving||mode===b.dataset.m)return;mode=b.dataset.m;saveTravel();follow=true;applyMode();replan()};
 for(const b of $('opts').children)b.onclick=()=>{avoid[b.dataset.x]=!avoid[b.dataset.x];saveTravel();applyMode();replan()};
