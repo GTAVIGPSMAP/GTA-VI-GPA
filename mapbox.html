@@ -115,7 +115,8 @@ body.open.car #opts{display:flex}
 #bus{display:none;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:10px 12px;z-index:4;max-height:62vh;flex-direction:column;gap:8px}
 body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #side{display:none}
 #busHead{display:flex;align-items:center;gap:8px}#busHead b{flex:1;min-width:0;font-size:15px}
-#busQ{font-size:16px;color:#fff;background:#ffffff12;border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:40px;outline:none}
+#busFind{display:flex;gap:6px;flex:none}#busL{width:128px;flex:none}
+#busQ{flex:1}#busQ,#busL{min-width:0;font-size:16px;color:#fff;background:#ffffff12;border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:40px;outline:none}
 #busStops{display:flex;gap:6px;overflow-x:auto;flex:none}#busStops button{flex:none}#busStops button.on{background:#5ff0e6;color:#140c24}
 #busDeps{overflow:auto;font-size:12px;color:#d9d0ea;min-height:60px}
 .dep{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
@@ -128,6 +129,7 @@ body.riding #bottom,body.riding #hud{display:none}
 .dep i{flex:none;min-width:42px;text-align:center;font-style:normal;font-weight:900;font-size:15px;color:#140c24;background:#ffc93c;border-radius:8px;padding:5px 4px}
 .dep>div{flex:1;min-width:0}.dep b{display:block;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dep .when{flex:none;text-align:right}.dep .live,.dep .ok{color:#5ff0e6}.dep .warn{color:#ffc93c}.dep .late{color:#ff8a8a}
+body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
@@ -154,7 +156,7 @@ body.riding #bottom,body.riding #hud{display:none}
 </div>
 <div id="bus" class="box">
   <div id="busHead"><b id="busTitle">Odjazdy</b><button id="busGo" hidden>🚶 Prowadź</button><button id="busOff">Wyłącz</button><button id="busClose" aria-label="Zamknij">✕</button></div>
-  <input id="busQ" placeholder="Szukaj przystanku" autocomplete="off" enterkeyhint="search">
+  <div id="busFind"><input id="busQ" placeholder="Przystanek" autocomplete="off" enterkeyhint="search"><input id="busL" placeholder="Linia, np. 47" autocomplete="off" enterkeyhint="search"></div>
   <div id="busStops"></div>
   <div id="busDeps"></div>
   <small>Dane: ZTM GZM (CC BY 4.0), Koleje Śląskie, ZTP Kraków</small>
@@ -178,7 +180,7 @@ body.riding #bottom,body.riding #hud{display:none}
 <script type="module">
 import * as THREE from 'three';
 import {buildCity,disposeCity,overpassQuery} from './city.js?v=7';
-import {initBus} from './bus.js?v=3';
+import {initBus} from './bus.js?v=4';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -216,7 +218,7 @@ const LOOK={
     wall:['#c9628f','#5f5aa8','#e8876f','#7c4a96'],roof:['#8f3f6e','#403b7c','#a9564f','#56306e'],glass:'#2a1b45',lit:.3,emis:.65,leaf:['#1d5f63','#2b7f74'],palm:'#17504f',trunk:'#4a2f4e',
     fog:{color:'#ff9455','high-color':'#e2778f','space-color':'#5a5590','horizon-blend':.2,'star-intensity':.05,range:[1.2,11]}},
   night:{map:{colorLand:'#231d3f',colorRoads:'#80466f',colorTrunks:'#9c4f7c',colorMotorways:'#bd5684',colorBuildings:'#2c2552',colorGreenspace:'#173a44',colorWater:'#1d2a66',colorCommercial:'#2e2550',colorIndustrial:'#272347',colorEducation:'#2c2450',colorMedical:'#35234c',colorRoadLabels:'#ffc9e2',colorPlaceLabels:'#ffffff'},
-    wall:['#3a2a5e','#24305a','#4a2a55','#2b2448'],roof:['#2a1f47','#1b2444','#36203f','#1f1a36'],glass:'#141028',lit:.45,emis:.9,leaf:['#12363f','#1b4d52'],palm:'#155a5c',trunk:'#2a1f38',
+    wall:['#8c3f78','#35609c','#a85a62','#5b4c9e'],roof:['#5e2a55','#24436f','#733c46','#3d336e'],glass:'#1a1436',lit:.5,emis:.9,leaf:['#12363f','#1b4d52'],palm:'#155a5c',trunk:'#2a1f38',
     fog:{color:'#4a2a6e','high-color':'#24185a','space-color':'#0d0a26','horizon-blend':.12,'star-intensity':.35,range:[1.2,11]}}
 };
 // wysokość słońca z godziny w telefonie i położenia: zimą zmierzch ok. 15:30, latem po 20
@@ -233,11 +235,11 @@ const miniMap=new mapboxgl.Map({container:'mini',style:'mapbox://styles/mapbox/d
 map.on('error',e=>{console.error(e.error||e);const s=e.error?.status;if(s===401||s===403){try{localStorage.removeItem('viceMapboxToken')}catch(x){}}if(s===401||s===403)say('Mapbox odrzucił token. Sprawdź token i ograniczenie adresu.',true)});
 
 /* ---------- budynki z oknami ---------- */
-// domyślnie zwykłe budynki 3D jak w nawigacji; styl Vice (sklepy, familoki) do włączenia przyciskiem
+// domyślnie kolorowe budynki z oknami; jednokolorowe (Mapbox) do włączenia przyciskiem
 const PLAIN={day:'#f4e4de',dusk:'#b595c4',night:'#6f63a6'};
-let plain=true;
-try{plain=localStorage.getItem('viceHouses')!=='vice'}catch(e){}
-const housesLabel=()=>$('houses').textContent=plain?'Budynki: zwykłe':'Budynki: Vice';
+let plain=false;
+try{plain=localStorage.getItem('viceHouses2')==='plain'}catch(e){}
+const housesLabel=()=>$('houses').textContent=plain?'Budynki: gładkie':'Budynki: kolorowe';
 function windows(p,i,block){
   const L=LOOK[p],c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   let seed=19+i*31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -359,11 +361,17 @@ let lookNow='';
 function applyLook(){
   if(!ready)return;
   const p=preset(),L=LOOK[p];if(p===lookNow)return;lookNow=p;
-  const quiet=city?.roads.length?{day:'#e2cfc6',dusk:'#533c72',night:'#2a2449'}[p]:null;
+  const quiet=city?.roads.length&&!busView?{day:'#e2cfc6',dusk:'#533c72',night:'#2a2449'}[p]:null;
   for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,quiet&&!plain&&(k==='colorRoads'||k==='colorTrunks')?quiet:plain&&k==='colorBuildings'?PLAIN[p]:v);
   map.setConfigProperty('basemap','show3dBuildings',plain);map.setConfigProperty('basemap','show3dFacades',plain);
-  if(city)city.group.visible=!plain;
-  for(const id of ['vice-walls','vice-roofs','vice-trees'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',plain?'none':'visible');
+  // własne miasto (sklepy, familoki) tylko wokół Ciebie; w widoku autobusów kolorowe bloki wszędzie, bez czekania
+  const custom=!plain&&!busView;
+  if(city)city.group.visible=custom;
+  for(const id of ['vice-walls','vice-roofs'])if(map.getLayer(id)){
+    map.setFilter(id,custom&&city?.complete?['==',['literal',1],0]:['==',['get','extrude'],'true']);
+    map.setLayoutProperty(id,'visibility',plain?'none':'visible');
+  }
+  if(map.getLayer('vice-trees'))map.setLayoutProperty('vice-trees','visibility',plain?'none':'visible');
   map.setFog(L.fog);
   city?.setPhase(p);
   if(map.getLayer('vice-walls')){
@@ -539,7 +547,6 @@ function updateCity(){
   try{
     const next=buildCity({origin:cityData.origin,elements:cityData.elements,buildings:map.querySourceFeatures('vice-streets',{sourceLayer:'building'}),roads:map.querySourceFeatures('vice-streets',{sourceLayer:'road'})});
     if(city){cityLayer.scene.remove(city.group);disposeCity(city)}
-    for(const id of ['vice-walls','vice-roofs'])if(map.getLayer(id))map.setFilter(id,next.complete?['==',['literal',1],0]:['==',['get','extrude'],'true']);
     city=next;city.setPhase(preset());cityLayer.scene.add(city.group);treesAt=null;lookNow='';applyLook();if(route)drawRoute();map.triggerRepaint();
   }catch(e){console.error('[miasto]',e)}
 }
@@ -599,7 +606,7 @@ function placeCar(dt){
 }
 map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;applyMode();if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
 // przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
-for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){bus.unfollow();follow=false;say('◎ wraca do auta')}});
+for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){bus.unfollow();follow=false;say('◎ wraca do Ciebie')}});
 
 // gdy palec dotyka mapy, nie nadpisujemy kamery (inaczej gest zostałby przerwany)
 let touching=false;
@@ -607,7 +614,7 @@ for(const t of ['pointerdown','touchstart','touchmove'])$('map').addEventListene
 for(const t of ['pointerup','touchend','touchcancel'])addEventListener(t,e=>{if(!e.touches?.length)touching=false},true);
 
 housesLabel();
-$('houses').onclick=()=>{plain=!plain;try{localStorage.setItem('viceHouses',plain?'plain':'vice')}catch(e){}housesLabel();lookNow='';applyLook();map.triggerRepaint()};
+$('houses').onclick=()=>{plain=!plain;try{localStorage.setItem('viceHouses2',plain?'plain':'color')}catch(e){}housesLabel();lookNow='';applyLook();map.triggerRepaint()};
 
 /* ---------- autobusy ---------- */
 // siatka odcinków ulic z kafli mapy, żeby pojazdy jechały prawym pasem, a nie poboczem
@@ -641,7 +648,8 @@ function snapRoad(p,heading){
   return [base[0]+Math.cos(h)*lane/kx,base[1]-Math.sin(h)*lane/ky];
 }
 let busView=false;
-const bus=initBus({map,say,getPos:()=>pos,snap:snapRoad,view:v=>{busView=v;applyMode()},
+const bus=initBus({map,say,getPos:()=>pos,snap:snapRoad,view:v=>{busView=v;applyMode();lookNow='';applyLook()},
+  match:async pts=>{const j=await api(`https://api.mapbox.com/matching/v5/mapbox/driving/${pts.map(c=>c.join(',')).join(';')}?geometries=geojson&overview=full&tidy=true&radiuses=${pts.map(()=>30).join(';')}`);return (j.matchings||[]).flatMap(m=>m.geometry.coordinates)},
   getRenderer:(m,gl)=>renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true}),
   follow:()=>{follow=true},release:()=>{follow=true},
   walkTime:async(from,to)=>{const j=await api(`https://api.mapbox.com/directions/v5/mapbox/walking/${from.join(',')};${to.join(',')}?overview=false`);if(!j.routes?.length)throw Error('brak trasy');return j.routes[0].duration},

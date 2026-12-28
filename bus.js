@@ -134,9 +134,9 @@ export function departures(plan,days,updates,stop,now){
   return out.sort((a,b)=>a.at-b.at);
 }
 
-export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view}){
+export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match}){
   const $=id=>document.getElementById(id);
-  let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),ride=null,following=false,timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
+  let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),ride=null,following=false,lastAll=[],timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
   const buses=new Map();
   const json=async p=>{const r=await fetch(DATA+region+'/'+p,{cache:'no-cache'});if(!r.ok)throw Error('rozkład '+r.status);return r.json()};
   const load=()=>{
@@ -149,7 +149,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   function setRegion(next){
     if(next===region)return false;
     region=next;stops=meta=trips=loading=stop=walk=stopsAt=null;plan=[];updates=new Map();endRide();
-    for(const id of [...buses.keys()])drop(id);shards.clear();paths.clear();
+    for(const id of [...buses.keys()])drop(id);shards.clear();paths.clear();matched.clear();lastAll=[];
     removeStops();$('busStops').textContent='';$('busGo').hidden=true;
     $('busTitle').textContent=region?'Odjazdy · '+REGIONS[region].name:'Odjazdy';
     return true;
@@ -176,10 +176,35 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
         // gdy linia trasy nie zgadza się z przystankami, łączymy same przystanki
         let r=makeRide(data.shapes[shape]||stopsOnly,points,mins);
         if(r.miss>150)r=makeRide(stopsOnly,points,mins);
-        return {...r,ids,points,names:points.map(p=>p[2])};
+        const full={...r,ids,points,names:points.map(p=>p[2])};
+        // pociągów nie dopasowujemy do ulic
+        return trip.startsWith('k_')?full:onRoad(shape||ids.join(),r.path).then(path=>{
+          const road=makeRide(path,points,mins);return road.miss>150?full:{...full,...road};
+        });
       }).catch(e=>{paths.delete(trip);throw e}));
     }
     return paths.get(trip);
+  }
+  // linia z rozkładu bywa kilka metrów obok jezdni i ścina zakręty, więc kładziemy ją na drogi
+  const matched=new Map();
+  function onRoad(key,path){
+    if(!matched.has(key))matched.set(key,(async()=>{
+      const pts=[path[0]];
+      for(let i=1;i<path.length;i++){
+        const a=path[i-1],b=path[i],n=Math.ceil(dist(a,b)/90)||1;
+        for(let j=1;j<=n;j++)pts.push([+(a[0]+(b[0]-a[0])*j/n).toFixed(5),+(a[1]+(b[1]-a[1])*j/n).toFixed(5)]);
+      }
+      const length=p=>p.reduce((s,c,i)=>i?s+dist(p[i-1],c):0,0),out=[];
+      for(let i=0;i<pts.length-1;i+=99){
+        const part=pts.slice(i,i+100);let got=[];
+        try{got=await match(part)}catch(e){console.warn('[dopasowanie]',e)}
+        // gdy dopasowanie się nie uda albo robi objazd, zostaje oryginalny fragment
+        const ok=got.length>1&&Math.abs(length(got)/length(part)-1)<.2&&dist(got[0],part[0])<60&&dist(got.at(-1),part.at(-1))<60;
+        out.push(...(ok?got:part));
+      }
+      return out;
+    })());
+    return matched.get(key);
   }
   function tag(line,train,onClick){
     const b=document.createElement('button');b.className='busTag'+(train?' train':'');b.textContent=line;
@@ -282,6 +307,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
       const fresh=new Map(),vehicles=[];
       for(const [p,v,u] of got){parseUpdates(u,p,fresh);vehicles.push(...parseVehicles(v,p))}
       updates=fresh;
+      lastAll=vehicles;
       const all=vehicles,mineTrip=ride?.trip,center=(following&&all.find(x=>x.trip===mineTrip)?.ll)||getPos(),now=performance.now(),seen=new Set();
       if(!origin||dist(origin,center)>3000)origin=center.slice();
       for(const x of all){
@@ -310,23 +336,56 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   const el=(tag,textContent,click,cls)=>{const n=document.createElement(tag);n.textContent=textContent;if(click)n.onclick=click;if(cls)n.className=cls;return n};
   function listStops(){
     const q=fold($('busQ').value.trim()),here=getPos(),box=$('busStops');box.textContent='';
-    if(!stops)return;
+    if(!stops||lineQuery())return;
     stops.filter(s=>!q||fold(s[1]).includes(q)).map(s=>[s,dist(here,[s[3],s[2]])]).sort((a,b)=>a[1]-b[1]).slice(0,4)
       .forEach(([s,d])=>box.append(el('button',`${s[1]} · ${d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'}`,()=>choose(s[0]),stop?.[0]===s[0]?'on':'')));
   }
   async function choose(id){
     stop=stops.find(s=>s[0]===id);if(!stop)return;
+    $('busL').value='';
     document.body.classList.add('busing');$('busQ').blur();plan=[];walk=null;listStops();$('busTitle').textContent=stop[1];$('busDeps').textContent='Wczytuję odjazdy…';
     $('busGo').hidden=false;const here=getPos(),to=[stop[3],stop[2]];
     walkTime(here,to).then(s=>{if(stop?.[0]===id){walk=s;render()}}).catch(()=>{if(stop?.[0]===id){walk=dist(here,to)*1.35/1.3;render()}});
     try{const p=await json(`d/${encodeURIComponent(id.replaceAll('/','-'))}.json`);if(stop[0]!==id)return;plan=p;render()}catch(e){$('busDeps').textContent='Nie udało się pobrać rozkładu'}
   }
+  const lineQuery=()=>$('busL').value.trim().toUpperCase();
+  const km=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km';
+  // wszystkie pojazdy wybranej linii, które teraz nadają GPS (w całym regionie)
+  function renderLine(q){
+    const box=$('busDeps'),here=getPos();box.textContent='';
+    if(!trips){box.append(el('p','Wczytuję rozkład…'));return}
+    const known=new Set(Object.values(trips.trips).map(t=>t[0].toUpperCase()));
+    if(!known.has(q)){const near=[...known].filter(l=>l.startsWith(q)).sort((a,b)=>a.localeCompare(b,'pl',{numeric:true})).slice(0,12);
+      box.append(el('p',near.length?'Wybierz linię:':'Nie ma takiej linii w tym regionie.'));
+      for(const l of near)box.append(el('button',l,()=>{$('busL').value=l;search()}));return}
+    const list=lastAll.filter(v=>info(v.trip).line.toUpperCase()===q).map(v=>[v,dist(here,v.ll)]).sort((a,b)=>a[1]-b[1]);
+    box.append(el('p',list.length?`Linia ${q} teraz na trasie:`:`Żaden pojazd linii ${q} nie nadaje teraz GPS. Wybierz przystanek, aby zobaczyć rozkład.`));
+    for(const [v,d] of list){
+      const {line,head}=info(v.trip),row=el('div','',null,'dep'),mid=el('div','');
+      mid.append(el('b','→ '+head),el('span',km(d)+' od Ciebie',null,'live'));
+      row.onclick=()=>showVehicle(v.trip);row.setAttribute('role','button');row.append(el('i',line),mid,el('span','📍',null,'pin'));box.append(row);
+    }
+    if(stop&&plan.length&&meta){
+      const mine=departures(plan,meta.days,updates,stop[0],new Date()).filter(d=>info(d.trip).line.toUpperCase()===q).slice(0,6);
+      if(mine.length){box.append(el('p',`Odjazdy z: ${stop[1]}`));departureRows(box,mine)}
+    }
+  }
+  function search(){
+    if(lineQuery()){$('busStops').textContent='';render()}
+    else{listStops();if(stop&&plan.length)render();else $('busDeps').textContent='Wybierz przystanek z listy albo dotknij kółka na mapie.'}
+  }
   function render(){
+    const q=lineQuery();if(q){renderLine(q);return}
     if(!stop||!plan.length||!meta)return;
     const box=$('busDeps'),now=new Date(),list=departures(plan,meta.days,updates,stop[0],now).slice(0,8);box.textContent='';
     if(!meta.days[ymd(now)])box.append(el('p','Rozkład na dziś nie jest jeszcze pobrany.'));
     if(!list.length)box.append(el('p','Brak odjazdów w najbliższych godzinach.'));
     if(walk!==null)box.append(el('p',`Pieszo na przystanek: ${Math.max(1,Math.ceil(walk/60))} min`));
+    departureRows(box,list);
+    if(!liveOk)box.append(el('p','Brak danych na żywo — pokazuję rozkład.'));
+  }
+  function departureRows(box,list){
+    const now=new Date();
     for(const d of list){
       const {line,head}=info(d.trip),row=el('div','',null,'dep'),mins=Math.round((d.at-now)/60000);
       const clock=new Date(d.at).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
@@ -339,7 +398,6 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
       row.onclick=()=>showRide(d);row.setAttribute('role','button');row.append(el('span','📍',null,'pin'));
       box.append(row);
     }
-    if(!liveOk)box.append(el('p','Brak danych na żywo — pokazuję rozkład.'));
   }
   /* ---------- śledzenie jednego kursu ---------- */
   const liveBus=()=>ride&&[...buses.values()].find(b=>b.trip===ride.trip);
@@ -408,7 +466,9 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   const unfollow=()=>{if(following){following=false;document.body.classList.remove('riding');release()}};
   $('rideEnd').onclick=endRide;
   $('rideText').onclick=()=>{if(ride){following=true;follow();banner()}};
-  const close=()=>{document.body.classList.remove('busing');$('busQ').blur()};
+  const close=()=>{document.body.classList.remove('busing','typing');$('busQ').blur();$('busL').blur()};
+  // przy pisaniu panel idzie na górę, żeby klawiatura go nie zasłoniła (i zostaje tam do zamknięcia)
+  for(const id of ['busQ','busL'])$(id).onfocus=()=>document.body.classList.add('typing');
   async function start(){
     if(!region){$('busDeps').textContent='Rozkłady mam na razie dla Śląska i okolic Krakowa.';return}
     const mine=region;
@@ -427,7 +487,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
     view(false);setRegion(null);if(map.getLayer('vice-bus'))map.removeLayer('vice-bus');
   }
   $('busGo').onclick=()=>{if(!stop)return;const s=stop;close();walkTo([s[3],s[2]],s[1])};
-  $('busCam').onclick=open;$('busClose').onclick=close;$('busOff').onclick=off;$('busQ').oninput=listStops;
+  $('busCam').onclick=open;$('busClose').onclick=close;$('busOff').onclick=off;$('busQ').oninput=()=>{$('busL').value='';search()};$('busL').oninput=()=>{$('busQ').value='';search()};
   return {
     unfollow,close,
     // pozycja i kierunek śledzonego pojazdu dla kamery
