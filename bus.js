@@ -10,6 +10,39 @@ const REGIONS={
   malopolska:{name:'Małopolska',box:[19.5,49.15,21.45,50.55],live:['a','t','m'].map(p=>[p,'/krk/pojazdy-'+p,'/krk/kursy-'+p])}
 };
 export const regionAt=([x,y])=>Object.keys(REGIONS).find(k=>{const [w,s,e,n]=REGIONS[k].box;return x>=w&&x<e&&y>=s&&y<n})||null;
+// gdzie na linii trasy leży kolejny przystanek (szukamy tylko do przodu)
+export function makeRide(path,stops,mins){
+  const cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+dist(path[i-1],path[i]));
+  let from=1,low=0;
+  const at=stops.map(s=>{
+    let best=null;const k=Math.cos(s[1]*D);
+    for(let i=from;i<path.length;i++){
+      const a=path[i-1],b=path[i],dx=(b[0]-a[0])*k,dy=b[1]-a[1],t=Math.max(0,Math.min(1,((s[0]-a[0])*k*dx+(s[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+      const off=dist(s,[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]),d=cum[i-1]+t*(cum[i]-cum[i-1]);
+      if(d>=low&&(!best||off<best.off))best={off,d,i};
+      // pętle wracają w to samo miejsce, więc bierzemy pierwsze dobre dopasowanie
+      if(best&&best.off<40&&off>best.off+60)break;
+    }
+    if(best){from=best.i;low=best.d}
+    return low;
+  });
+  const miss=Math.max(...stops.map((s,i)=>{
+    let j=1;while(j<cum.length-1&&cum[j]<at[i])j++;
+    const a=path[j-1],b=path[j],f=Math.max(0,Math.min(1,(at[i]-cum[j-1])/(cum[j]-cum[j-1]||1)));
+    return dist(s,[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
+  }));
+  return {path,cum,at,mins,miss};
+}
+// pozycja według rozkładu; t = minuty od północy dnia kursu
+export function ridePosition(r,t){
+  const n=r.mins.length;let next=r.mins.findIndex(m=>m>t);
+  let d;
+  if(next===0)d=r.at[0];else if(next<0){next=n-1;d=r.at[n-1]}
+  else{const a=next-1,f=(t-r.mins[a])/(r.mins[next]-r.mins[a]||1);d=r.at[a]+(r.at[next]-r.at[a])*f}
+  let i=1;while(i<r.cum.length-1&&r.cum[i]<d)i++;
+  const a=r.path[i-1],b=r.path[i],f=Math.max(0,Math.min(1,(d-r.cum[i-1])/(r.cum[i]-r.cum[i-1]||1)));
+  return {ll:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],heading:Math.atan2((b[0]-a[0])*Math.cos(a[1]*D),b[1]-a[1])/D,next,waiting:t<r.mins[0],done:t>=r.mins[n-1]};
+}
 export function catchIt(msLeft,walkSeconds){
   const spare=msLeft/1000-walkSeconds;
   if(spare>=120)return ['zdążysz','ok'];
@@ -76,7 +109,7 @@ export function departures(plan,days,updates,stop,now){
         if(u)delay=u.delay??(u.time&&(u.stop===raw||u.seq===seq)?u.time-planned/1000:null);
       }
       const at=planned+(delay||0)*1000;
-      if(at>=now-45e3)out.push({trip,planned,at,delay});
+      if(at>=now-45e3)out.push({trip,planned,at,delay,min,seq});
     }
   }
   return out.sort((a,b)=>a.at-b.at);
@@ -84,7 +117,7 @@ export function departures(plan,days,updates,stop,now){
 
 export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walkTo}){
   const $=id=>document.getElementById(id);
-  let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),followed=null,timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
+  let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),ride=null,following=false,timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
   const buses=new Map();
   const json=async p=>{const r=await fetch(DATA+region+'/'+p,{cache:'no-cache'});if(!r.ok)throw Error('rozkład '+r.status);return r.json()};
   const load=()=>{
@@ -96,7 +129,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   // zmiana regionu: wyrzucamy z pamięci poprzedni i wczytujemy nowy
   function setRegion(next){
     if(next===region)return false;
-    region=next;stops=meta=trips=loading=stop=walk=stopsAt=null;plan=[];updates=new Map();unfollow();
+    region=next;stops=meta=trips=loading=stop=walk=stopsAt=null;plan=[];updates=new Map();endRide();
     for(const b of buses.values())scene.remove(b.mesh);buses.clear();
     removeStops();$('busStops').textContent='';$('busGo').hidden=true;
     $('busTitle').textContent=region?'Odjazdy · '+REGIONS[region].name:'Odjazdy';
@@ -108,7 +141,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   /* ---------- pojazdy 3D ---------- */
   const scene=new THREE.Scene(),camera=new THREE.Camera();
   let origin=null,renderer=null;
-  const mat=c=>new THREE.MeshBasicMaterial({color:c});
+  const mat=c=>new THREE.MeshBasicMaterial({color:c}),red=mat(0xe8364f);
   const parts=[[[2.55,2.3,12],[0,1.65,0],mat(0xffc93c)],[[2.6,.95,11.2],[0,2.15,.1],mat(0x1d2547)],[[2.57,.25,12.02],[0,1.15,0],mat(0xff4fa3)],
     [[2.4,.3,11.4],[0,2.95,0],mat(0xf6efe4)],[[2.2,1.5,.1],[0,1.95,-6.02],mat(0x274063)],[[2.5,.7,1.1],[0,.45,-3.9],mat(0x14141a)],[[2.5,.7,1.1],[0,.45,3.6],mat(0x14141a)]]
     .map(([s,p,m])=>({g:new THREE.BoxGeometry(...s),p,m}));
@@ -123,9 +156,10 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
     }
     return labels.get(line);
   }
-  function model(line){
+  function model(line,train){
     const g=new THREE.Group(),body=new THREE.Group();
     for(const q of parts){const m=new THREE.Mesh(q.g,q.m);m.position.set(...q.p);body.add(m)}
+    if(train){body.scale.z=1.9;body.children[0].material=red}
     const s=new THREE.Sprite(label(line));s.scale.set(3.2,1.6,1);s.position.y=5;s.renderOrder=5;
     g.add(body,s);g.traverse(o=>o.frustumCulled=false);g.userData.body=body;return g;
   }
@@ -134,7 +168,12 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   const layer={id:'vice-bus',type:'custom',renderingMode:'3d',slot:'top',
     onAdd(m,gl){renderer=getRenderer(m,gl)},
     render(gl,matrix){
-      if(!on||!origin||!buses.size)return;
+      const virtual=on&&ride&&!liveBus();
+      if(ride?.mesh)ride.mesh.visible=!!virtual;
+      if(!on||(!buses.size&&!virtual))return;
+      const spot=virtual?schedulePosition():null;
+      if(spot&&(!origin||dist(origin,spot.ll)>3000))origin=spot.ll.slice();
+      if(!origin)return;
       const c=mapboxgl.MercatorCoordinate.fromLngLat(origin,0),s=c.meterInMercatorCoordinateUnits(),now=performance.now();
       const k=map.getZoom()<18.5?Math.min(12,2**(18.5-map.getZoom())):1;
       let moving=false;
@@ -143,6 +182,11 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
         b.mesh.position.set((ll[0]-origin[0])*D*R*Math.cos(origin[1]*D),0,-(ll[1]-origin[1])*D*R);
         b.mesh.userData.body.rotation.y=-b.heading*D;b.mesh.scale.setScalar(k);
         if(now-b.t0<14000)moving=true;
+      }
+      if(spot){
+        ride.mesh.position.set((spot.ll[0]-origin[0])*D*R*Math.cos(origin[1]*D),0,-(spot.ll[1]-origin[1])*D*R);
+        ride.mesh.userData.body.rotation.y=-spot.heading*D;ride.mesh.scale.setScalar(k);
+        if(!spot.waiting&&!spot.done)moving=true;
       }
       camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));
       renderer.resetState();renderer.render(scene,camera);renderer.resetState();
@@ -179,15 +223,15 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
       const fresh=new Map(),vehicles=[];
       for(const [p,v,u] of got){parseUpdates(u,p,fresh);vehicles.push(...parseVehicles(v,p))}
       updates=fresh;
-      const all=vehicles,center=(followed&&all.find(x=>x.id===followed)?.ll)||getPos(),now=performance.now(),seen=new Set();
+      const all=vehicles,mineTrip=ride?.trip,center=(following&&all.find(x=>x.trip===mineTrip)?.ll)||getPos(),now=performance.now(),seen=new Set();
       if(!origin||dist(origin,center)>3000)origin=center.slice();
       for(const x of all){
-        if(dist(center,x.ll)>2500&&x.id!==followed)continue;
+        if(dist(center,x.ll)>2500&&x.trip!==mineTrip)continue;
         seen.add(x.id);
         let b=buses.get(x.id);
         const line=info(x.trip).line;
         if(b&&b.line!==line){scene.remove(b.mesh);buses.delete(x.id);b=null}
-        if(!b){b={line,mesh:model(line),from:x.ll,to:x.ll,t0:now,heading:x.bearing||0};scene.add(b.mesh);buses.set(x.id,b)}
+        if(!b){b={line,mesh:model(line,x.trip.startsWith('k_')),from:x.ll,to:x.ll,t0:now,heading:x.bearing||0};scene.add(b.mesh);buses.set(x.id,b)}
         else{
           const from=where(b,now),moved=dist(from,x.ll);
           if(moved>4)b.heading=x.bearing||Math.atan2((x.ll[0]-from[0])*Math.cos(from[1]*D),x.ll[1]-from[1])/D;
@@ -195,10 +239,10 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
         }
         b.trip=x.trip;
       }
-      for(const [id,b] of buses)if(!seen.has(id)){scene.remove(b.mesh);buses.delete(id);if(id===followed)unfollow()}
+      for(const [id,b] of buses)if(!seen.has(id)){scene.remove(b.mesh);buses.delete(id)}
       liveOk=true;
     }catch(e){liveOk=false;console.warn('[autobusy]',e)}
-    render();map.triggerRepaint();
+    render();banner();map.triggerRepaint();
   }
 
   /* ---------- panel ---------- */
@@ -230,13 +274,73 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
       if(walk!==null){const [word,cls]=catchIt(d.at-now,walk);mid.append(el('span',' · '+word,null,cls))}
       const when=el('div','',null,'when');when.append(el('b',clock),el('span',mins<1?'teraz':'za '+mins+' min'));
       row.append(el('i',line),mid,when);
-      const bus=[...buses].find(([,b])=>b.trip===d.trip);
-      if(bus){const cam=el('button','🎥',()=>{followed=bus[0];follow();close();say('Śledzę linię '+line+' · ◎ wraca do Ciebie')});cam.setAttribute('aria-label','Śledź autobus');row.append(cam)}
+      // dotknięcie kursu pokazuje, gdzie teraz jest
+      row.onclick=()=>showRide(d);row.setAttribute('role','button');row.append(el('span','📍',null,'pin'));
       box.append(row);
     }
     if(!liveOk)box.append(el('p','Brak danych na żywo — pokazuję rozkład.'));
   }
-  const unfollow=()=>{if(followed){followed=null;release()}};
+  /* ---------- śledzenie jednego kursu ---------- */
+  const liveBus=()=>ride&&[...buses.values()].find(b=>b.trip===ride.trip);
+  const delayNow=()=>{
+    if(!ride)return null;
+    const list=updates.get(ride.trip);if(!list)return ride.delay;
+    const t=(Date.now()-ride.base)/60000,i=Math.max(0,ride.mins.findIndex(m=>m>=t)),seq=ride.seq0+i;
+    const u=list.find(s=>s.stop===ride.ids[i].slice(2))||list.filter(s=>s.seq<=seq).at(-1)||list[0];
+    return u?.delay??ride.delay;
+  };
+  const schedulePosition=()=>ridePosition(ride,(Date.now()-ride.base)/60000-(delayNow()||0)/60);
+  async function showRide(d){
+    const mine=region,shard=trips.trips[d.trip]?.[2];
+    say('Szukam pojazdu…',true);
+    try{
+      const data=await json(`x/${shard}.json`),t=data.trips[d.trip];
+      if(!t||region!==mine)throw Error('brak kursu');
+      const [shape,ids,mins]=t,points=ids.map(id=>data.stops[id]),path=data.shapes[shape]||points.map(p=>[p[0],p[1]]);
+      endRide();
+      const {line,head}=info(d.trip);
+      // numer przystanku w kursie liczymy od miejsca, z którego wybrano odjazd
+      const here=Math.max(0,ids.findIndex((id,i)=>id===stop[0]&&mins[i]===d.min));
+      // gdy linia trasy z rozkładu nie zgadza się z przystankami, łączymy same przystanki
+      let line3d=makeRide(path,points,mins);
+      if(line3d.miss>150)line3d=makeRide(points.map(p=>[p[0],p[1]]),points,mins);
+      ride={...line3d,trip:d.trip,line,head,ids,names:points.map(p=>p[2]),base:d.planned-d.min*60000,delay:d.delay,seq0:d.seq-here,here,mesh:model(line,d.trip.startsWith('k_'))};
+      scene.add(ride.mesh);drawRide(points);following=true;follow();close();timers();banner();
+      say('Trasa kursu '+line);
+      if(!liveBus())refresh();
+    }catch(e){console.warn('[kurs]',e);say('Nie udało się pokazać tego kursu')}
+  }
+  function drawRide(points){
+    map.addSource('vice-ride',{type:'geojson',data:{type:'FeatureCollection',features:[
+      {type:'Feature',properties:{},geometry:{type:'LineString',coordinates:ride.path}},
+      ...points.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p[0],p[1]]}}))]}});
+    map.addLayer({id:'vice-ride',type:'line',source:'vice-ride',slot:'middle',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffc93c','line-width':7,'line-opacity':.85,'line-emissive-strength':1}});
+    map.addLayer({id:'vice-ride-stops',type:'circle',source:'vice-ride',slot:'top',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':6,'circle-color':'#fff','circle-stroke-color':'#ffc93c','circle-stroke-width':3,'circle-emissive-strength':1}});
+    if(!map.getLayer('vice-bus'))map.addLayer(layer);
+  }
+  let ticker=null;
+  const timers=()=>{clearInterval(ticker);ticker=setInterval(banner,1000)};
+  function banner(){
+    const box=$('ride');box.hidden=!ride;if(!ride)return;
+    const spot=schedulePosition(),delay=delayNow(),live=liveBus();
+    const hhmm=m=>new Date(ride.base+m*60000+(delay||0)*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+    const late=delay===null?'wg rozkładu':Math.abs(delay)<60?'na czas':Math.round(Math.abs(delay)/60)+(delay>0?' min spóźnienia':' min przed czasem');
+    const toMe=Math.round((ride.base+ride.mins[ride.here]*60000+(delay||0)*1000-Date.now())/60000);
+    $('rideTitle').textContent=`${ride.line} → ${ride.head}`;
+    $('rideInfo').textContent=(live?'🟢 GPS pojazdu':'🕒 pozycja z rozkładu')+' · '+late;
+    $('rideNext').textContent=(spot.waiting&&!live?`Jeszcze nie wyjechał, rusza o ${hhmm(ride.mins[0])}`:spot.done&&!live?'Kurs zakończony':`Następny: ${ride.names[spot.next]} ${hhmm(ride.mins[spot.next])}`)
+      +(toMe>=0?` · na Twoim przystanku za ${toMe} min`:'');
+  }
+  function endRide(){
+    clearInterval(ticker);unfollow();
+    if(ride){scene.remove(ride.mesh);ride=null}
+    for(const id of ['vice-ride','vice-ride-stops'])if(map.getLayer(id))map.removeLayer(id);
+    if(map.getSource('vice-ride'))map.removeSource('vice-ride');
+    $('ride').hidden=true;
+  }
+  const unfollow=()=>{if(following){following=false;release()}};
+  $('rideEnd').onclick=endRide;
+  $('rideText').onclick=()=>{if(ride){following=true;follow()}};
   const close=()=>{document.body.classList.remove('busing');$('busQ').blur()};
   async function start(){
     if(!region){$('busDeps').textContent='Rozkłady mam na razie dla Śląska i okolic Krakowa.';return}
@@ -259,7 +363,11 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   $('busCam').onclick=open;$('busClose').onclick=close;$('busOff').onclick=off;$('busQ').oninput=listStops;
   return {
     unfollow,close,
-    // pozycja i kierunek śledzonego autobusu dla kamery
-    followed:()=>{const b=followed&&buses.get(followed);return b?{ll:where(b,performance.now()),heading:b.heading}:null}
+    // pozycja i kierunek śledzonego pojazdu dla kamery
+    followed:()=>{
+      if(!following||!ride)return null;
+      const b=liveBus();if(b)return {ll:where(b,performance.now()),heading:b.heading};
+      const s=schedulePosition();return {ll:s.ll,heading:s.heading};
+    }
   };
 }

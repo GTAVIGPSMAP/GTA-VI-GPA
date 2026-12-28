@@ -1,7 +1,7 @@
 """Przerabia rozkłady GTFS na małe pliki JSON, które telefon może pobrać.
 Każdy region ma osobny katalog, więc telefon pobiera tylko ten, w którym jesteś.
 Użycie: python3 ztm.py katalog_wyjsciowy"""
-import csv, datetime, io, json, os, sys, urllib.request, zipfile
+import csv, datetime, io, json, os, sys, urllib.request, zipfile, zlib
 
 GZM = 'https://github.com/TransportGZM-GTFS-mirror/TransportGZM-GTFS-extended-ver/releases/latest/download/TransportGZM-GTFS.zip'
 KRK = 'https://gtfs.ztp.krakow.pl/GTFS_KRK_%s.zip'
@@ -12,6 +12,7 @@ REGIONS = {
     'malopolska': [('a', 'Kraków autobusy', [KRK % 'A']), ('t', 'Kraków tramwaje', [KRK % 'T']),
                    ('m', 'Kraków Mobilis', [KRK % 'M'])],
 }
+SHARDS = 512  # przebiegi kursów dzielimy na pliki, telefon pobiera tylko potrzebny
 DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 TODAY = datetime.date.today()
 
@@ -37,6 +38,29 @@ def rows(z, name):
     return csv.DictReader(io.TextIOWrapper(z.open(name), 'utf-8-sig'), skipinitialspace=True)
 
 
+def thin(line, tolerance=0.00007):
+    """Usuwa punkty, które odchylają linię o mniej niż kilka metrów."""
+    if len(line) < 3:
+        return line
+    keep, todo = {0, len(line) - 1}, [(0, len(line) - 1)]
+    while todo:
+        a, b = todo.pop()
+        (ax, ay), (bx, by) = line[a], line[b]
+        dx, dy = bx - ax, by - ay
+        length = dx * dx + dy * dy
+        worst, at = 0, None
+        for i in range(a + 1, b):
+            x, y = line[i]
+            t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / length)) if length else 0
+            off = (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2
+            if off > worst:
+                worst, at = off, i
+        if worst > tolerance ** 2:
+            keep.add(at)
+            todo += [(a, at), (at, b)]
+    return [line[i] for i in sorted(keep)]
+
+
 def add_feed(z, p, out):
     day = lambda s: datetime.datetime.strptime(s, '%Y%m%d').date()
     services = {}
@@ -57,7 +81,7 @@ def add_feed(z, p, out):
 
     lines = {r['route_id']: (r.get('route_short_name') or r.get('route_long_name') or '?', r.get('route_long_name') or '')
              for r in rows(z, 'routes.txt')}
-    service = {}
+    service, shape_of = {}, {}
     for r in rows(z, 'trips.txt'):
         if r['service_id'] not in used:
             continue  # kurs nie jedzie w najbliższych tygodniach
@@ -66,7 +90,11 @@ def add_feed(z, p, out):
         if head not in out['head_ids']:
             out['head_ids'][head] = len(out['heads'])
             out['heads'].append(head)
-        out['trips'][f"{p}_{r['trip_id']}"] = [line, out['head_ids'][head]]
+        # kursy o tym samym kształcie trasy trafiają do jednego pliku
+        shape = f"{p}_{r['shape_id']}" if r.get('shape_id') else ''
+        shard = zlib.crc32((shape or f"{p}_{r['route_id']}").encode()) % SHARDS
+        out['trips'][f"{p}_{r['trip_id']}"] = [line, out['head_ids'][head], shard]
+        shape_of[r['trip_id']] = shape
         service[r['trip_id']] = f"{p}_{r['service_id']}"
 
     last = {}
@@ -74,20 +102,47 @@ def add_feed(z, p, out):
         seq = int(r['stop_sequence'])
         if seq > last.get(r['trip_id'], -1):
             last[r['trip_id']] = seq
-    served = set()
+    served, path = set(), {}
     for r in rows(z, 'stop_times.txt'):
         trip, seq = r['trip_id'], int(r['stop_sequence'])
-        # pomijamy kursy spoza terminu, przystanki końcowe i te bez wsiadania
-        if trip not in service or r.get('pickup_type') == '1' or seq == last[trip] or not r['departure_time']:
-            continue
-        h, m = r['departure_time'].split(':')[:2]
+        when = r['departure_time'] or r.get('arrival_time')
+        if trip not in service or not when:
+            continue  # kurs spoza terminu
+        h, m = when.split(':')[:2]
         stop = f"{p}_{r['stop_id']}"
+        path.setdefault(trip, []).append((seq, stop, int(h) * 60 + int(m)))
+        if r.get('pickup_type') == '1' or seq == last[trip]:
+            continue  # przystanek końcowy albo bez wsiadania
         served.add(stop)
         out['board'].setdefault(stop, []).append([int(h) * 60 + int(m), service[trip], f'{p}_{trip}', seq])
+    used_stops = {s for visits in path.values() for _, s, _ in visits}
+    coords = {}
     for r in rows(z, 'stops.txt'):
         stop = f"{p}_{r['stop_id']}"
+        if stop in used_stops:
+            coords[stop] = [round(float(r['stop_lon']), 5), round(float(r['stop_lat']), 5), r['stop_name']]
         if stop in served:
             out['stops'].append([stop, r['stop_name'], round(float(r['stop_lat']), 6), round(float(r['stop_lon']), 6)])
+
+    wanted = set(shape_of.values()) - {''}
+    shapes = {}
+    for r in rows(z, 'shapes.txt'):
+        shape = f"{p}_{r['shape_id']}"
+        if shape in wanted:
+            shapes.setdefault(shape, []).append(
+                (int(r['shape_pt_sequence']), round(float(r['shape_pt_lon']), 5), round(float(r['shape_pt_lat']), 5)))
+    shapes = {k: thin([[x, y] for _, x, y in sorted(v)]) for k, v in shapes.items()}
+
+    for trip, visits in path.items():
+        visits.sort()
+        shape = shape_of[trip] if shape_of[trip] in shapes else ''
+        shard = out['shards'].setdefault(out['trips'][f'{p}_{trip}'][2], {'shapes': {}, 'stops': {}, 'trips': {}})
+        shard['trips'][f'{p}_{trip}'] = [shape, [s for _, s, _ in visits], [t for _, _, t in visits]]
+        if shape:
+            shard['shapes'][shape] = shapes[shape]
+        for _, s, _ in visits:
+            if s in coords:
+                shard['stops'][s] = coords[s]
 
 
 def save(path, data):
@@ -96,7 +151,7 @@ def save(path, data):
 
 
 for region, feeds in REGIONS.items():
-    out = {'days': {}, 'heads': [], 'head_ids': {}, 'trips': {}, 'board': {}, 'stops': []}
+    out = {'days': {}, 'heads': [], 'head_ids': {}, 'trips': {}, 'board': {}, 'stops': [], 'shards': {}}
     loaded = []
     for prefix, name, urls in feeds:
         try:
@@ -110,6 +165,9 @@ for region, feeds in REGIONS.items():
         continue
     base = f'{sys.argv[1]}/{region}'
     os.makedirs(base + '/d', exist_ok=True)
+    os.makedirs(base + '/x', exist_ok=True)
+    for shard, data in out['shards'].items():
+        save(f'{base}/x/{shard}.json', data)
     for stop, times in out['board'].items():
         save(f"{base}/d/{stop.replace('/', '-')}.json", sorted(times))
     save(base + '/stops.json', out['stops'])

@@ -119,6 +119,9 @@ body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #
 #busStops{display:flex;gap:6px;overflow-x:auto;flex:none}#busStops button{flex:none}#busStops button.on{background:#5ff0e6;color:#140c24}
 #busDeps{overflow:auto;font-size:12px;color:#d9d0ea;min-height:60px}
 .dep{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.dep{cursor:pointer}.dep .pin{flex:none;font-size:16px}
+#ride{position:absolute;left:10px;right:10px;top:calc(64px + env(safe-area-inset-top));max-width:520px;margin:auto;padding:8px 8px 8px 12px;z-index:3;display:flex;gap:8px;align-items:center}
+#ride[hidden]{display:none}#rideText{flex:1;min-width:0;font-size:11px;line-height:1.5;color:#d9d0ea}#rideText b{display:block;font-size:14px;color:#fff}#rideText span{display:block}
 .dep i{flex:none;min-width:42px;text-align:center;font-style:normal;font-weight:900;font-size:15px;color:#140c24;background:#ffc93c;border-radius:8px;padding:5px 4px}
 .dep>div{flex:1;min-width:0}.dep b{display:block;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dep .when{flex:none;text-align:right}.dep .live,.dep .ok{color:#5ff0e6}.dep .warn{color:#ffc93c}.dep .late{color:#ff8a8a}
@@ -153,6 +156,7 @@ body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #
   <div id="busDeps"></div>
   <small>Dane: ZTM GZM (CC BY 4.0), Koleje Śląskie, ZTP Kraków</small>
 </div>
+<div id="ride" class="box" hidden><div id="rideText"><b id="rideTitle"></b><span id="rideInfo"></span><span id="rideNext"></span></div><button id="rideEnd" aria-label="Zamknij">✕</button></div>
 <div id="status">Ładowanie…</div>
 <div id="bottom" class="box">
   <div id="head" role="button" aria-label="Więcej opcji"><i></i><span id="destName">VICE GPS</span><b id="chev">⌃</b></div>
@@ -171,7 +175,7 @@ body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #
 <script type="module">
 import * as THREE from 'three';
 import {buildCity,disposeCity,overpassQuery} from './city.js?v=7';
-import {initBus} from './bus.js?v=1';
+import {initBus} from './bus.js?v=2';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -505,7 +509,7 @@ const cityLayer={id:'vice-city',type:'custom',renderingMode:'3d',slot:'middle',
   }
 };
 async function fetchCity(){
-  cityBusy=true;const origin=shown.slice(),body='data='+encodeURIComponent(overpassQuery(origin[0],origin[1]));
+  cityBusy=true;const origin=(bus.followed()?.ll||shown).slice(),body='data='+encodeURIComponent(overpassQuery(origin[0],origin[1]));
   const servers=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
   try{
     const r=await fetch(servers[cityTries%2],{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
@@ -516,7 +520,8 @@ async function fetchCity(){
 }
 function updateCity(){
   if(!ready||!map.getSource('vice-streets'))return;
-  if(!cityBusy&&(hasFix||route)&&(!cityAt||hav(cityAt,shown)>220))fetchCity();
+  const at=bus.followed()?.ll,here=at||shown;
+  if(!cityBusy&&(hasFix||route||at)&&(!cityAt||hav(cityAt,here)>220))fetchCity();
   // budujemy od razu i jeszcze dwa razy, gdy dojdą kolejne kafle z budynkami
   if(!cityData||cityBuilds>=3||Date.now()<cityNext)return;
   cityBuilds++;cityNext=Date.now()+(cityBuilds===1?3000:8000);
@@ -747,7 +752,7 @@ function locate(){
 $('gps').onclick=()=>{bus.unfollow();follow=true;if(!testing)locate()};
 
 /* ---------- pętla ---------- */
-let last=performance.now(),miniAt=0;
+let last=performance.now(),miniAt=0,rideBearing=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
@@ -767,7 +772,7 @@ function frame(now){
   if(follow&&!touching&&!map.isZooming()){
     const h=innerHeight,wide=innerWidth>h;
     const ride=bus.followed();
-    map.jumpTo({center:ride?.ll||carAt,bearing:ride?.heading??shownHeading,zoom:view3d?MODES[mode].zoom:17.3,pitch:view3d?MODES[mode].pitch:58,
+    map.jumpTo({center:ride?.ll||carAt,bearing:ride?rideBearing+=(((ride.heading-rideBearing)%360+540)%360-180)*(1-Math.exp(-dt*3)):shownHeading,zoom:ride?(view3d?18.4:16.3):view3d?MODES[mode].zoom:17.3,pitch:ride?(view3d?64:45):view3d?MODES[mode].pitch:58,
       padding:{top:h*(view3d?(wide?.34:.24):.16),bottom:wide?10:view3d?10:110,left:0,right:0}});
   }else map.triggerRepaint();
   if(view3d&&now-miniAt>150){miniAt=now;miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}
