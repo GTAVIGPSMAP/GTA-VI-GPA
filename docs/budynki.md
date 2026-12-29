@@ -4,6 +4,8 @@
 buildings/
   index.js                 createBuildings(): wybór źródła, limity czasu, opis do ramki debug
   providers/geoportal.js   gotowe kafle z danych GUGiK (obrys + wysokość z lidaru)
+  providers/overture.js    Overture Maps: fragmenty jednego pliku PMTiles, cała Polska
+  pmtiles.js, mvt.js       czytnik pliku i kafli wektorowych
   providers/osm.js         budynki z odpowiedzi Overpass (bez dodatkowego zapytania)
   providers/mapbox.js      budynki z kafli już wczytanych do mapy
   merge.js                 geometria z Geoportalu + opisy z OSM
@@ -21,8 +23,8 @@ load(origin, {radius, elements, features}) -> {buildings, covered, partial, note
 // budynek: {id, ring:[[lon,lat]...], h, levels, kind, measured, tags, src}
 ```
 
-`auto`: Geoportal + opisy OSM → OSM → Mapbox. Każdy dostawca ma limit 9 s.
-W adresie: `&bsrc=geoportal`, `&bsrc=osm`, `&bsrc=mapbox` wymusza jedno źródło, bez zastępstwa.
+`auto`: Geoportal + opisy OSM → OSM + Overture (wysokości i brakujące budynki) → Overture → Mapbox. Każdy dostawca ma limit 9 s.
+W adresie: `&bsrc=geoportal`, `&bsrc=overture`, `&bsrc=osm`, `&bsrc=mapbox` wymusza jedno źródło, bez zastępstwa.
 
 ## Cache: IndexedDB `viceBuildings`, wersja 1
 
@@ -36,6 +38,8 @@ W adresie: `&bsrc=geoportal`, `&bsrc=osm`, `&bsrc=mapbox` wymusza jedno źródł
 | `gp/manifest` | 1 dzień |
 | `gp/<wersja>/<x>/<y>` | 90 dni |
 | `osm/<lon>/<lat>` | 14 dni |
+| `ov/plik`, `ov/<wersja>/spis/<n>` | 14 dni |
+| `ov/<z>/<x>/<y>` | 30 dni |
 
 Limit 60 MB (`CONFIG.buildings.cacheMB`), wypadają najdawniej używane. Przeterminowany wpis służy jeszcze 30 dni, gdy nie ma sieci.
 

@@ -1,12 +1,12 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {STYLES,SHOP_LAYER,layerOf,sections,facadeMesh} from './facade.js?v=24';
-import {osmBuildings} from './buildings/providers/osm.js';
+import {STYLES,SHOP_LAYER,layerOf,sections,facadeMesh} from './facade.js?v=25';
+import {osmBuildings} from './buildings/providers/osm.js?v=25';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=24';
-import {makeTrees} from './trees.js?v=24';
-import {LIGHT} from './atmosphere.js?v=24';
-import {makeCars} from './traffic.js?v=24';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=25';
+import {makeTrees} from './trees.js?v=25';
+import {LIGHT} from './atmosphere.js?v=25';
+import {makeCars} from './traffic.js?v=25';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};

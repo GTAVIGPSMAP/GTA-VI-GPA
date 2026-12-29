@@ -3,7 +3,8 @@ export const CONFIG={
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć
   // budynki: gotowe kafle z danych GUGiK (GitHub Pages albo dowolny adres z CORS, np. Cloudflare R2)
-  buildings:{base:'./data/budynki',cacheMB:60,osmDays:14},
+  buildings:{base:'./data/budynki',cacheMB:60,osmDays:14,
+    overture:{url:'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{wersja}/buildings.pmtiles',catalog:'https://stac.overturemaps.org/catalog.json',version:'2026-12-16.0'}},
   streetLabelsIn3D:false,    // nazwy ulic na jezdni tylko w 2D; w 3D nazwa jest w HUD-ie
   camera:{
     pitch2d:58,zoom2d:17.3,

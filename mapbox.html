@@ -146,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=24">
+<link rel="stylesheet" href="./ui.css?v=25">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -202,26 +202,26 @@ window.viceErrors=[];
 addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
 if(new URLSearchParams(location.search).has('debug')){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 24\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 25\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=24';
-import {radarMarker,paintRadar} from './radar.js?v=24';
-import {streetName} from './street.js?v=24';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=24';
-import {createCache} from './buildings/cache.js?v=24';
-import {getJson} from './buildings/net.js?v=24';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=24';
-import {lighting} from './atmosphere.js?v=24';
-import {makeRibbon} from './ribbon.js?v=24';
-import {makeTraffic} from './traffic.js?v=24';
-import {createGpsFilter,parallel} from './gps.js?v=24';
-import {roundaboutSvg} from './roadside.js?v=24';
-import {initBus} from './bus.js?v=24';
-import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=24';
+import {CONFIG} from './config.js?v=25';
+import {radarMarker,paintRadar} from './radar.js?v=25';
+import {streetName} from './street.js?v=25';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=25';
+import {createCache} from './buildings/cache.js?v=25';
+import {getJson} from './buildings/net.js?v=25';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=25';
+import {lighting} from './atmosphere.js?v=25';
+import {makeRibbon} from './ribbon.js?v=25';
+import {makeTraffic} from './traffic.js?v=25';
+import {createGpsFilter,parallel} from './gps.js?v=25';
+import {roundaboutSvg} from './roadside.js?v=25';
+import {initBus} from './bus.js?v=25';
+import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=25';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -638,7 +638,7 @@ const ribbonLayer={id:'vice-ribbon',type:'custom',renderingMode:'3d',slot:'middl
 };
 // źródła budynków i cache: buildings/ (opis: docs/budynki.md)
 const store=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6});
-const buildings=createBuildings({mode:sourceFromUrl(location.search),base:CONFIG.buildings.base,cache:store});
+const buildings=createBuildings({mode:sourceFromUrl(location.search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache:store});
 async function fetchCity(){
   cityBusy=true;
   // środek okolicy na siatce ok. 220 m: ta sama ulica następnym razem idzie z cache
@@ -674,6 +674,7 @@ async function buildNext(){
   cityBuilding=true;cityBuilds++;cityNext=Date.now()+(cityBuilds===1?3000:8000);
   try{
     const prepared=await buildings.load(data.origin,{elements:data.elements,radius:600,features:()=>q('building')});
+    $('credit').textContent=/overture/.test(prepared.used)?'© OpenStreetMap, Overture Maps Foundation':'';
     const next=await buildCityAsync({origin:data.origin,elements:data.elements,prepared,roads:q('road'),land:q('landuse')},nextFrame);
     const prev=city;
     if(prev){cityLayer.scene.remove(prev.group);disposeCity(prev)}
