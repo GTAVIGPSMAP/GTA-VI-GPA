@@ -1,6 +1,7 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
 import * as THREE from 'three';
+import {placeSignals,roundaboutEntries,roundaboutSvg} from './roadside.js?v=1';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -115,13 +116,20 @@ function textTex(text,bg,fg){
   x.fillText(text,256,70);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;texCache.set(key,t);return t;
 }
+function c12Tex(){
+  if(texCache.has('c12'))return texCache.get('c12');
+  const c=document.createElement('canvas');c.width=c.height=256;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;texCache.set('c12',t);
+  const img=new Image();img.onload=()=>{c.getContext('2d').drawImage(img,0,0,256,256);t.needsUpdate=true};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(roundaboutSvg());
+  return t;
+}
 // tablica na ścianie: n = kierunek na zewnątrz, napis czytelny od strony patrzącego
 function sign(group,x,y,z,n,w,h,tex){
   const r=[n[1],-n[0]],hw=w/2,pts=[[x-r[0]*hw,y-h/2,z-r[1]*hw],[x+r[0]*hw,y-h/2,z+r[1]*hw],[x+r[0]*hw,y+h/2,z+r[1]*hw],[x-r[0]*hw,y+h/2,z-r[1]*hw]];
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide,fog:false,toneMapped:false}));
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide,alphaTest:.5,fog:false,toneMapped:false}));
   m.frustumCulled=false;group.add(m);
 }
 
@@ -443,13 +451,11 @@ export function buildCity({origin,elements,buildings,roads}){
     for(const s of [1,-1])sign(group,best[0]+road.u[0]*.1*s,2.85,best[1]+road.u[1]*.1*s,[road.u[0]*s,road.u[1]*s],.95,.95,textTex('P','#1560d4','#ffffff'));
   }
 
-  function signals(p){
-    const road=nearRoad(p),u=road.u,v=[-u[1],u[0]],x=p[0]+v[0]*4.6,z=p[1]+v[1]*4.6;
+  function signalPole(p,u){
+    const [x,z]=p;
     solid.box(x,z,u,.22,.22,0,4.2,'#3b3550');solid.box(x,z,u,.5,.55,3.2,4.7,'#17141f');
     const lit=Math.floor(hash(x,z)*3);
-    ['#ff3b4f','#ffc233','#3dff9a'].forEach((c,i)=>{
-      for(const s of [1,-1])glow.box(x+u[0]*.27*s,z+u[1]*.27*s,u,.06,.32,4.25-i*.45,4.57-i*.45,i===lit?c:'#3a3244');
-    });
+    ['#ff3b4f','#ffc233','#3dff9a'].forEach((c,i)=>glow.box(x-u[0]*.27,z-u[1]*.27,u,.06,.32,4.25-i*.45,4.57-i*.45,i===lit?c:'#3a3244')); // lampy od strony nadjeżdżających
   }
   function busStop(p){
     const road=nearRoad(p),u=road.u,d=road.d||1;
@@ -463,7 +469,7 @@ export function buildCity({origin,elements,buildings,roads}){
   }
 
   /* dane z OpenStreetMap */
-  const shops=[],lamps=[];
+  const shops=[],lamps=[],signalNodes=[];
   const insideRing=ring=>houses.filter(h=>!used.has(h)&&inside(h.c[0],h.c[1],ring)).sort((a,b)=>b.a-a.a);
   const medical=t=>/^(hospital|clinic)$/.test(t.amenity)||t.building==='hospital';
   const medName=t=>t.amenity==='clinic'?'PRZYCHODNIA':'SZPITAL';
@@ -472,7 +478,7 @@ export function buildCity({origin,elements,buildings,roads}){
     if(e.type==='node'){
       const p=XZ(e.lon,e.lat);if(Math.hypot(...p)>(medical(tags)||tags.amenity==='place_of_worship'?600:420))continue;
       if(medical(tags)){const h=houseAt(p);if(h&&!used.has(h))hospital(h,medName(tags));continue}
-      if(tags.highway==='traffic_signals')signals(p);
+      if(tags.highway==='traffic_signals')signalNodes.push({p,direction:tags['traffic_signals:direction']||tags.direction});
       else if(tags.highway==='bus_stop')busStop(p);
       else if(tags.highway==='street_lamp')lamps.push(p);
       else if(tags.shop||/pharmacy|fuel/.test(tags.amenity))shops.push({p,tags});
@@ -564,13 +570,14 @@ export function buildCity({origin,elements,buildings,roads}){
   for(const x of extra)addWalls(x.h,x.style,x.H,0),solid.prism(x.h.p,x.H-.02,x.H,'#b9b4bf','#b9b4bf');
 
   /* jezdnie i chodniki */
-  const walk=new Mesher(false),asphalt=new Mesher(false),paint=new Mesher(false),roadList=[];
+  const walk=new Mesher(false),asphalt=new Mesher(false),paint=new Mesher(false),roadList=[],driveWays=[];
   for(const e of elements){
     const t=e.tags||{};
     if(e.type!=='way'||!t.highway||!e.geometry||t.area==='yes'||(t.bridge&&t.bridge!=='no')||(t.tunnel&&t.tunnel!=='no'))continue;
     const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
     if(!pts.some(p=>Math.hypot(...p)<520))continue;
     const s=roadSpec(t);
+    if(!s.walk&&!s.service)driveWays.push({pts,w:s.w,oneway:s.oneway,reversed:t.oneway==='-1',roundabout:t.junction==='roundabout'});
     if(s.walk){for(let i=1;i<pts.length;i++)strip(walk,pts[i-1],pts[i],0,s.w,.03,'#bdb2cc',.4);continue}
     const half=s.w/2,color=t.highway==='track'?'#7a6670':s.service?'#625873':'#4d4562';
     for(let i=1;i<pts.length;i++){
@@ -594,6 +601,9 @@ export function buildCity({origin,elements,buildings,roads}){
       else marking(paint,pts,off,3,s.oneway?6:4.5);
     }
   }
+
+  /* sygnalizatory: przy prawej krawędzi, jeden na wlot */
+  for(const s of placeSignals(signalNodes,driveWays))signalPole(s.p,s.u);
 
   /* wiadukty kolejowe nad ulicami */
   for(const e of elements){
@@ -626,10 +636,9 @@ export function buildCity({origin,elements,buildings,roads}){
     solid.prism(circle(r),0,.14,'#b3a8ac','#b3a8ac');
     solid.prism(circle(Math.max(1,r-1.6)),.14,.45,'#8a7a80','#3f9a6c');
     for(let i=0;i<14;i++){const a=hash(i,c[0])*Math.PI*2,d=hash(c[1],i)*Math.max(0,r-3),s=.8+hash(i,i)*1.2;solid.box(c[0]+Math.cos(a)*d,c[1]+Math.sin(a)*d,[Math.cos(a),Math.sin(a)],s,s,.45,.45+s*.9,i%3?'#2f7d58':'#c9b44a')}
-    for(let i=0;i<4;i++){
-      const a=i*Math.PI/2+.4,x=c[0]+Math.cos(a)*(r-1.2),z=c[1]+Math.sin(a)*(r-1.2),u=[-Math.sin(a),Math.cos(a)];
-      solid.box(x,z,u,.12,.12,.4,1.2,'#d8d4e0');
-      for(let k=0;k<5;k++)solid.box(x+u[0]*(k-2)*.34,z+u[1]*(k-2)*.34,u,.34,.1,1.1,1.75,k%2?'#ffffff':'#d8222c');
+    for(const {p,u} of roundaboutEntries(e.geometry.map(q=>XZ(q.lon,q.lat)),driveWays.filter(w=>!w.roundabout),driveWays)){
+      solid.box(p[0],p[1],u,.12,.12,0,2.5,'#9d99a8');
+      sign(group,p[0]-u[0]*.08,2.9,p[1]-u[1]*.08,[-u[0],-u[1]],1.1,1.1,c12Tex());
     }
   }
 

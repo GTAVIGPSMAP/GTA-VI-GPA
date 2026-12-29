@@ -55,7 +55,6 @@ body.three #side{top:22%}
 .mapboxgl-ctrl-bottom-left{bottom:calc(86px + env(safe-area-inset-bottom));left:190px}
 .mapboxgl-ctrl-bottom-right{bottom:calc(86px + env(safe-area-inset-bottom))}
 #mini .mapboxgl-control-container{display:none}
-#mini::after{content:'';position:absolute;left:50%;top:65%;width:14px;height:14px;margin:-7px;background:#fff;border:3px solid #111;border-radius:50%;z-index:2}
 #mini{position:relative}
 </style>
 <style>
@@ -120,6 +119,8 @@ body.open.car #opts{display:flex}
 .brandPin.many{width:36px;height:36px;border-radius:50%;background:#2b1b4a;border:3px solid #fff;color:#fff;font:900 14px/30px -apple-system,sans-serif}
 #poi{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:520px;margin:auto;z-index:6}
 #poi[hidden]{display:none}#poiClose{position:absolute;right:10px;top:16px;min-height:36px;color:inherit;background:#8884}
+#arrow svg,#cardArrow svg{width:40px;height:40px}.ringSign{width:34px;height:34px;filter:drop-shadow(0 2px 3px #0007)}.ringSign svg{width:100%;height:100%}
+.me{width:14px;height:14px;background:#fff;border:3px solid #111;border-radius:50%;box-sizing:content-box}
 #busCam.on{background:#5ff0e6;color:#140c24}
 #bus{display:none;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:10px 12px;z-index:4;max-height:62vh;flex-direction:column;gap:8px}
 body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #side{display:none}
@@ -190,7 +191,8 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
 
 <script type="module">
 import * as THREE from 'three';
-import {buildCity,disposeCity,overpassQuery} from './city.js?v=7';
+import {buildCity,disposeCity,overpassQuery} from './city.js?v=8';
+import {roundaboutSvg} from './roadside.js?v=1';
 import {initBus} from './bus.js?v=4';
 import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=1';
 
@@ -568,22 +570,36 @@ const geo=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordina
 // metry na piksele przy danym przybliżeniu (dla szerokości linii w metrach)
 const metres=m=>{const k=z=>m*512*2**z/(40075016*Math.cos(pos[1]*D));return ['interpolate',['exponential',2],['zoom'],12,k(12),22,k(22)]};
 function drawRoute(){
+  drawRings();
   const data=geo(route?route.coords:[]);
   for(const [m,main] of [[map,true],[miniMap,false]]){
     try{
-      if(m.getSource('route')){m.getSource('route').setData(data);if(main)m.getSource('route-base').setData(data);continue}
+      if(m.getLayer('route')){m.getSource('route').setData(data);if(main)m.getSource('route-base').setData(data);continue}
       const round={'line-cap':'round','line-join':'round'},emis=main?{'line-emissive-strength':1}:{};
       if(main){
         // wąska jezdnia pod trasą, pod warstwą miasta: gdzie mamy dane o drodze, zakrywa ją prawdziwa
         if(!m.getSource('route-base'))m.addSource('route-base',{type:'geojson',data});
-        m.addLayer({id:'route-road',type:'line',source:'route-base',slot:'middle',layout:round,paint:{'line-color':'#4a3f63','line-width':metres(5),'line-emissive-strength':.6}},m.getLayer('vice-city')?'vice-city':undefined);
+        if(!m.getLayer('route-road'))m.addLayer({id:'route-road',type:'line',source:'route-base',slot:'middle',layout:round,paint:{'line-color':'#4a3f63','line-width':metres(5),'line-emissive-strength':.6}},m.getLayer('vice-city')?'vice-city':undefined);
       }
-      m.addSource('route',{type:'geojson',data});
+      if(m.getSource('route'))m.getSource('route').setData(data);else m.addSource('route',{type:'geojson',data});
       m.addLayer({id:'route',type:'line',source:'route',...(main?{slot:'middle'}:{}),layout:round,paint:{'line-color':'#ff3d9e','line-width':main?metres(1):5,'line-opacity':.85,...(main?{'line-offset':metres(MODES[mode].lane)}:{}),...emis}});
     }catch(e){clearTimeout(drawRoute.t);drawRoute.t=setTimeout(drawRoute,700)} // styl jeszcze się ładuje
   }
 }
 miniMap.on('load',()=>{if(route)drawRoute()});
+// kropka jako znacznik mapy: zawsze dokładnie tam, gdzie auto, niezależnie od rozmiaru okienka
+const meDot=document.createElement('div');meDot.className='me';
+const me=new mapboxgl.Marker({element:meDot}).setLngLat(pos).addTo(miniMap);
+new ResizeObserver(()=>{if($('mini').clientWidth)miniMap.resize()}).observe($('mini'));
+// znaki ronda na trasie
+let ringSigns=[];
+function drawRings(){
+  for(const m of ringSigns)m.remove();
+  ringSigns=(route?.steps||[]).filter(s=>/^(roundabout|rotary)$/.test(s.maneuver.type)).map(s=>{
+    const el=document.createElement('div');el.className='ringSign';el.innerHTML=roundaboutSvg(s.maneuver.exit);
+    return new mapboxgl.Marker({element:el,anchor:'bottom'}).setLngLat(s.maneuver.location).addTo(map);
+  });
+}
 // pozycja auta na prawym pasie; bez trasy przyciąga do najbliższej ulicy
 let nearSegs=[],lane=0,carAt=shown.slice();
 // przesunięcie od osi na prawy pas; na wąskich i jednopasmowych jedziemy środkiem
@@ -681,7 +697,7 @@ function nearest(p){
   }
   return best;
 }
-function arrow(s){const m=s.maneuver,o=m.modifier||'';return m.type==='arrive'?'⚑':/round|rotary/.test(m.type)?'↻':o==='uturn'?'↶':o.includes('slight left')?'↖':o.includes('slight right')?'↗':o.includes('left')?'↰':o.includes('right')?'↱':'↑'}
+function arrow(s){const m=s.maneuver,o=m.modifier||'';return m.type==='arrive'?'⚑':o==='uturn'?'↶':o.includes('slight left')?'↖':o.includes('slight right')?'↗':o.includes('left')?'↰':o.includes('right')?'↱':'↑'}
 function speak(t){if(voiceOn&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';speechSynthesis.speak(u)}}
 $('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊 Lektor':'🔇 Lektor';if(voiceOn)speak('Lektor włączony')};
 async function api(url){const r=await fetch(url+(url.includes('?')?'&':'?')+'access_token='+mapboxgl.accessToken);if(!r.ok)throw Error('Mapbox '+r.status);return r.json()}
@@ -737,7 +753,8 @@ function updateNav(at){
   if(!route)return;
   alongNow=at;
   const next=route.steps.find(s=>s.at>at+8)||route.steps.at(-1),left=Math.max(0,route.total-at),toTurn=Math.max(0,next.at-at),t=next.maneuver.type==='arrive'&&toTurn>60?'Jedź do celu':next.maneuver.instruction||next.name||'';
-  $('arrow').textContent=$('cardArrow').textContent=arrow(next);$('dist').textContent=$('cardDist').textContent=fmt(toTurn);const exit=next.maneuver.exit,brief=/round|rotary/.test(next.maneuver.type)&&exit?`Na rondzie ${exit}. zjazd`:t;
+  const ring=/round|rotary/.test(next.maneuver.type);
+  for(const el of [$('arrow'),$('cardArrow')]){const html=ring?roundaboutSvg(next.maneuver.exit):arrow(next);if(el.dataset.icon!==html){el.dataset.icon=html;el.innerHTML=html}}$('dist').textContent=$('cardDist').textContent=fmt(toTurn);const exit=next.maneuver.exit,brief=/round|rotary/.test(next.maneuver.type)&&exit?`Na rondzie ${exit}. zjazd`:t;
   $('instr').textContent=$('cardInstr').textContent=brief;
   const sec=left/route.total*route.duration;
   $('title').textContent=fmt(left)+' · '+Math.ceil(sec/60)+' min';
@@ -850,7 +867,7 @@ function frame(now){
     map.jumpTo({center:ride?.ll||carAt,bearing:ride?rideBearing+=(((ride.heading-rideBearing)%360+540)%360-180)*(1-Math.exp(-dt*3)):shownHeading,zoom:ride?(view3d?18.4:16.3):view3d?MODES[mode].zoom:17.3,pitch:ride?(view3d?64:45):view3d?MODES[mode].pitch:58,
       padding:{top:h*(view3d?(wide?.34:.24):.16),bottom:wide?10:view3d?10:110,left:0,right:0}});
   }else map.triggerRepaint();
-  if(view3d&&now-miniAt>150){miniAt=now;miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}
+  if(view3d&&now-miniAt>150){miniAt=now;me.setLngLat(shown);miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:15.2,padding:{top:30,bottom:0,left:0,right:0}})}
 }
 requestAnimationFrame(frame);
 locate();

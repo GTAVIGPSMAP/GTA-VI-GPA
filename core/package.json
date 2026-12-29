@@ -1,1 +1,1 @@
-{ "name": "vice-gps-core", "private": true, "type": "module", "scripts": { "test": "node --experimental-strip-types --test test/*.test.ts", "check": "tsc -p .", "build": "tsc -p tsconfig.build.json" } }
+{ "name": "vice-gps-core", "private": true, "type": "module", "scripts": { "test": "node --experimental-strip-types --test test/*.test.ts test/*.test.mjs", "check": "tsc -p .", "build": "tsc -p tsconfig.build.json" } }
