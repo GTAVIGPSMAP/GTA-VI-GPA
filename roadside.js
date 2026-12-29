@@ -82,3 +82,31 @@ export function stationSpot(p,ways,occupied=()=>false){
   }
   return null;
 }
+
+/** Twarda reguła dla obiektów i znaczników: nigdy na jezdni. Punkt na drodze odsuwa w bok; null, gdy się nie da. */
+export function pushOff(p,ways,margin=2){
+  let q=p.slice();
+  for(let i=0;i<8;i++){
+    let hit=null;
+    for(const w of ways)for(let j=1;j<w.pts.length;j++){
+      const d=segDist(q,w.pts[j-1],w.pts[j]);
+      if(d<w.w/2+margin-1e-6&&(!hit||w.w/2+margin-d>hit.need))hit={need:w.w/2+margin-d,a:w.pts[j-1],b:w.pts[j],w:w.w};
+    }
+    if(!hit)return q;
+    const u=unit(hit.a,hit.b),r=rightOf(u),side=(q[0]-hit.a[0])*r[0]+(q[1]-hit.a[1])*r[1]<0?-1:1;
+    const t=(q[0]-hit.a[0])*u[0]+(q[1]-hit.a[1])*u[1],off=(hit.w/2+margin+.1)*side*(i>3?-1:1);
+    q=[hit.a[0]+u[0]*t+r[0]*off,hit.a[1]+u[1]*t+r[1]*off];
+  }
+  return null;
+}
+/** To samo dla [lng,lat] i surowych elementów OpenStreetMap. */
+export function offRoadLngLat(ll,elements,margin=4){
+  const ky=Math.PI/180*6378137,kx=Math.cos(ll[1]*Math.PI/180)*ky,ways=[];
+  for(const e of elements){
+    const h=e.tags?.highway;if(!h||!e.geometry||/^(footway|pedestrian|path|cycleway|steps)$/.test(h))continue;
+    if(!e.geometry.some(g=>Math.abs(g.lon-ll[0])*kx<120&&Math.abs(g.lat-ll[1])*ky<120))continue;
+    ways.push({pts:e.geometry.map(g=>[(g.lon-ll[0])*kx,-(g.lat-ll[1])*ky]),w:/service|track/.test(h)?3.4:/primary|secondary|trunk|motorway/.test(h)?7:5.6});
+  }
+  const q=pushOff([0,0],ways,margin);
+  return q?[ll[0]+q[0]/kx,ll[1]-q[1]/ky]:ll;
+}

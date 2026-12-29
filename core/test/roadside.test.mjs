@@ -34,3 +34,18 @@ test('wiata stacji nie stoi na jezdni', async () => {
   const s = stationSpot([3, 0], street);
   assert.ok(Math.abs(s.c[0]) - 6.5 >= 4.2, String(s.c));
 });
+test('obiekt z jezdni jest odsuwany, z pobocza zostaje', async () => {
+  const { pushOff } = await import('../../roadside.js');
+  const q = pushOff([1, 0], [way([[0, -50], [0, 50]])], 2);
+  assert.ok(q[0] > 5.3, String(q));
+  assert.deepEqual(pushOff([20, 0], [way([[0, -50], [0, 50]])], 2), [20, 0]);
+});
+test('ruch trzyma się prawego pasa i nie wjeżdża w kierowcę', async () => {
+  const { createSim } = await import('../../trafficsim.js');
+  let n = 0;
+  const sim = createSim([way([[0, 300], [0, -300]], { w: 7, oneway: true, lanes: 2 })], () => ((n += 0.137) % 1), 5);
+  let cars = [];
+  for (let i = 0; i < 300; i++) cars = sim.step(0.1, [1.75, 0]);
+  assert.ok(cars.length > 0);
+  assert.ok(cars.every((c) => Math.abs(c.p[0] - 1.75) < 0.01 && Math.hypot(c.p[0] - 1.75, c.p[1]) > 6));
+});

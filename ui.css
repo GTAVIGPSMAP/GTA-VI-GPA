@@ -1,0 +1,42 @@
+/* Kokpit: matowe ciemne szkło, cienkie obramowania, jedna skala typografii. */
+:root{
+  --ui-bg:rgba(14,16,20,.82);--ui-bg-2:rgba(255,255,255,.06);--ui-line:rgba(255,255,255,.11);
+  --ui-text:#f2f4f7;--ui-muted:#98a1ad;--ui-accent:#ff3d9e;--ui-cyan:#4fd8d0;
+  --ui-warn:#ffb020;--ui-over:#ff4d4f;
+  --ui-r:14px;--ui-r-s:10px;--ui-blur:blur(18px) saturate(1.2);
+  --ui-shadow:0 10px 30px rgba(0,0,0,.35);
+  --ui-font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --pink:var(--ui-accent);--cyan:var(--ui-cyan);--glass:var(--ui-bg);--line:var(--ui-line);
+}
+html,body,button,input{font-family:var(--ui-font);color:var(--ui-text)}
+.box,.pill,#side button{background:var(--ui-bg);border:1px solid var(--ui-line);box-shadow:var(--ui-shadow);backdrop-filter:var(--ui-blur);-webkit-backdrop-filter:var(--ui-blur)}
+button{background:var(--ui-bg-2);border-color:var(--ui-line);border-radius:var(--ui-r-s);font-weight:600;letter-spacing:.01em}
+button.main{background:var(--ui-accent);color:#fff}
+.pill{border-radius:var(--ui-r);font-weight:600;font-size:13px}
+/* manewr: zawsze u góry, odległość ważniejsza niż opis */
+#nav,body.three.nav #nav{display:none}
+body.nav #nav,body.three.nav #nav{display:flex;gap:14px;padding:12px 14px;border-radius:var(--ui-r)}
+body.nav #card,body.three.nav #card{display:none}
+body.nav #bar{order:2;margin:8px 0 0}
+body.nav #top,body.three.nav #top{display:flex;flex-direction:column}
+#arrow{width:58px;height:58px;border-radius:var(--ui-r-s);background:var(--ui-bg-2);color:var(--ui-text);border:1px solid var(--ui-line)}
+#dist{font:700 30px/1.05 var(--ui-font);color:var(--ui-text);font-variant-numeric:tabular-nums}
+#instr{font-weight:500;font-size:14px;color:var(--ui-muted)}
+body.nav:not(.three) #status,body.nav #status{top:calc(168px + env(safe-area-inset-top))}
+/* dolny panel: limit, prędkość, czas */
+#bottom{border-radius:18px}
+#head{color:var(--ui-muted);font-weight:600}
+#speed{font:700 38px/1 var(--ui-font);font-style:normal;font-variant-numeric:tabular-nums}
+#speed small{color:var(--ui-muted);font-weight:600}
+#speed[data-level=warn] #kmh{color:var(--ui-warn)}#speed[data-level=over] #kmh{color:var(--ui-over)}
+#limit{box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#info{color:var(--ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#info b{font:600 18px/1.3 var(--ui-font);color:var(--ui-text);font-variant-numeric:tabular-nums}
+#go{border-radius:var(--ui-r)}
+#modes button.on,#opts button.on,#picks button.on,#busCam.on{background:var(--ui-text);color:#101216}
+/* minimapa */
+#mini{border:1px solid var(--ui-line);border-radius:var(--ui-r);box-shadow:var(--ui-shadow)}
+.me{background:var(--ui-accent);border-color:#fff}
+.brandPin svg{transform:scale(.82);transform-origin:50% 100%}
+/* winieta rośnie z prędkością */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.15;background:radial-gradient(120% 90% at 50% 55%,transparent 52%,rgba(4,6,12,.95) 100%)}
+body.busing #fx{display:none}

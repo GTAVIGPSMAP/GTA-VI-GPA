@@ -6,6 +6,7 @@ import {pinStyle,pinSvg,poiCard,cluster} from './vice/poi/pins.js';
 import {poiSheetHtml} from './vice/ui/poiSheet.js';
 import {isOpen} from './vice/poi/openingHours.js';
 import {cumulative,distance,project} from './vice/geo.js';
+import {offRoadLngLat} from './roadside.js?v=3';
 
 export {speedLimitsFromLegs};
 const $=id=>document.getElementById(id);
@@ -44,7 +45,7 @@ export function initLimit(get){
 }
 
 /** Pinezki marek wokół Ciebie i karta z przyciskiem „Dodaj przystanek”. */
-export function initPoi({map,getPos,getRoute,addStop}){
+export function initPoi({map,getPos,getRoute,addStop,getElements=()=>[]}){
   let pois=[],at=null,busy=false,retry=0,selected=null,markers=new Map(),on=stored('viceBrands','1')==='1';
   const label=()=>$('brands').textContent=on?'📍 Marki: wł.':'📍 Marki: wył.';
   label();
@@ -83,7 +84,7 @@ export function initPoi({map,getPos,getRoute,addStop}){
         const el=document.createElement('button');el.className=g.count>1?'brandPin many':'brandPin';
         if(g.count>1){el.textContent=g.count;el.setAttribute('aria-label',g.count+' miejsc');el.onclick=()=>map.easeTo({center:g.position,zoom:map.getZoom()+2})}
         else{el.innerHTML=pinSvg(pinStyle(p,state,theme()));el.setAttribute('aria-label',p.name);el.onclick=e=>{e.stopPropagation();show(p)}}
-        m=new mapboxgl.Marker({element:el,anchor:g.count>1?'center':'bottom'}).setLngLat(g.position).addTo(map);
+        m=new mapboxgl.Marker({element:el,anchor:g.count>1?'center':'bottom'}).setLngLat(g.count>1?g.position:offRoadLngLat(g.position,getElements())).addTo(map); // pinezka nigdy na jezdni
       }else markers.delete(key);
       next.set(key,m);
     }

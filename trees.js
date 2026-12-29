@@ -15,7 +15,7 @@ function crown(blobs){
   const out=new THREE.BufferGeometry();
   out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));out.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return out;
 }
-const LEAVES=['#4f7a3a','#5f8a42','#44693a','#6e8f4c','#557f45'],NEEDLES=['#2f5138','#3a5f40'];
+const LEAVES=['#3c5c2e','#4a6b33','#35502c','#566f3a','#41603a','#5c6b38'],NEEDLES=['#223d2b','#2c4a32'];
 /** list: [{x,z,needle}] → grupa instancji */
 export function makeTrees(list){
   const group=new THREE.Group(),crowns=[];
@@ -29,7 +29,7 @@ export function makeTrees(list){
     if(!items.length)return null;
     const mesh=new THREE.InstancedMesh(geo,mat,items.length);
     items.forEach((t,i)=>{
-      const a=hash(t.x,t.z),s=.75+hash(t.z,t.x)*.55;
+      const a=hash(t.x,t.z),s=.65+hash(t.z,t.x)*.8;
       mesh.setMatrixAt(i,m.compose(new THREE.Vector3(t.x,0,t.z),q.setFromAxisAngle(up,a*6.28),new THREE.Vector3(s,s*(.9+a*.25),s)));
       if(palette)mesh.setColorAt(i,new THREE.Color(palette[a*palette.length|0]));
     });

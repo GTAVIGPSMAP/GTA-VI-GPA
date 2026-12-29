@@ -1,8 +1,10 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot} from './roadside.js?v=2';
-import {makeTrees} from './trees.js?v=1';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=3';
+import {makeTrees} from './trees.js?v=2';
+import {LIGHT} from './atmosphere.js?v=1';
+import {makeCars} from './traffic.js?v=1';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -34,7 +36,7 @@ export function brandOf(tags){
 
 export const overpassQuery=(lng,lat,r=700)=>{
   const a=`(around:${r},${lat},${lng})`;
-  return `[out:json][timeout:25];(nwr${a}[shop~"^(supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];node${a}[natural=tree];way${a}[natural=tree_row];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;(way(around:600,${lat},${lng})[building];relation(around:600,${lat},${lng})[building];);out geom 5000;way(around:600,${lat},${lng})[railway~"^(rail|light_rail|tram)$"][bridge];out geom 200;`;
+  return `[out:json][timeout:25];(nwr${a}[shop~"^(supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];node${a}[natural=tree];way${a}[natural=tree_row];node${a}[highway=crossing];way${a}[barrier~"^(guard_rail|fence)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;(way(around:600,${lat},${lng})[building];relation(around:600,${lat},${lng})[building];);out geom 5000;way(around:600,${lat},${lng})[railway~"^(rail|light_rail|tram)$"][bridge];out geom 200;`;
 };
 
 /* ---------- zbieranie trójkątów z cieniowaniem w kolorach wierzchołków ---------- */
@@ -124,6 +126,34 @@ function c12Tex(){
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(roundaboutSvg());
   return t;
 }
+function canvasSign(key,draw){
+  if(texCache.has(key))return texCache.get(key);
+  const c=document.createElement('canvas');c.width=c.height=128;draw(c.getContext('2d'));
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;texCache.set(key,t);return t;
+}
+const limitTex=v=>canvasSign('v'+v,x=>{x.fillStyle='#c8141e';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(64,64,48,0,7);x.fill();x.fillStyle='#111';x.font='900 56px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(v,64,68)});
+const crossingTex=()=>canvasSign('d6',x=>{x.fillStyle='#1553b7';x.fillRect(2,2,124,124);x.fillStyle='#fff';x.beginPath();x.moveTo(64,14);x.lineTo(116,108);x.lineTo(12,108);x.fill();
+  x.strokeStyle='#111';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(66,54);x.lineTo(60,78);x.lineTo(48,96);x.moveTo(60,78);x.lineTo(78,96);x.moveTo(50,70);x.lineTo(76,68);x.stroke();x.fillStyle='#111';x.beginPath();x.arc(68,44,8,0,7);x.fill()});
+const backTex=()=>canvasSign('back',x=>{x.fillStyle='#7d828a';x.beginPath();x.arc(64,64,60,0,7);x.fill()});
+// asfalt: ziarno, łaty o różnej szorstkości i połysk przy patrzeniu pod płaskim kątem
+function asphaltMaterial(){
+  return new THREE.ShaderMaterial({side:THREE.DoubleSide,depthWrite:false,vertexColors:true,
+    uniforms:{tint:{value:new THREE.Color('#ffffff')},sheen:{value:new THREE.Vector4(.7,.76,.85,.12)},eye:{value:new THREE.Vector3(0,6,0)}},
+    vertexShader:`varying vec3 vColor2;varying vec3 vP;void main(){vColor2=color;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`uniform vec3 tint;uniform vec4 sheen;uniform vec3 eye;varying vec3 vColor2;varying vec3 vP;
+      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){
+        float d=distance(vP,eye);
+        float grain=(n(vP.xz*9.0)-.5)*.22*(1.0-smoothstep(12.0,45.0,d))+(n(vP.xz*1.7)-.5)*.1;
+        float patchy=n(vP.xz*.13);
+        vec3 c=vColor2*tint*(1.0+grain+(patchy-.5)*.16);
+        float graze=pow(1.0-clamp((eye.y-vP.y)/max(d,.001),0.0,1.0),6.0);
+        c+=sheen.rgb*sheen.a*graze*(.35+.65*patchy)*(1.0-smoothstep(90.0,260.0,d));
+        gl_FragColor=vec4(c,1.0);
+        #include <colorspace_fragment>
+      }`});
+}
 // tablica na ścianie: n = kierunek na zewnątrz, napis czytelny od strony patrzącego
 function sign(group,x,y,z,n,w,h,tex){
   const r=[n[1],-n[0]],hw=w/2,pts=[[x-r[0]*hw,y-h/2,z-r[1]*hw],[x+r[0]*hw,y-h/2,z+r[1]*hw],[x+r[0]*hw,y+h/2,z+r[1]*hw],[x-r[0]*hw,y+h/2,z-r[1]*hw]];
@@ -170,6 +200,8 @@ function facade(style,v){
       if(style==='cegla'){x.fillStyle='#c8262c';x.fillRect(wx-5,wy-5,w+10,h+10);x.fillStyle='#e9d8c0';x.fillRect(wx-6,wy-10,w+12,5)}
       x.fillStyle=style==='szpital'?'#c9d8e4':'#f4efe6';x.fillRect(wx-2,wy-2,w+4,h+4);
       x.fillStyle='#35506b';x.fillRect(wx,wy,w,h);
+      x.fillStyle='rgba(0,0,0,.42)';x.fillRect(wx,wy,w,4);x.fillRect(wx,wy,3,h); // cień we wnęce
+      x.fillStyle='rgba(255,255,255,.5)';x.fillRect(wx-4,wy+h+2,w+8,3);x.fillStyle='rgba(0,0,0,.3)';x.fillRect(wx-4,wy+h+5,w+8,3); // parapet
       x.fillStyle='rgba(190,225,255,.35)';x.fillRect(wx,wy,w,h*.4);
       x.fillStyle=style==='szpital'?'#c9d8e4':'#f4efe6';x.fillRect(wx+w/2-1,wy,2,h);if(/familok|cegla|kamienica/.test(style))x.fillRect(wx,wy+h*.38,w,2);
       if(rnd()<(style==='hala'?.2:style==='szpital'?.6:/familok|cegla/.test(style)?.22:style==='blok'?.2:.3)){g.fillStyle=['#ffd9a0','#ffeac2','#f4b56a','#ffd9a0',/familok|cegla/.test(style)?'#ffcf8a':'#bfe9ff'][rnd()*5|0];g.fillRect(wx+1,wy+1,w/2-2,h-2);g.fillRect(wx+w/2+1,wy+1,w/2-2,h-2)}
@@ -342,7 +374,7 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
     const road=nearRoad(o.c);
     if(!small&&road.d<60&&road.d>10){
       const dir=[(o.c[0]-road.q[0])/road.d,(o.c[1]-road.q[1])/road.d],x=road.q[0]+dir[0]*6+road.u[0]*16,z=road.q[1]+dir[1]*6+road.u[1]*16;
-      if(!houseAt([x,z])){
+      if(!houseAt([x,z])&&pushOff([x,z],streets,1.6)?.[0]===x){
         solid.box(x,z,road.u,.3,.3,0,4,'#8d8794');solid.box(x,z,road.u,.35,2.8,3.8,5,b.band);
         for(const s of [1,-1])sign(group,x+road.u[0]*.2*s,4.4,z+road.u[1]*.2*s,[road.u[0]*s,road.u[1]*s],2.6,.9,textTex(b.name,b.bg,b.fg));
       }
@@ -494,7 +526,7 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
         const x=o.c[0]+u[0]*s+v[0]*t,z=o.c[1]+u[1]*s+v[1]*t;if(!inside(x,z,p))continue;
         solid.box(x+u[0]*1.35,z+u[1]*1.35,v,4.8,.12,.08,.13,'#e9e4f2');
         const r=hash(Math.round(x*3),Math.round(z*3));
-        if(r<.38&&cars<60){
+        if(r<.38&&cars<60&&pushOff([x,z],streets,1.6)?.every((v,i)=>v===[x,z][i])){
           cars++;const c=colors[Math.floor(r*97)%colors.length];
           solid.box(x,z,v,4.2,1.85,.35,1,c);solid.box(x,z,v,2.2,1.7,1,1.55,'#2a3550');solid.box(x,z,v,1.6,1.72,1.55,1.64,c);
           for(const a of [-1.3,1.3])solid.box(x+v[0]*a,z+v[1]*a,v,.7,1.95,.02,.55,'#17141f');
@@ -571,14 +603,14 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
     if(b.generic){ // zwykły sklepik: budynek zostaje sobą, dochodzi witryna z szyldem
       if(house)front(s.p,house,b);
       else{
-        const road=nearRoad(s.p),u=road.u,v=[-u[1],u[0]],[x,z]=s.p;
+        const road=nearRoad(s.p),u=road.u,v=[-u[1],u[0]],spot=pushOff(s.p,streets,5);if(!spot)continue;const [x,z]=spot;
         const p=[[-4,-3],[4,-3],[4,3],[-4,3]].map(([a,c])=>[x+u[0]*a+v[0]*c,z+u[1]*a+v[1]*c]);
         const h={p,c:s.p,h:3.4,a:48,type:'house',o:obb(p)};houses.push(h);front(s.p,h,b);
       }
       continue;
     }
     if(!ring){ // brak budynku w danych: mały pawilon
-      const road=nearRoad(s.p),u=road.u,v=[-u[1],u[0]],[x,z]=s.p;
+      const road=nearRoad(s.p),u=road.u,v=[-u[1],u[0]],spot=pushOff(s.p,streets,5);if(!spot)continue;const [x,z]=spot;
       store([[-4,-3],[4,-3],[4,3],[-4,3]].map(([a,c])=>[x+u[0]*a+v[0]*c,z+u[1]*a+v[1]*c]),3,b);continue;
     }
     const size=Math.abs(area(ring)),big=size<700||(s.tags.shop==='supermarket'&&size<9000);
@@ -613,12 +645,27 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
     const seedA=Math.round(h.c[0]/3),seedB=Math.round(h.c[1]/3),r=hash(seedA,seedB);
     const style=styleOf(h);kinds[style]=(kinds[style]||0)+1;
     if(style==='garaz'){solid.prism(grow(h.p,.15),0,h.h+.7,['#b9a9a2','#a49bb0','#c2b49a'][r*3|0],'#6d6478');continue}
-    for(const e of edges(h.p)){const d=1.3;shade.quad([e.a[0],.045,e.a[1]],[e.b[0],.045,e.b[1]],[e.b[0]+e.n[0]*d,.045,e.b[1]+e.n[1]*d],[e.a[0]+e.n[0]*d,.045,e.a[1]+e.n[1]*d],'#150c28')}
+    for(const e of edges(h.p)){const d=2;shade.quad([e.a[0],.045,e.a[1]],[e.b[0],.045,e.b[1]],[e.b[0]+e.n[0]*d,.045,e.b[1]+e.n[1]*d],[e.a[0]+e.n[0]*d,.045,e.a[1]+e.n[1]*d],'#150c28')}
     const S=STYLES[style],v=Math.floor(r*997)%S.walls.length,H=h.h+.7,roof=h.roofColour||S.roofs[Math.floor(r*613)%S.roofs.length];
     addWalls(h,style,H,v);
     // strop zamyka bryłę
     const ring=orient(h.p);
     for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(ring.map(q=>new THREE.Vector2(q[0],q[1])),[]))solid.tri([ring[i][0],H,ring[i][1]],[ring[k][0],H,ring[k][1]],[ring[j][0],H,ring[j][1]],'#6d6478');
+    if(Math.hypot(...h.c)<240&&/familok|cegla|kamienica|blok|domek/.test(style)){
+      solid.prism(grow(h.p,.12),0,.55,'#6e6862',null); // cokół
+      if(style!=='domek')solid.prism(grow(h.p,.32),H-.28,H-.02,'#cfc6b8',null); // gzyms
+      if(style==='blok'||style==='kamienica'){
+        const e=edges(h.p).filter(q=>q.l>9).sort((a,b)=>nearRoad(a.m).d-nearRoad(b.m).d)[0];
+        if(e){
+          const u=[(e.b[0]-e.a[0])/e.l,(e.b[1]-e.a[1])/e.l];
+          for(let y=3.1;y<H-1.6;y+=style==='blok'?2.9:3.5)for(let s=2.6;s<e.l-2;s+=6.4){
+            const x=e.a[0]+u[0]*s+e.n[0]*.55,z=e.a[1]+u[1]*s+e.n[1]*.55;
+            solid.box(x,z,u,2.2,1.1,y-.14,y,'#b9b3aa');solid.box(x+e.n[0]*.5,z+e.n[1]*.5,u,2.2,.07,y+.85,y+.95,'#3d4046');
+            for(const k of [-1.05,0,1.05])solid.box(x+e.n[0]*.5+u[0]*k,z+e.n[1]*.5+u[1]*k,u,.07,.07,y,y+.9,'#3d4046');
+          }
+        }
+      }
+    }
     const o=h.o;if(!o)continue;
     // „kostka”: kwadratowy dom z płaskim dachem, częsty w polskich miastach
     const cube=style==='domek'&&o.len/o.wid<1.25&&h.a>=70&&!h.tags?.['roof:shape']&&hash(seedB,seedA)<.2;
@@ -661,6 +708,7 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
       }
       strip(asphalt,a,b,0,s.w,.055,color);
       disc(asphalt,b,half,.055,color);
+      if(s.main)for(const d of [1,-1])strip(asphalt,a,b,d*(half-.14),.28,.058,'#35363b'); // rynsztok
       roadList.push({a,b,w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service});
     }
     disc(asphalt,pts[0],half,.055,color);
@@ -677,6 +725,55 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
 
   /* sygnalizatory: przy prawej krawędzi, jeden na wlot */
   for(const s of placeSignals(signalNodes,driveWays))signalPole(s.p,s.u);
+
+  /* rynsztok, przejścia, znaki, bariery, auta w zatokach */
+  const plate=(x,z,u,tex,y,size)=>{ // tarcza od przodu, szary tył
+    sign(group,x-u[0]*.04,y,z-u[1]*.04,[-u[0],-u[1]],size,size,tex);
+    sign(group,x+u[0]*.04,y,z+u[1]*.04,[u[0],u[1]],size,size,backTex());
+    solid.box(x,z,u,.08,.08,0,y-size/2,'#8d9298');
+  };
+  const parked=[],signs=[],signAt=(p,u,half,tex,kind,gap,size)=>{
+    const r=[-u[1],u[0]],q=[p[0]+r[0]*(half+1),p[1]+r[1]*(half+1)];
+    if(Math.hypot(...q)>330||signs.some(o=>o.kind===kind&&Math.hypot(o.p[0]-q[0],o.p[1]-q[1])<gap)||houseAt(q)||pushOff(q,streets,.5)?.[0]!==q[0])return;
+    signs.push({p:q,kind});plate(q[0],q[1],u,tex,2.5,size);
+  };
+  for(const e of elements){
+    const t=e.tags||{};
+    if(e.type==='node'&&t.highway==='crossing'&&t.crossing!=='unmarked'){
+      const p=XZ(e.lon,e.lat);if(Math.hypot(...p)>380)continue;
+      const road=roadList.find(q=>!q.service&&segDist(p,q.a,q.b).d<1.5);if(!road)continue;
+      const u=segDist(p,road.a,road.b).u,r=[-u[1],u[0]];
+      for(let k=-road.w/2+.5;k<road.w/2-.3;k+=1){const c=[p[0]+r[0]*k,p[1]+r[1]*k];strip(paint,[c[0]-u[0]*1.6,c[1]-u[1]*1.6],[c[0]+u[0]*1.6,c[1]+u[1]*1.6],0,.5,.1,'#eceae4')}
+      for(const d of [1,-1]){const du=[u[0]*d,u[1]*d];signAt([p[0]-du[0]*2,p[1]-du[1]*2],du,road.w/2,crossingTex(),'x'+d,25,.75)}
+    }
+    if(e.type==='way'&&/^(guard_rail|fence)$/.test(t.barrier)&&e.geometry){
+      const pts=e.geometry.map(q=>XZ(q.lon,q.lat)),rail=t.barrier==='guard_rail';
+      for(let i=1;i<pts.length;i++){
+        const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5||Math.hypot(...a)>300)continue;
+        if(++step%30===0)yield;
+        const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+        for(const y of rail?[.55]:[.5,1.05])solid.box(x,z,u,l,.08,y,y+(rail?.3:.06),rail?'#a7adb4':'#4a4c50');
+        for(let d=0;d<=l;d+=rail?4:2.5)solid.box(a[0]+u[0]*d,a[1]+u[1]*d,u,.1,.1,0,rail?.85:1.15,'#6e737a');
+      }
+    }
+    if(e.type!=='way'||!t.highway||!e.geometry)continue;
+    const spec=roadSpec(t);if(spec.walk||spec.service)continue;
+    const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
+    if(!pts.some(p=>Math.hypot(...p)<330))continue;
+    const limit=parseInt(t.maxspeed,10);
+    if(limit&&spec.main&&pts.length>1){const l=Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1])||1;signAt(pts[0],[(pts[1][0]-pts[0][0])/l,(pts[1][1]-pts[0][1])/l],spec.w/2,limitTex(limit),'v'+limit,200,.75)}
+    // auta tylko tam, gdzie mapa mówi, że się parkuje przy jezdni
+    const bay=side=>/^(lane|street_side|on_kerb|half_on_kerb|parallel)$/.test(t['parking:'+side]||t['parking:both']||t['parking:lane:'+side]||t['parking:lane:both']||'');
+    for(const [side,dir] of [['right',1],['left',-1]])if(bay(side))for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=[(b[0]-a[0])/l,(b[1]-a[1])/l],r=[-u[1],u[0]];
+      for(let d=6;d<l-6;d+=6.2){
+        const x=a[0]+u[0]*d+r[0]*dir*(spec.w/2+1.1),z=a[1]+u[1]*d+r[1]*dir*(spec.w/2+1.1),h=hash(Math.round(x),Math.round(z));
+        if(h<.5||Math.hypot(x,z)>260)continue;
+        if(++step%10===0)yield;
+        parked.push({p:[x,z],u:[u[0]*dir,u[1]*dir],color:h*97|0});
+      }
+    }
+  }
 
   /* wiadukty kolejowe nad ulicami */
   for(const e of elements){
@@ -767,12 +864,15 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
   }
   yield;
   const trees=makeTrees(treeList);group.add(trees.group);
+  const stands=makeCars(Math.max(1,parked.length));stands.set(parked);stands.setNight(false);group.add(stands.group);
+  for(const t of treeList)if(Math.hypot(t.x,t.z)<260)disc(shade,[t.x,t.z],1.7,.066,'#0c0c10');
   yield;
 
+  const sheen=asphaltMaterial();
   const solidMesh=solid.mesh(),glowMesh=glow.mesh(),haloMesh=halos.mesh({transparent:true,opacity:.13,depthWrite:false,blending:THREE.AdditiveBlending});
   group.add(solidMesh,glowMesh,haloMesh);
   const shadeMesh=shade.mesh({transparent:true,opacity:.26,depthWrite:false});group.add(shadeMesh);
-  const flat=[walk,asphalt,paint].map((m,i)=>{const mesh=m.mesh({depthWrite:false});mesh.renderOrder=i-3;group.add(mesh);return mesh});
+  const flat=[walk,asphalt,paint].map((m,i)=>{const mesh=m.mesh({depthWrite:false});if(m===asphalt){mesh.material.dispose();mesh.material=sheen}mesh.renderOrder=i-3;group.add(mesh);return mesh});
   const textured=[],windowsLit=[];
   for(const w of walls.values()){
     const g=new THREE.BufferGeometry(),f=facade(w.style,w.v);
@@ -781,18 +881,21 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
     const lit=new THREE.Mesh(g.clone(),new THREE.MeshBasicMaterial({map:f.lit,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
     base.frustumCulled=lit.frustumCulled=false;group.add(base,lit);textured.push(base);windowsLit.push(lit);
   }
-  const setPhase=phase=>{
-    solidMesh.material.color.set({day:'#ffffff',dusk:'#dcc5bc',night:'#767a92'}[phase]);
-    for(const m of trees.crowns)m.color.set({day:'#ffffff',dusk:'#d8bfa8',night:'#5a6482'}[phase]);
-    glowMesh.material.color.set(phase==='day'?'#cfd8e0':'#ffffff');
-    haloMesh.visible=phase==='night';
-    for(const m of flat)m.material.color.set({day:'#ffffff',dusk:'#d6c3bd',night:'#777b96'}[phase]);
-    for(const m of textured)m.material.color.set({day:'#ffffff',dusk:'#e6ccbc',night:'#8d8b98'}[phase]);
-    for(const m of windowsLit)m.visible=phase!=='day';
+  const setLight=l=>{ // preset z atmosphere.js
+    solidMesh.material.color.set(l.tint);shadeMesh.material.opacity=l.name==='night'?.2:.3;
+    for(const m of trees.crowns)m.color.set(l.crown);
+    for(const m of stands.paint)m.color.set(l.tint);
+    for(const m of [...flat,...textured])if(m.material!==sheen)m.material.color.set(l.tint);
+    sheen.uniforms.tint.value.set(l.tint);sheen.uniforms.sheen.value.fromArray(l.sheen);
+    const dark=l.name==='night'||l.name==='tunnel';
+    haloMesh.visible=dark;for(const m of windowsLit)m.visible=dark||l.name==='golden';
+    glowMesh.material.color.set(dark||l.name==='golden'?'#ffffff':'#cfd8e0');
   };
+  const setEye=(x,y,z)=>sheen.uniforms.eye.value.set(x,y,z);
+  const setPhase=phase=>setLight({name:{day:'midday',dusk:'golden',night:'night'}[phase],...LIGHT[{day:'midday',dusk:'golden',night:'night'}[phase]]});
   const lngLat=r=>r.map(([x,z])=>[origin[0]+x/kx,origin[1]-z/ky]);
   const ll=p=>[origin[0]+p[0]/kx,origin[1]-p[1]/ky];
-  return {group,setPhase,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service})),exclude:exclude.map(lngLat),stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9}};
+  return {group,setPhase,setLight,setEye,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service})),exclude:exclude.map(lngLat),stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9}};
 }
 
 export function disposeCity(city){
