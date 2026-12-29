@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Vice GPS Mapbox</title>
-<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.css">
+<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.css">
 <style>
 :root{--pink:#ff4fa3;--cyan:#5ff0e6;--gold:#ffd27a;--glass:rgba(18,11,34,.82);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -144,7 +144,7 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
 #bus small{font-size:9px;opacity:.55}
 </style>
 <link rel="stylesheet" href="./ui.css?v=2">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl.js"></script>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -195,8 +195,8 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
 
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=1';
-import {radarMarker,paintRadar} from './radar.js?v=1';
+import {CONFIG} from './config.js?v=2';
+import {radarMarker,paintRadar} from './radar.js?v=2';
 import {streetName} from './street.js?v=1';
 import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=12';
 import {lighting} from './atmosphere.js?v=2';
@@ -226,9 +226,9 @@ let driving=false,testing=false,testAt=0,view3d=true,follow=true,voiceOn=false,s
 
 /* ---------- tryb podróży ---------- */
 const MODES={
-  car:{profile:'driving-traffic',zoom:20.05,pitch:80,test:13,off:60,arrive:20,warn:300,now:60,lane:1.6},
-  bike:{profile:'cycling',zoom:20.4,pitch:79,test:5,off:40,arrive:15,warn:150,now:30,lane:0},
-  walk:{profile:'walking',zoom:20.6,pitch:78,test:3,off:35,arrive:12,warn:80,now:20,lane:0}
+  car:{profile:'driving-traffic',zoom:20.45,pitch:77,test:13,off:60,arrive:20,warn:300,now:60,lane:1.6},
+  bike:{profile:'cycling',zoom:20.7,pitch:76,test:5,off:40,arrive:15,warn:150,now:30,lane:0},
+  walk:{profile:'walking',zoom:20.9,pitch:75,test:3,off:35,arrive:12,warn:80,now:20,lane:0}
 };
 let mode='car',pref='fast',avoid={},options=[],routeSeq=0,via=null,alongNow=0; // via = dodany przystanek
 try{const o=JSON.parse(localStorage.getItem('viceTravel'))||{};mode=MODES[o.mode]?o.mode:'car';pref=o.pref==='eco'?'eco':'fast';avoid=o.avoid||{}}catch(e){}
@@ -962,7 +962,7 @@ setInterval(()=>{
 
 /* ---------- pętla ---------- */
 let braking=0;
-let last=performance.now(),miniAt=0,rideBearing=0,fovNow=0,blend=1,prevHeading=0,prevSpeed=0,tilt={roll:0,pitch:0};
+let last=performance.now(),miniAt=0,rideBearing=0,blend=1,prevHeading=0,prevSpeed=0,tilt={roll:0,pitch:0};
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
@@ -993,8 +993,6 @@ function frame(now){
     // patrzymy kawałek przed auto; blend: 0 = widok 2D, 1 = widok 3D
     const C=CONFIG.camera,M=MODES[mode],mix=(a,b)=>a+(b-a)*blend;
     const ahead=ride?0:mix(0,C.ahead[mode]),hr=shownHeading*D,look=[carAt[0]+Math.sin(hr)*ahead/(Math.cos(carAt[1]*D)*D*R),carAt[1]+Math.cos(hr)*ahead/(D*R)];
-    const fov=Math.round(mix(C.fov2d,C.fov3d)*4)/4;
-    if(fov!==fovNow){fovNow=fov;map.setVerticalFieldOfView?.(fov)}
     map.jumpTo({center:ride?.ll||look,bearing:ride?rideBearing+=(((ride.heading-rideBearing)%360+540)%360-180)*(1-Math.exp(-dt*3)):shownHeading,zoom:ride?(view3d?18.4:16.3):mix(C.zoom2d,M.zoom),pitch:ride?(view3d?64:45):mix(C.pitch2d,M.pitch),
       padding:{top:h*mix(C.top.flat,wide?C.top.wide:C.top.portrait),bottom:wide?10:mix(110,10),left:0,right:0}});
   }else map.triggerRepaint();
@@ -1002,7 +1000,13 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 locate();
-say('Ładowanie mapy…');
+say('Czekam na GPS… (zezwól na lokalizację)',true);
+// błędy widać na ekranie telefonu; ?debug w adresie pokazuje stan kamery
+addEventListener('error',e=>say('Błąd: '+e.message,true));
+if(new URLSearchParams(location.search).has('debug')){
+  const box=document.createElement('pre');box.style.cssText='position:fixed;z-index:9;left:8px;top:35%;font:11px/1.4 monospace;background:#000c;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
+  setInterval(()=>box.textContent=`zoom ${map.getZoom?.().toFixed(2)}\npitch ${map.getPitch?.().toFixed(0)}\nfollow ${follow}  palec ${touching}\nGPS ${hasFix?'jest':'brak'}\nmapbox ${mapboxgl.version}`,500);
+}
 </script>
 </body>
 </html>

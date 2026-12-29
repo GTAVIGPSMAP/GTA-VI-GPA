@@ -4,10 +4,10 @@ export const CONFIG={
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć
   streetLabelsIn3D:false,    // nazwy ulic na jezdni tylko w 2D; w 3D nazwa jest w HUD-ie
   camera:{
-    fov3d:50,fov2d:36.87,pitch2d:56,zoom2d:17.3,
+    pitch2d:58,zoom2d:17.3,
     blendRate:5,             // szybkość przejścia 2D↔3D (większe = szybciej)
-    ahead:{car:16,bike:7,walk:7},
-    top:{portrait:.2,wide:.3,flat:.16}
+    ahead:{car:10,bike:5,walk:5},
+    top:{portrait:.24,wide:.34,flat:.16}
   },
   radar:{zoom:15.2,offsetTop:30},
   // kolory warstw małej mapy; tło ma przezroczystość, więc radar działa jak szkło
