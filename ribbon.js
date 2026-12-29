@@ -14,7 +14,9 @@ export function makeRibbon(){
         float s=fract((vS+a*1.6-time*5.0)/8.0);
         float chevron=core*smoothstep(.0,.04,s)*(1.0-smoothstep(.13,.17,s))*(1.0-smoothstep(.34,.46,a));
         vec3 c=mix(mix(color,edge,line),vec3(1.0),chevron*.85);
-        float alpha=core*.58+line*.95+glow+chevron*.35;
+        float rim=smoothstep(.60,.64,a)*(1.0-smoothstep(.70,.74,a));
+        c=mix(c,vec3(.12,.02,.08),rim);
+        float alpha=max(core*.62+line*.95+glow+chevron*.35,rim*.7);
         alpha*=smoothstep(0.0,6.0,vS)*(1.0-smoothstep(380.0,500.0,vS));
         gl_FragColor=vec4(c,alpha);
       }`});

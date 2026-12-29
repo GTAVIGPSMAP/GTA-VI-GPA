@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=3';
 import {makeTrees} from './trees.js?v=2';
-import {LIGHT} from './atmosphere.js?v=1';
-import {makeCars} from './traffic.js?v=1';
+import {LIGHT} from './atmosphere.js?v=2';
+import {makeCars} from './traffic.js?v=2';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -145,10 +145,10 @@ function asphaltMaterial(){
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){
         float d=distance(vP,eye);
-        float grain=(n(vP.xz*9.0)-.5)*.22*(1.0-smoothstep(12.0,45.0,d))+(n(vP.xz*1.7)-.5)*.1;
+        float grain=(n(vP.xz*9.0)-.5)*.28*(1.0-smoothstep(12.0,45.0,d))+(n(vP.xz*1.7)-.5)*.1;
         float patchy=n(vP.xz*.13);
-        vec3 c=vColor2*tint*(1.0+grain+(patchy-.5)*.16);
-        float graze=pow(1.0-clamp((eye.y-vP.y)/max(d,.001),0.0,1.0),6.0);
+        vec3 c=vColor2*tint*(1.0+grain+(patchy-.5)*.12);
+        float graze=pow(1.0-clamp((eye.y-vP.y)/max(d,.001),0.0,1.0),9.0);
         c+=sheen.rgb*sheen.a*graze*(.35+.65*patchy)*(1.0-smoothstep(90.0,260.0,d));
         gl_FragColor=vec4(c,1.0);
         #include <colorspace_fragment>
@@ -704,7 +704,8 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
       const a=pts[i-1],b=pts[i];
       for(const [on,dir] of [[s.right,1],[s.left,-1]])if(on){
         strip(walk,a,b,dir*(half+1.2),1.9,.03,'#bab6b0',.3);
-        strip(walk,a,b,dir*(half+.16),.26,.035,'#dcdad6',.2); // krawężnik
+        strip(walk,a,b,dir*(half+.2),.34,.04,'#e8e6e1',.2); // krawężnik
+        strip(walk,a,b,dir*(half+.02),.07,.045,'#26272b',.2); // cień krawężnika
       }
       strip(asphalt,a,b,0,s.w,.055,color);
       disc(asphalt,b,half,.055,color);
@@ -714,7 +715,7 @@ function* citySteps({origin,elements,buildings,roads,land=[]}){
     disc(asphalt,pts[0],half,.055,color);
     if(!s.main||s.lanes<2)continue;
     const lw=s.w/s.lanes;
-    for(const edge of [-1,1])marking(paint,pts,edge*(half-.25),0,0,.11);
+    for(const edge of [-1,1])marking(paint,pts,edge*(half-.25),0,0,.15);
     for(let i=1;i<s.lanes;i++){
       const off=-half+i*lw;
       if(!s.oneway&&s.lanes>=4&&i*2===s.lanes){marking(paint,pts,off-.16,0,0);marking(paint,pts,off+.16,0,0)}

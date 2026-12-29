@@ -1,6 +1,6 @@
 // Rysowanie ruchu: instancje, więc kilkanaście aut kosztuje kilka wywołań rysowania.
 import * as THREE from 'three';
-import {createSim} from './trafficsim.js?v=1';
+import {createSim} from './trafficsim.js?v=2';
 const PAINT=['#d9dbde','#1f2228','#8b9097','#7a1f24','#24456e','#e8e6e0','#3f4a3c','#55585e'].map(c=>new THREE.Color(c));
 // sylwetka z profilu bocznego (x = długość, y = wysokość), wyciągnięta na szerokość z lekkim zaokrągleniem
 function profile(points,width,bevel){
@@ -47,13 +47,13 @@ export function makeCars(max){
   }
   return {group,set,setNight(dark){head.visible=dark},paint:[body.material,roof.material]};
 }
-export function makeTraffic(max=12){
+export function makeTraffic(max=8,routeGap=10){
   const view=makeCars(max),group=view.group;
   let sim=null;
   return {
     group,
-    setRoads(ways){sim=createSim(ways,Math.random,max)},
+    setRoads(ways){sim=createSim(ways,Math.random,max,routeGap)},
     setNight:view.setNight,
-    step(dt,me){if(sim)view.set(sim.step(dt,me))}
+    step(dt,me,path){if(sim)view.set(sim.step(dt,me,path))}
   };
 }

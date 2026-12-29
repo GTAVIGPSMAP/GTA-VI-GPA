@@ -50,7 +50,7 @@ export function initPoi({map,getPos,getRoute,addStop,getElements=()=>[]}){
   const label=()=>$('brands').textContent=on?'📍 Marki: wł.':'📍 Marki: wył.';
   label();
   $('brands').onclick=()=>{on=!on;store('viceBrands',on?'1':'0');label();if(!on)close();draw()};
-  const theme=()=>{const h=new Date().getHours();return h>=7&&h<17?'day':'night'};
+  const theme=()=>document.body.dataset.theme||'night';
   const close=()=>{selected=null;$('poi').hidden=true};
   async function load(){
     const here=getPos();

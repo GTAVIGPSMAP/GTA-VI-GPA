@@ -49,3 +49,32 @@ test('ruch trzyma się prawego pasa i nie wjeżdża w kierowcę', async () => {
   assert.ok(cars.length > 0);
   assert.ok(cars.every((c) => Math.abs(c.p[0] - 1.75) < 0.01 && Math.hypot(c.p[0] - 1.75, c.p[1]) > 6));
 });
+
+test('ruch symulowany nie wjeżdża na aktywną trasę', async () => {
+  const { createSim } = await import('../../trafficsim.js');
+  let n = 0;
+  const ways = [way([[0, -300], [0, 0], [0, 300]]), way([[-300, 0], [0, 0], [300, 0]]), way([[60, -300], [60, 0], [60, 300]])];
+  const sim = createSim(ways, () => ((n += 0.137) % 1), 6);
+  const route = [[0, -300], [0, 300]];
+  for (let i = 0; i < 600; i++) for (const c of sim.step(0.1, [0, 0], route)) assert.ok(Math.abs(c.p[0]) > 8, String(c.p));
+});
+
+test('symulowane auta nie przenikają się', async () => {
+  const { createSim } = await import('../../trafficsim.js');
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const line = (f) => [-200, -100, 0, 100, 200].map(f);
+  const sim = createSim([way(line((v) => [v, 0])), way(line((v) => [0, v])), way(line((v) => [v, 100])), way(line((v) => [100, v]))], rnd, 8);
+  for (let i = 0; i < 3000; i++) {
+    const cars = sim.step(0.05, [-50, -50]);
+    for (const a of cars) for (const b of cars) if (a !== b) assert.ok(Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) > 1.8, `krok ${i}`);
+  }
+});
+
+test('nazwa ulicy: ta, po której jedziesz, nie poprzeczna', async () => {
+  const { streetName } = await import('../../street.js');
+  const way = (name, g) => ({ type: 'way', tags: { highway: 'residential', name }, geometry: g.map(([lon, lat]) => ({ lon, lat })) });
+  const els = [way('Dworcowa', [[18.67, 50.2], [18.67, 50.21]]), way('Poprzeczna', [[18.669, 50.205], [18.671, 50.205]])];
+  assert.equal(streetName(els, [18.67002, 50.20501], 0), 'Dworcowa');
+  assert.equal(streetName(els, [18.68, 50.205], 0), null);
+});
