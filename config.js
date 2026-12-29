@@ -10,9 +10,12 @@ export const CONFIG={
     top:{portrait:.24,wide:.34,flat:.16}
   },
   radar:{zoom:15.2,offsetTop:30},
-  // kolory warstw małej mapy; tło ma przezroczystość, więc radar działa jak szkło
+  // kolory radaru: granat i grafit, szmaragdowa zieleń, jasne drogi główne; tło półprzezroczyste
   radarTheme:{
-    day:{land:'#f4f5f7',landOpacity:.8,road:'#ffffff',casing:'#aab1bc',water:'#b9d3e6',building:'#dfe2e7',park:'#d3e3cd',route:'#e0267f',routeCasing:'#ffffff'},
-    night:{land:'#0f131a',landOpacity:.74,road:'#8b93a3',casing:'#05070a',water:'#1c2b40',building:'#1c212b',park:'#172320',route:'#ff4fa8',routeCasing:'#2a0b1b'}
-  }
+    day:{land:'#141b33',landOpacity:.9,road:'#6f7a99',mainRoad:'#f4f6ff',casing:'#070a16',water:'#0f4c75',building:'#232b47',park:'#0f8a6d',route:'#ff4fa8',routeCasing:'#1a0612'},
+    night:{land:'#0b1022',landOpacity:.84,road:'#57617f',mainRoad:'#d7ddf2',casing:'#04060e',water:'#0b3554',building:'#181f37',park:'#0b6b57',route:'#ff4fa8',routeCasing:'#1a0612'}
+  },
+  // widok 2D dużej mapy (klucze to ustawienia stylu Mapbox Standard)
+  map2d:{colorLand:'#141b33',colorRoads:'#6f7a99',colorTrunks:'#e8ecfa',colorMotorways:'#ffd23f',colorBuildings:'#2b3354',colorGreenspace:'#0f8a6d',colorWater:'#0f4c75',
+    colorCommercial:'#1b2340',colorIndustrial:'#1a2036',colorEducation:'#1d2645',colorMedical:'#261f40',colorRoadLabels:'#f4f6ff',colorPlaceLabels:'#ffffff'}
 };

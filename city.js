@@ -1,10 +1,10 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=3';
-import {makeTrees} from './trees.js?v=2';
-import {LIGHT} from './atmosphere.js?v=2';
-import {makeCars} from './traffic.js?v=2';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=23';
+import {makeTrees} from './trees.js?v=23';
+import {LIGHT} from './atmosphere.js?v=23';
+import {makeCars} from './traffic.js?v=23';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};

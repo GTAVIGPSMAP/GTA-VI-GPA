@@ -2,6 +2,9 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -46,7 +49,7 @@ body.three #side{top:22%}
 #info{flex:1;min-width:0;font-size:11px;color:#d9d0ea;line-height:1.45}
 #info b{display:block;font-size:14px;color:#fff}
 #status{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(254px + env(safe-area-inset-bottom));max-width:90%;width:max-content;font-size:11px;padding:6px 10px;border-radius:9px;background:var(--glass);z-index:2;text-align:center}
-#status:empty{display:none}
+#status:empty{display:none}#status{cursor:pointer}
 #credit{position:fixed;right:8px;bottom:calc(92px + env(safe-area-inset-bottom));font-size:8px;opacity:.6;z-index:1}
 </style>
 <style>
@@ -143,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=2">
+<link rel="stylesheet" href="./ui.css?v=23">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -193,19 +196,29 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
 <div id="poi" hidden><div id="poiBody"></div><button id="poiClose" aria-label="Zamknij kartę">✕</button></div>
 <div id="credit"></div>
 
+<script>
+window.viceState=()=>'skrypt główny: nie wystartował';
+window.viceErrors=[];
+addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
+if(new URLSearchParams(location.search).has('debug')){
+  const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
+  const tick=()=>box.textContent='wersja 23\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  tick();setInterval(tick,500);
+}
+</script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=2';
-import {radarMarker,paintRadar} from './radar.js?v=2';
-import {streetName} from './street.js?v=1';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=12';
-import {lighting} from './atmosphere.js?v=2';
-import {makeRibbon} from './ribbon.js?v=2';
-import {makeTraffic} from './traffic.js?v=2';
-import {createGpsFilter,parallel} from './gps.js?v=1';
-import {roundaboutSvg} from './roadside.js?v=3';
-import {initBus} from './bus.js?v=4';
-import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=4';
+import {CONFIG} from './config.js?v=23';
+import {radarMarker,paintRadar} from './radar.js?v=23';
+import {streetName} from './street.js?v=23';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=23';
+import {lighting} from './atmosphere.js?v=23';
+import {makeRibbon} from './ribbon.js?v=23';
+import {makeTraffic} from './traffic.js?v=23';
+import {createGpsFilter,parallel} from './gps.js?v=23';
+import {roundaboutSvg} from './roadside.js?v=23';
+import {initBus} from './bus.js?v=23';
+import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=23';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -221,7 +234,11 @@ if(!token.startsWith('pk.')){
 }
 mapboxgl.accessToken=token;
 
-let pos=[21.0122,52.2297],hasFix=false,heading=0,shownHeading=0,shown=pos.slice(),speed=0,dest=null,route=null;
+// ostatnia zapisana pozycja; bez niej pokazujemy całą Polskę i czekamy na GPS
+let saved=null;
+try{const v=JSON.parse(localStorage.getItem('viceLastPos'));if(Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))saved=v}catch(e){}
+let braking=0,gpsError='';
+let pos=saved||[19.15,52.0],hasFix=false,heading=0,shownHeading=0,shown=pos.slice(),speed=0,dest=null,route=null;
 let driving=false,testing=false,testAt=0,view3d=true,follow=true,voiceOn=false,spoken='',offSince=0,rerouting=false,watchId=null,ready=false,wake=null;
 
 /* ---------- tryb podróży ---------- */
@@ -253,10 +270,10 @@ function preset(){
   const el=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(ha))/D;
   return el>7?'day':el>-6?'dusk':'night';
 }
-const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:pos,zoom:17,pitch:70,maxPitch:85,
+const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:pos,zoom:saved?17:5.4,pitch:saved?70:0,maxPitch:85,
   projection:'mercator',antialias:true,language:'pl',
   config:{basemap:{lightPreset:'day',show3dObjects:true,show3dBuildings:false,show3dTrees:false,show3dLandmarks:true,show3dFacades:false,showPointOfInterestLabels:false,showPedestrianRoads:false,showTransitLabels:true}}});
-const miniMap=new mapboxgl.Map({container:'mini',style:'mapbox://styles/mapbox/dark-v11',center:pos,zoom:15,interactive:false,attributionControl:false,projection:'mercator'});
+const miniMap=new mapboxgl.Map({container:'mini',style:'mapbox://styles/mapbox/dark-v11',center:pos,zoom:saved?15:5,interactive:false,attributionControl:false,projection:'mercator'});
 map.on('error',e=>{console.error(e.error||e);const s=e.error?.status;if(s===401||s===403){try{localStorage.removeItem('viceMapboxToken')}catch(x){}}if(s===401||s===403)say('Mapbox odrzucił token. Sprawdź token i ograniczenie adresu.',true)});
 
 /* ---------- budynki z oknami ---------- */
@@ -407,19 +424,20 @@ function applyLook(){
   if(!ready)return;
   const p=preset(),L=LOOK[p];if(p===lookNow){applyLight();return}lookNow=p;
   const quiet=city?.roads.length&&!busView?{day:'#e2cfc6',dusk:'#533c72',night:'#2a2449'}[p]:null;
-  for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,quiet&&!plain&&(k==='colorRoads'||k==='colorTrunks')?quiet:plain&&k==='colorBuildings'?PLAIN[p]:v);
-  map.setConfigProperty('basemap','show3dBuildings',plain);map.setConfigProperty('basemap','show3dTrees',plain);map.setConfigProperty('basemap','show3dFacades',plain);
+  const flat=!view3d&&!busView;
+  for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,flat&&CONFIG.map2d[k]?CONFIG.map2d[k]:quiet&&!plain&&(k==='colorRoads'||k==='colorTrunks')?quiet:plain&&k==='colorBuildings'?PLAIN[p]:v);
+  map.setConfigProperty('basemap','show3dBuildings',plain||flat);map.setConfigProperty('basemap','show3dTrees',plain);map.setConfigProperty('basemap','show3dFacades',plain);
   // własne miasto (sklepy, familoki) tylko wokół Ciebie; w widoku autobusów kolorowe bloki wszędzie, bez czekania
-  const custom=!plain&&!busView;
+  const custom=!plain&&!busView&&!flat;
   if(city)city.group.visible=custom;
   for(const id of ['vice-walls','vice-roofs'])if(map.getLayer(id)){
     if(custom&&city?.complete){
       map.setFilter(id,['==',['literal',1],0]); // zostaje, gdyby filtr po odległości nie był obsługiwany
       try{map.setFilter(id,['all',['==',['get','extrude'],'true'],['>',['distance',{type:'Point',coordinates:cityOrigin}],560]],{validate:false})}catch(e){}
     }else map.setFilter(id,['==',['get','extrude'],'true']);
-    map.setLayoutProperty(id,'visibility',plain?'none':'visible');
+    map.setLayoutProperty(id,'visibility',plain||flat?'none':'visible');
   }
-  if(map.getLayer('vice-trees'))map.setLayoutProperty('vice-trees','visibility',plain||(custom&&city)?'none':'visible');
+  if(map.getLayer('vice-trees'))map.setLayoutProperty('vice-trees','visibility',plain||flat||(custom&&city)?'none':'visible');
   city?.setPhase(p);
   if(map.getLayer('vice-walls')){
     map.setPaintProperty('vice-walls','fill-extrusion-pattern',pattern(p));
@@ -573,7 +591,7 @@ const cityLayer={id:'vice-city',type:'custom',renderingMode:'3d',slot:'middle',
     this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
     const local=ll=>[(ll[0]-cityOrigin[0])*Math.cos(cityOrigin[1]*D)*D*R,-(ll[1]-cityOrigin[1])*D*R];
     const me=local(carAt),h=shownHeading*D;city.setEye(me[0]-Math.sin(h)*11,4.5,me[1]+Math.cos(h)*11);
-    const now=performance.now();traffic.group.visible=cars&&!plain&&!busView;
+    const now=performance.now();traffic.group.visible=cars&&!plain&&!busView&&view3d;
     if(traffic.group.visible){
       // aktywna trasa w układzie miasta; przeliczana tylko po zmianie trasy lub miasta
       const coords=route?.coords||null;
@@ -628,7 +646,7 @@ async function fetchCity(){
 function updateCity(){
   if(!ready||!map.getSource('vice-streets'))return;
   const at=bus.followed()?.ll,here=at||shown;
-  if(!cityBusy&&(hasFix||route||at)&&(!cityAt||hav(cityAt,here)>260))fetchCity();
+  if(!cityBusy&&(hasFix||saved||route||at)&&(!cityAt||hav(cityAt,here)>260))fetchCity();
   // jedna budowa na paczkę danych; powtórki tylko, gdy OSM nie ma budynków i czekamy na kafle mapy
   if(!cityData||cityBuilding||cityBuilds>=3||Date.now()<cityNext)return;
   buildNext();
@@ -648,7 +666,7 @@ async function buildNext(){
     const prev=city;
     if(prev){cityLayer.scene.remove(prev.group);disposeCity(prev)}
     city=next;cityOrigin=data.origin;city.setPhase(preset());city.setLight(lightNow);traffic.setRoads(city.ways);cityLayer.scene.add(city.group);
-    city.group.visible=!plain&&!busView;
+    city.group.visible=!plain&&!busView&&view3d;
     // cały styl mapy przeładowujemy tylko, gdy coś się w nim faktycznie zmienia (to też zacina)
     if(!prev||prev.complete!==city.complete||city.complete){treesAt=null;lookNow=prev?.complete===city.complete?lookNow:'';applyLook();if(city.complete)farBuildings()}
     if(city.complete&&data===cityData)cityBuilds=3;
@@ -730,7 +748,7 @@ function placeCar(dt){
 }
 map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}lookNow='';treesAt=null;applyMode();if(!map.getLayer('vice-city'))map.addLayer(cityLayer);if(!map.getLayer('vice-ribbon'))map.addLayer(ribbonLayer);if(!map.getLayer('vice-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute()});
 // przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
-for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){bus.unfollow();follow=false;say('◎ wraca do Ciebie')}});
+for(const type of ['dragstart','rotatestart','pitchstart','zoomstart'])map.on(type,e=>{if(e.originalEvent){bus.unfollow();follow=false;say('Dotknij tutaj lub ◎, aby wrócić do siebie')}});
 
 // gdy palec dotyka mapy, nie nadpisujemy kamery (inaczej gest zostałby przerwany)
 let touching=false;
@@ -834,7 +852,9 @@ function showPicks(chosen){
   }
 }
 async function replan(){
-  if(!dest)return;say('Wyznaczam trasę…');
+  if(!dest)return;
+  if(!hasFix&&!saved)return say(gpsError||'Czekam na GPS, potem wyznaczę trasę',true);
+  say('Wyznaczam trasę…');
   try{await getRoute(dest);if($('status').textContent==='Wyznaczam trasę…')say('Trasa gotowa')}catch(e){route=null;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=true;say('Błąd: '+e.message)}
 }
 function applyMode(){
@@ -907,14 +927,14 @@ $('head').onpointerdown=e=>{grabY=e.clientY;$('head').setPointerCapture(e.pointe
 $('head').onpointerup=e=>{if(grabY===null)return;const dy=e.clientY-grabY;grabY=null;document.body.classList.toggle('open',dy<-20?true:dy>20?false:!document.body.classList.contains('open'))};
 new ResizeObserver(()=>document.documentElement.style.setProperty('--bh',$('bottom').offsetHeight+'px')).observe($('bottom'));
 $('test').onclick=()=>start(true);
-$('cam').onclick=()=>{view3d=!view3d;follow=true;$('camLabel').textContent=view3d?'2D':'3D';document.body.classList.toggle('three',view3d);applyMode();if(view3d)miniMap.resize()};
+$('cam').onclick=()=>{view3d=!view3d;follow=true;$('camLabel').textContent=view3d?'2D':'3D';document.body.classList.toggle('three',view3d);applyMode();lookNow='';applyLook();if(view3d)miniMap.resize()};
 document.body.classList.add('three');applyMode();applyTheme();
 setInterval(applyLook,60000);
 // drzewa dorysowują się po wczytaniu kafli i co ok. 100 m jazdy
 setInterval(()=>{if(ready&&(!treesAt||hav(treesAt,shown)>100||Date.now()-treesTime>8000))buildTrees()},1500);
 
 /* ---------- GPS ---------- */
-let lastFix=null;
+let lastFix=null,savedAt=0;
 const gpsOk=createGpsFilter();
 function onFix(p){
   if(testing)return;
@@ -926,7 +946,9 @@ function onFix(p){
   if(!(h>=0)||v<1.5)h=lastFix&&moved>4?bearing(lastFix.ll,ll):heading;
   if(!lastFix||moved>4)lastFix={ll,t:p.timestamp};
   speed=v;heading=h;pos=ll;
-  if(!hasFix){hasFix=true;shown=ll.slice();shownHeading=h;say('')}
+  gpsError='';
+  if(!hasFix){hasFix=true;shown=ll.slice();shownHeading=h;say('');if(dest&&!route)replan()}
+  if(Date.now()-savedAt>5000){savedAt=Date.now();saved=ll.slice();try{localStorage.setItem('viceLastPos',JSON.stringify(ll))}catch(e){}}
   if(via&&hav(ll,via)<60){via=null;say('Przystanek zaliczony')}
   if(route){
     // najpierw okolica poprzedniego miejsca na trasie, żeby na pętli nie przeskoczyć dalej
@@ -939,13 +961,32 @@ function onFix(p){
     }else offSince=0;
   }
 }
-function locate(){
-  const fail=()=>say('Brak dostępu do GPS',true);
-  if(!navigator.geolocation)return fail();
-  if(watchId!==null)navigator.geolocation.clearWatch(watchId);
-  watchId=navigator.geolocation.watchPosition(onFix,fail,{enableHighAccuracy:true,maximumAge:1000,timeout:12000});
+const GPS_ERRORS={1:'brak zgody na lokalizację',2:'pozycja niedostępna',3:'przekroczony czas oczekiwania'};
+function gpsFail(err){
+  gpsError=`GPS błąd ${err.code} (${GPS_ERRORS[err.code]||'nieznany'}): ${err.message||'bez opisu'}`;
+  if(!hasFix||err.code===1)say(gpsError,true);
 }
-$('gps').onclick=()=>{bus.unfollow();follow=true;if(!testing)locate()};
+function locate(){
+  if(!navigator.geolocation){gpsError='Ta przeglądarka nie ma geolokalizacji';return say(gpsError,true)}
+  try{
+    if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+    watchId=navigator.geolocation.watchPosition(onFix,gpsFail,{enableHighAccuracy:true,maximumAge:1000,timeout:12000});
+  }catch(e){say('Błąd JS w GPS: '+e.message,true)}
+}
+// ◎ albo dotknięcie komunikatu: wróć do auta i powiedz wprost, co z GPS
+function recenter(){
+  bus.unfollow();follow=true;
+  if(testing)return;
+  locate();say('Pytam GPS…',true);
+  navigator.geolocation?.getCurrentPosition(p=>{
+    try{onFix(p);say(`GPS działa, dokładność ±${Math.round(p.coords.accuracy)} m`)}catch(e){say('Błąd JS: '+e.message,true)}
+  },e=>{gpsFail(e);say(gpsError,true)},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+}
+$('gps').onclick=recenter;
+$('status').onclick=recenter;
+window.viceState=()=>`zoom ${map.getZoom?.()?.toFixed?.(2)} pitch ${map.getPitch?.()?.toFixed?.(0)} mapbox ${mapboxgl.version}
+styl ${ready?'wczytany':'jeszcze nie'} śledzenie ${follow} palec ${touching}
+GPS ${hasFix?'jest':'brak'} ${gpsError}`;
 
 /* ---------- limit prędkości i marki (vice-app.js) ---------- */
 initLimit(()=>({car:mode==='car',speed,pos,heading,along:route&&(driving||testing)?alongNow:null,limits:route?.limits||[],elements:cityData?.elements||[]}));
@@ -961,7 +1002,6 @@ setInterval(()=>{
 },700);
 
 /* ---------- pętla ---------- */
-let braking=0;
 let last=performance.now(),miniAt=0,rideBearing=0,blend=1,prevHeading=0,prevSpeed=0,tilt={roll:0,pitch:0};
 function frame(now){
   requestAnimationFrame(frame);
@@ -972,7 +1012,7 @@ function frame(now){
     const a=route.coords[i-1],b=route.coords[i],t=(testAt-route.cum[i-1])/(route.cum[i]-route.cum[i-1]||1);
     pos=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];heading=bearing(a,b);updateNav(testAt);
   }
-  document.body.classList.toggle('free',!follow||!!bus.followed());
+  document.body.classList.toggle('free',!follow||!hasFix||!!bus.followed());
   const ease=1-Math.exp(-dt*7);
   if(hav(shown,pos)>150)shown=pos.slice();else shown=[shown[0]+(pos[0]-shown[0])*ease,shown[1]+(pos[1]-shown[1])*ease];
   shownHeading+=(((heading-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*5));
@@ -987,7 +1027,7 @@ function frame(now){
   }
   blend+=((view3d?1:0)-blend)*(1-Math.exp(-dt*CONFIG.camera.blendRate));
   if(!ready)return;
-  if(follow&&!touching&&!map.isZooming()){
+  if(follow&&!touching&&!map.isZooming()&&(hasFix||saved||route||bus.followed())){
     const h=innerHeight,wide=innerWidth>h;
     const ride=bus.followed();
     // patrzymy kawałek przed auto; blend: 0 = widok 2D, 1 = widok 3D
@@ -996,17 +1036,11 @@ function frame(now){
     map.jumpTo({center:ride?.ll||look,bearing:ride?rideBearing+=(((ride.heading-rideBearing)%360+540)%360-180)*(1-Math.exp(-dt*3)):shownHeading,zoom:ride?(view3d?18.4:16.3):mix(C.zoom2d,M.zoom),pitch:ride?(view3d?64:45):mix(C.pitch2d,M.pitch),
       padding:{top:h*mix(C.top.flat,wide?C.top.wide:C.top.portrait),bottom:wide?10:mix(110,10),left:0,right:0}});
   }else map.triggerRepaint();
-  if(view3d&&now-miniAt>150){miniAt=now;me.setLngLat(shown);miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:CONFIG.radar.zoom,padding:{top:CONFIG.radar.offsetTop,bottom:0,left:0,right:0}})}
+  if(view3d&&(hasFix||saved||route)&&now-miniAt>150){miniAt=now;me.setLngLat(shown);miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:CONFIG.radar.zoom,padding:{top:CONFIG.radar.offsetTop,bottom:0,left:0,right:0}})}
 }
 requestAnimationFrame(frame);
 locate();
 say('Czekam na GPS… (zezwól na lokalizację)',true);
-// błędy widać na ekranie telefonu; ?debug w adresie pokazuje stan kamery
-addEventListener('error',e=>say('Błąd: '+e.message,true));
-if(new URLSearchParams(location.search).has('debug')){
-  const box=document.createElement('pre');box.style.cssText='position:fixed;z-index:9;left:8px;top:35%;font:11px/1.4 monospace;background:#000c;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  setInterval(()=>box.textContent=`zoom ${map.getZoom?.().toFixed(2)}\npitch ${map.getPitch?.().toFixed(0)}\nfollow ${follow}  palec ${touching}\nGPS ${hasFix?'jest':'brak'}\nmapbox ${mapboxgl.version}`,500);
-}
 </script>
 </body>
 </html>

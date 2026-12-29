@@ -6,7 +6,7 @@ import {pinStyle,pinSvg,poiCard,cluster} from './vice/poi/pins.js';
 import {poiSheetHtml} from './vice/ui/poiSheet.js';
 import {isOpen} from './vice/poi/openingHours.js';
 import {cumulative,distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=3';
+import {offRoadLngLat} from './roadside.js?v=23';
 
 export {speedLimitsFromLegs};
 const $=id=>document.getElementById(id);

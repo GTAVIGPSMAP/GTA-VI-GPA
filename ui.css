@@ -81,3 +81,5 @@ body[data-theme=night] .brandPin{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 
 @media (orientation:landscape){body{--radar-w:196px;--radar-h:126px}#street{right:360px;bottom:calc(34px + env(safe-area-inset-bottom));max-width:220px}}
 /* przycisk powrotu do auta nie zasłania nazwy ulicy ani podpisu mapy */
 @media (orientation:portrait){body #side{bottom:calc(var(--bh) + 80px + env(safe-area-inset-bottom))}}
+/* widok 2D: ciemna mapa, więc piny marek dostają żółtą obwódkę i ciemny cień */
+body:not(.three)[data-theme] .brandPin{filter:drop-shadow(1px 0 0 #ffd23f) drop-shadow(-1px 0 0 #ffd23f) drop-shadow(0 -1px 0 #ffd23f) drop-shadow(0 1px 0 #ffd23f) drop-shadow(0 3px 3px #040713)}
