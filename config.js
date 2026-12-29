@@ -5,6 +5,15 @@ export const CONFIG={
   // budynki: gotowe kafle z danych GUGiK (GitHub Pages albo dowolny adres z CORS, np. Cloudflare R2)
   buildings:{base:'./data/budynki',cacheMB:60,osmDays:14,
     overture:{url:'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{wersja}/buildings.pmtiles',catalog:'https://stac.overturemaps.org/catalog.json',version:'2026-12-16.0'}},
+  // szczegółowość miasta (metry). detail maleje sam, gdy telefon nie nadąża (patrz levels)
+  lod:{
+    cell:90,                 // rozmiar kawałka z detalami: kominy, lukarny, balkony, rynny
+    detail:190,              // detale rysowane do tej odległości od auta
+    roofs:400,               // dalej dach upraszczamy do jednej bryły
+    lamps:75,                // z tylu metrów latarnie oświetlają ściany (najwyżej 6 naraz)
+    levels:[190,120,70],     // kolejne poziomy, gdy klatka trwa ponad slowMs
+    slowMs:38,fastMs:22        // 38 ms, bo tryb oszczędzania baterii w iPhonie sam ogranicza do 30 klatek
+  },
   streetLabelsIn3D:false,    // nazwy ulic na jezdni tylko w 2D; w 3D nazwa jest w HUD-ie
   camera:{
     pitch2d:58,zoom2d:17.3,
@@ -12,7 +21,7 @@ export const CONFIG={
     ahead:{car:10,bike:5,walk:5},
     top:{portrait:.24,wide:.34,flat:.16}
   },
-  radar:{zoom:15.2,offsetTop:30},
+  radar:{zoom:15.2,car:.74,pois:7}, // car: wysokość auta w okienku, pois: ile marek naraz,
   // kolory radaru: granat i grafit, szmaragdowa zieleń, jasne drogi główne; tło półprzezroczyste
   radarTheme:{
     day:{land:'#141b33',landOpacity:.9,road:'#6f7a99',mainRoad:'#f4f6ff',casing:'#070a16',water:'#0f4c75',building:'#232b47',park:'#0f8a6d',route:'#ff4fa8',routeCasing:'#1a0612'},

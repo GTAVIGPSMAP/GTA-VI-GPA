@@ -1,19 +1,22 @@
 // Elewacje: jedna tablica tekstur (atlas w warstwach) i jeden materiał dla wszystkich budynków.
-// Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie. Kanały: R jasność, G ściana, B szyba, reszta = stolarka i detale.
+// Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie; do tego warstwy dachów i witryna.
+// Kanały: R jasność (albedo i zapieczone cienie), G maska ściany, B maska szyby, reszta = stolarka i detale,
+// A = emisja okna (firanki i światło w środku). Z masek shader bierze szorstkość: szyba gładka, tynk matowy.
 import * as THREE from 'three';
-const W=512,H=128,BAYS=4,PX=W/BAYS;
+const W=512,H=128,BAYS=4,PX=W/BAYS;      // układ rysowania
+const TW=768,TH=256;                     // rozmiar warstwy w pikselach
 export const STYLES={
   cegla:{walls:['#9c4434','#8c3b30','#a85240','#7f3a30'],trims:['#b5392f','#e6d6bf'],bay:2.7,floor:3,ground:3.1,top:.45,lit:.3,roofs:['#a84635','#5a3836','#8f3f38']},
   familok:{walls:['#a5604a','#9a8f86','#c4ab8a','#b39178','#cfc8bd'],trims:['#efe8da','#5a3a30'],bay:2.9,floor:3,ground:3.1,top:.45,lit:.3,roofs:['#8e4a3c','#7d4238','#5f4a46']},
   domek:{walls:['#e8e1d3','#f0ede7','#d9c7a3','#c9c4bc','#dccbb5','#bfc4c2','#e3d6bd','#a9a29a'],trims:['#f7f5f0','#6b4a35','#3f4348'],bay:3.4,floor:2.8,ground:2.8,top:.3,lit:.34,roofs:['#8c4535','#6e3b30','#4a4744','#5a3f36','#97503c','#3d3c40']},
-  blok:{walls:['#d8b991','#b7bec6','#d9d2c3','#cfae9e','#c3c9b8','#e0d6c4'],trims:['#f3f0ea','#9c5d48','#5f7486','#7f8f6e'],bay:3.2,floor:2.8,ground:2.9,top:.9,lit:.36,roofs:['#6a6765','#55534f']},
+  blok:{walls:['#d8b991','#b7bec6','#d9d2c3','#cfae9e','#c3c9b8','#e0d6c4'],trims:['#f3f0ea','#9c5d48','#5f7486','#7f8f6e'],bay:3.2,floor:2.8,ground:2.9,top:.9,lit:.36,roofs:['#4d4a48','#5b5753']},
   kamienica:{walls:['#c4a07a','#b08780','#a89a88','#9ca3a6','#cbb89a','#b7a27f'],trims:['#eadfca','#d8cdbb'],bay:2.8,floor:3.4,ground:3.9,top:1,lit:.32,roofs:['#74433a','#4f4a4a']},
   hala:{walls:['#cfc8c4','#b9bfc9','#d6c2ae','#aeb6b9'],trims:['#7d8790','#4f6d8a'],bay:5,floor:4,ground:4.2,top:.8,lit:.12,roofs:['#6b6478']},
   szpital:{walls:['#f1efeb'],trims:['#9fb8c9'],bay:3,floor:3.2,ground:3.4,top:.9,lit:.6,roofs:['#a9a4b0']},
 };
 const NAMES=Object.keys(STYLES),SHOP=NAMES.length*3;
 export const layerOf=(style,part)=>NAMES.indexOf(style)*3+part; // 0 parter, 1 piętro, 2 zwieńczenie
-export const SHOP_LAYER=SHOP;
+export const SHOP_LAYER=SHOP,TILE_LAYER=SHOP+1,FELT_LAYER=SHOP+2; // witryna, dachówka, papa
 /** Podział wysokości na parter, całe piętra i zwieńczenie. */
 export function sections(height,style,levels=0){
   const S=STYLES[style],top=Math.min(S.top,height*.12),body=height-top;
@@ -24,12 +27,20 @@ export function sections(height,style,levels=0){
   return {ground:S.ground,floors,top};
 }
 function draw(){
-  const layers=SHOP+1,data=new Uint8Array(W*H*4*layers);
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});
+  const layers=SHOP+3,data=new Uint8Array(TW*TH*4*layers);
+  const cv=document.createElement('canvas');cv.width=TW;cv.height=TH;const x=cv.getContext('2d',{willReadFrequently:true});x.scale(TW/W,TH/H);
+  // osobny obraz emisji: ciepły środek pokoju, jaśniejsze firanki po bokach
+  const ecv=document.createElement('canvas');ecv.width=TW;ecv.height=TH;const em=ecv.getContext('2d',{willReadFrequently:true});em.scale(TW/W,TH/H);
+  const room=(l,t,w,h)=>{
+    const g=em.createLinearGradient(0,t,0,t+h);g.addColorStop(0,'#fff');g.addColorStop(.35,'#d8d8d8');g.addColorStop(1,'#7a7a7a');em.fillStyle=g;em.fillRect(l,t,w,h);
+    for(let i=0;i<w*.3;i+=3){em.fillStyle=i%2?'rgba(255,255,255,.5)':'rgba(40,40,40,.28)';em.fillRect(l+i,t,1.6,h);em.fillRect(l+w-i-1.6,t,1.6,h)}
+    em.fillStyle='rgba(0,0,0,.35)';em.fillRect(l+w*.36,t+h*.72,w*.3,h*.28); // sprzęty przy oknie
+  };
   const WALL=(l=1)=>`rgb(${l*200|0},255,0)`,TRIM=(l=1)=>`rgb(${l*200|0},0,0)`,GLASS=(l=1)=>`rgb(${l*200|0},0,255)`;
   const R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   function skin(name,part){
+    em.fillStyle='#000';em.fillRect(0,0,W,H);
     R(WALL(),0,0,W,H);
     for(let i=0;i<260;i++)R(WALL(.93+rnd()*.12),rnd()*W|0,rnd()*H|0,2+rnd()*10|0,1+rnd()*3|0); // nierówny tynk
     if(name==='cegla'||name==='familok'&&part===0)for(let r=0;r<H;r+=8){R(WALL(1.16),0,r,W,1);for(let i=(r/8%2)*8;i<W;i+=16){R(WALL(1.14),i,r,1,8);if(rnd()<.4)R(WALL(.82+rnd()*.3),i+1,r+1,15,7)}}
@@ -39,11 +50,19 @@ function draw(){
   // okno we wnęce: opaska, cień nadproża, skrzydła, parapet
   function window_(l,t,w,h,o={}){
     if(o.band)R(TRIM(1.05),l-7,t-7,w+14,h+12);
-    R(WALL(.5),l-2,t-3,w+4,h+4);R(TRIM(),l,t,w,h);
-    const n=o.panes||2,g=4,pw=(w-g*(n+1))/n;
-    for(let i=0;i<n;i++){const a=l+g+i*(pw+g);R(GLASS(.62),a,t+g,pw,h-2*g);R(GLASS(1.05),a,t+g,pw,(h-2*g)*.34);R(GLASS(.4),a,t+g,pw,4)}
-    if(o.cross)R(TRIM(),l,t+h*.34,w,4);
-    R(TRIM(1.12),l-5,t+h,w+10,4);R(WALL(.62),l-4,t+h+4,w+8,4);
+    // głęboka wnęka: ciemne nadproże i bok od strony cienia, jaśniejszy glif z drugiej
+    R(WALL(.34),l-5,t-6,w+10,h+7);R(WALL(.62),l+w,t-1,5,h+2);
+    R(TRIM(.92),l,t,w,h);
+    const n=o.panes||2,g=3.4,pw=(w-g*(n+1))/n;
+    for(let i=0;i<n;i++){
+      const a=l+g+i*(pw+g),ph=h-2*g;
+      R(GLASS(.5),a,t+g,pw,ph);
+      const d=x.createLinearGradient(0,t+g,0,t+g+ph);d.addColorStop(0,'rgb(60,0,255)');d.addColorStop(.3,'rgb(190,0,255)');d.addColorStop(1,'rgb(90,0,255)');x.fillStyle=d;x.fillRect(a,t+g,pw,ph);
+      R(TRIM(.55),a,t+g,pw,1);room(a,t+g,pw,ph);
+    }
+    if(o.cross){R(TRIM(.95),l,t+h*.32,w,3.4);em.fillStyle='#000';em.fillRect(l,t+h*.32,w,3.4)}
+    R(TRIM(1.15),l-6,t+h,w+12,3.5);R(WALL(.5),l-5,t+h+3.5,w+10,3);
+    for(let i=0;i<3;i++)R(WALL(.86),l-4+rnd()*(w+6),t+h+6,1.5,5+rnd()*12); // zacieki pod parapetem
   }
   function door(l,t,w){R(TRIM(1.05),l-5,t-5,w+10,H-t+5);R(TRIM(.5),l,t,w,H-t);R(GLASS(.8),l+6,t+5,w-12,18);R(TRIM(.36),l+w/2-1,t+26,2,H-t)}
   const put=(name,part,layer)=>{
@@ -72,41 +91,75 @@ function draw(){
     copy(layer);
   };
   function copy(layer){ // dół obrazka na początek warstwy (v rośnie do góry)
-    const src=x.getImageData(0,0,W,H).data;
-    for(let r=0;r<H;r++)data.set(src.subarray((H-1-r)*W*4,(H-r)*W*4),(layer*H+r)*W*4);
+    const src=x.getImageData(0,0,TW,TH).data,e=em.getImageData(0,0,TW,TH).data;
+    for(let i=0;i<src.length;i+=4)src[i+3]=e[i];
+    for(let r=0;r<TH;r++)data.set(src.subarray((TH-1-r)*TW*4,(TH-r)*TW*4),(layer*TH+r)*TW*4);
   }
   NAMES.forEach((n,i)=>{for(let p=0;p<3;p++)put(n,p,i*3+p)});
   // witryna sklepowa: duże szyby, pas nad witryną, drzwi co drugie przęsło
-  skin('kamienica',1);R(TRIM(.8),0,0,W,26);R(TRIM(.5),0,26,W,4);
+  skin('kamienica',1);R(TRIM(.8),0,0,W,26);em.fillStyle='#fff';em.fillRect(0,37,W,72);R(TRIM(.5),0,26,W,4);
   for(let i=0;i<BAYS;i++){const l=i*PX;R(TRIM(.45),l+4,32,120,86);R(GLASS(.75),l+9,37,110,76);R(GLASS(1.1),l+9,37,110,18);if(i%2)R(TRIM(.45),l+62,37,4,81);else R(GLASS(.5),l+16,84,96,29)}
   R(WALL(.5),0,H-10,W,10);copy(SHOP);
-  const t=new THREE.DataArrayTexture(data,W,H,layers);
+  // dachówka: rzędy z cieniem pod każdym i różnym odcieniem sztuk
+  em.fillStyle='#000';em.fillRect(0,0,W,H);R(WALL(.9),0,0,W,H);
+  for(let r=0;r<8;r++)for(let i=-1;i<32;i++){const a=i*16+(r%2)*8;R(WALL(.78+rnd()*.34),a,r*16,15,14);R(WALL(1.18),a+2,r*16+10,10,2);R(WALL(.42),a,r*16+14,16,2);R(WALL(.55),a+15,r*16,1,14)}
+  copy(TILE_LAYER);
+  // papa: pasy ze spoinami i łatami
+  R(WALL(.8),0,0,W,H);for(let i=0;i<420;i++)R(WALL(.68+rnd()*.26),rnd()*W,rnd()*H,3+rnd()*16,1+rnd()*4);
+  for(let i=0;i<W;i+=64)R(WALL(.5),i,0,2,H);for(let i=0;i<6;i++)R(WALL(.6),rnd()*W,rnd()*H,20+rnd()*30,8+rnd()*14);
+  copy(FELT_LAYER);
+  const t=new THREE.DataArrayTexture(data,TW,TH,layers);
   t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;
   return t;
 }
+export const LAMPS=6; // ile latarni naraz oświetla ściany
 let shared=null;
 export function facadeMaterial(){
   shared||=draw(); // jedna tekstura na całe działanie aplikacji
   return new THREE.ShaderMaterial({side:THREE.DoubleSide,
-    uniforms:{atlas:{value:shared},tint:{value:new THREE.Color('#ffffff')},sky:{value:new THREE.Color('#a9c4dd')},night:{value:0}},
-    vertexShader:`attribute vec3 wall;attribute vec3 trim;attribute vec4 info; // info: warstwa, ziarno, udział świateł, cień ściany
-      varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying float vY;
-      void main(){vUv=uv;vWall=wall;vTrim=trim;vInfo=info;vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader:`uniform sampler2DArray atlas;uniform vec3 tint;uniform vec3 sky;uniform float night;
-      varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying float vY;
+    uniforms:{atlas:{value:shared},ambient:{value:new THREE.Color('#ffffff')},sunColor:{value:new THREE.Color('#ffffff')},sunDir:{value:new THREE.Vector3(-.45,.75,.48).normalize()},
+      sky:{value:new THREE.Color('#a9c4dd')},night:{value:0},eye:{value:new THREE.Vector3(0,6,0)},
+      lamps:{value:Array.from({length:LAMPS},()=>new THREE.Vector4(0,6.8,0,0))}},
+    vertexShader:`attribute vec3 wall;attribute vec3 trim;attribute vec4 info; // info: warstwa, ziarno, udział świateł, mnożnik
+      varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
+      void main(){vUv=uv;vWall=wall;vTrim=trim;vInfo=info;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`precision highp float;
+      uniform sampler2DArray atlas;uniform vec3 ambient;uniform vec3 sunColor;uniform vec3 sunDir;uniform vec3 sky;uniform float night;uniform vec3 eye;uniform vec4 lamps[${LAMPS}];
+      varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
       float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+      float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
       void main(){
-        vec4 t=texture(atlas,vec3(vUv,floor(vInfo.x+.5)));
+        float layer=floor(vInfo.x+.5);
+        vec4 t=texture(atlas,vec3(vUv,layer));
         float light=t.r*1.275;light*=light;
         float wall=t.g,glass=t.b,trim=clamp(1.0-wall-glass,0.0,1.0);
+        vec3 view=normalize(eye-vP),n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,view)<0.0)n=-n;
+        // brud i przebarwienia tynku w skali świata
+        vec2 q=vec2(vP.x+vP.z,vP.y);
+        float dirt=mix(1.0,.84+.24*noise(q*vec2(.55,.35))+.08*noise(q*3.0),wall);
+        // AO: styk z chodnikiem (ciasne i szerokie)
+        float ao=(.5+.5*smoothstep(0.0,.9,vP.y))*(.8+.2*smoothstep(0.0,4.0,vP.y));
+        vec3 albedo=(vWall*wall+vTrim*trim)*light*dirt*vInfo.w;
+        vec3 lit=ambient*(.72+.28*n.y)*ao+sunColor*max(0.0,dot(n,sunDir));
+        // najbliższe latarnie: tylko nocą
+        vec3 lampLight=vec3(0.0);
+        if(night>.05)for(int i=0;i<${LAMPS};i++){vec3 d=lamps[i].xyz-vP;float r2=dot(d,d);lampLight+=lamps[i].w*(.25+.75*max(0.0,dot(n,d*inversesqrt(r2))))/(1.0+r2*.035);}
+        lit+=lampLight*vec3(1.0,.7,.38)*.95*ao;
+        vec3 c=albedo*lit*(layer>${SHOP}.5?1.0-.5*night:1.0); // dachy nocą prawie czarne
+        // szyba: gładka, odbija niebo tym mocniej, im bardziej z boku patrzymy
+        float fres=.06+.6*pow(1.0-max(0.0,dot(n,view)),4.0);
+        c+=glass*(vec3(.012,.018,.026)*lit+mix(sky,vec3(dot(sky,vec3(.33))),night*.7)*(fres+.12*light)*(1.0-.86*night));
         // każde okno każdego budynku losuje osobno, czy się świeci i jaką ma barwę
         vec2 cell=floor(vec2(vUv.x*4.0,vUv.y));
         float r=hash(vec3(cell,floor(vInfo.y+.5))),on=step(r,vInfo.z*night),hue=fract(r*57.0);
-        float ao=.72+.28*smoothstep(0.0,2.2,vY);
-        vec3 pane=mix(vec3(.022,.04,.06),sky*.5,light*.42);
-        vec3 c=(vWall*wall+vTrim*trim)*light*vInfo.w*ao*tint+pane*glass*tint;
-        vec3 lamp=mix(vec3(1.0,.62,.28),hue>.8?vec3(.62,.8,1.0):vec3(1.0,.8,.5),hue);
-        c+=lamp*glass*on*(.35+.4*light);
+        if(on*glass>.02){
+          // wnętrze leży głębiej niż szyba: przesuwa się, gdy przejeżdżamy obok
+          vec3 side=normalize(vec3(n.z,0.0,-n.x)+vec3(1e-4,0.0,0.0));vec2 par=vec2(dot(view,side),view.y)/max(.35,dot(view,n))*vec2(.012,.03);
+          float inner=mix(t.a,texture(atlas,vec3(vUv-par,layer)).a,.6);
+          vec3 lamp=hue>.9?vec3(.75,.86,1.0):mix(vec3(1.0,.4,.1),vec3(1.0,.6,.24),hue);
+          c+=lamp*glass*(.1+.95*inner*inner)*(.7+.45*hue);
+        }
         gl_FragColor=vec4(c,1.0);
         #include <colorspace_fragment>
       }`});
@@ -118,10 +171,14 @@ export function facadeMesh(){
     quad(a,b,y0,y1,u0,u1,v1,layer,W_,T,seed,lit,shade){
       for(const [p,y,s,t] of [[a,y0,u0,0],[b,y0,u1,0],[b,y1,u1,v1],[a,y0,u0,0],[b,y1,u1,v1],[a,y1,u0,v1]]){pos.push(p[0],y,p[1]);uv.push(s,t);wall.push(W_.r,W_.g,W_.b);trim.push(T.r,T.g,T.b);info.push(layer,seed,lit,shade)}
     },
+    // połać albo dowolny wielokąt wypukły: p [[x,y,z]...], uv w jednostkach tekstury
+    face(p,st,layer,W_,seed=0,shade=1){
+      for(let i=1;i<p.length-1;i++)for(const j of [0,i,i+1]){pos.push(...p[j]);uv.push(...st[j]);wall.push(W_.r,W_.g,W_.b);trim.push(W_.r,W_.g,W_.b);info.push(layer,seed,0,shade)}
+    },
     get count(){return pos.length/9},
-    mesh(){
-      const g=new THREE.BufferGeometry(),A=(n,d,s)=>g.setAttribute(n,new THREE.Float32BufferAttribute(d,s));
-      A('position',pos,3);A('uv',uv,2);A('wall',wall,3);A('trim',trim,3);A('info',info,4);
+    *meshSteps(){
+      const g=new THREE.BufferGeometry();
+      for(const [n,d,s] of [['position',pos,3],['uv',uv,2],['wall',wall,3],['trim',trim,3],['info',info,4]]){g.setAttribute(n,new THREE.Float32BufferAttribute(d,s));yield}
       const m=new THREE.Mesh(g,facadeMaterial());m.frustumCulled=false;return m;
     }
   };

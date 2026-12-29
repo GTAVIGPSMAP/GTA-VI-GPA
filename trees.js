@@ -36,9 +36,9 @@ export function makeTrees(list){
     mesh.frustumCulled=false;group.add(mesh);return mesh;
   };
   const basic=o=>new THREE.MeshBasicMaterial({fog:false,toneMapped:false,...o});
-  place(trunk,basic({color:'#5c4636'}),list);
+  const bark=basic({color:'#5c4636'});place(trunk,bark,list);
   for(const [geo,items,palette] of [[leafy,list.filter(t=>!t.needle),LEAVES],[cone,list.filter(t=>t.needle),NEEDLES]]){
     const mesh=place(geo,basic({vertexColors:true}),items,palette);if(mesh)crowns.push(mesh.material);
   }
-  return {group,crowns};
+  return {group,crowns,bark};
 }

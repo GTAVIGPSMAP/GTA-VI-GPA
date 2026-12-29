@@ -85,3 +85,40 @@ body[data-theme=night] .brandPin{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 
 body:not(.three)[data-theme] .brandPin{filter:drop-shadow(1px 0 0 #ffd23f) drop-shadow(-1px 0 0 #ffd23f) drop-shadow(0 -1px 0 #ffd23f) drop-shadow(0 1px 0 #ffd23f) drop-shadow(0 3px 3px #040713)}
 #credit{bottom:calc(var(--bh) + 2px + env(safe-area-inset-bottom));right:14px}
 @media (orientation:landscape){#credit{right:362px;bottom:2px}}
+
+/* ---------- karta manewru na radarze (3D) i etapy: cruise / prepare / now ---------- */
+#nav{flex-wrap:wrap}
+#what{flex:1;min-width:0}
+#lanes{display:flex;gap:4px;flex-basis:100%;max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .25s ease,margin .35s ease}
+#lanes:not(:empty){max-height:0}
+.lane{flex:1 1 0;min-width:0;max-width:40px;height:38px;border-radius:7px;background:rgba(127,137,155,.14);fill:none;stroke:var(--ui-muted);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:.42}
+.lane.ok{opacity:.65}
+.lane.use{opacity:1;background:color-mix(in srgb,var(--ui-cyan) 24%,transparent);box-shadow:inset 0 0 0 1.5px var(--ui-cyan)}
+.lane.use g{opacity:.35}.lane.use g.on{opacity:1;stroke:var(--ui-text);stroke-width:4}
+#alert{flex-basis:100%;font-size:12px;font-weight:700;color:#14181f;background:#ffd23f;border-radius:7px;padding:0 8px;max-height:0;opacity:0;overflow:hidden;transition:max-height .3s ease,opacity .25s ease,padding .3s ease}
+body:is([data-stage=prepare],[data-stage=now]) #lanes:not(:empty){max-height:44px;opacity:1}
+body[data-stage] #alert:not(:empty){max-height:40px;opacity:1;padding:4px 8px}
+#instr{transition:max-height .35s ease,opacity .25s ease;max-height:36px}
+body[data-stage=cruise]:not(.peek) #instr{max-height:0;opacity:0}
+body[data-stage=now] #arrow{background:var(--ui-cyan);color:#0b1216;border-color:transparent}
+body[data-stage=now] #dist{color:var(--ui-cyan)}
+#arrow{transition:background .3s}
+/* w 3D karta leży na radarze, więc cały środek i góra ekranu są wolne */
+body.three.nav #nav{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(var(--bh) + 26px + var(--radar-h) + env(safe-area-inset-bottom));width:var(--radar-w);max-width:none;gap:6px 9px;padding:7px 8px;border-radius:12px}
+body.three.nav #arrow{width:38px;height:38px;font-size:24px}body.three.nav #dist{font-size:22px}
+body.three.nav.open #nav{display:none}
+body.three.nav #top{justify-content:flex-end}
+body.three.nav #status{top:calc(62px + env(safe-area-inset-top))}
+@media (orientation:landscape){body.three.nav #nav{bottom:calc(20px + var(--radar-h) + env(safe-area-inset-bottom))}}
+/* długa prosta: zostaje radar, karta, prędkość i godzina dojazdu */
+#cam,#street,#go,#sub,#head{transition:opacity .4s ease}
+body.nav[data-stage=cruise]:not(.peek):not(.open) :is(#cam,#street){opacity:0;pointer-events:none}
+body.nav[data-stage=cruise]:not(.peek):not(.open) #go{opacity:.55;background:var(--ui-bg-2);color:var(--ui-text)}
+/* ikony na radarze */
+#hud{position:fixed}
+#mini{cursor:pointer}
+#blips{position:absolute;left:0;bottom:0;width:var(--radar-w);height:var(--radar-h);border-radius:12px;overflow:hidden;pointer-events:none}
+#blips i{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;border:1.5px solid;font:800 8px/13px var(--ui-font);text-align:center;box-shadow:0 0 0 1px #0b1022,0 1px 3px #000a;overflow:hidden}
+/* marki w 3D są na radarze i na samych budynkach, nie jako wielkie pinezki */
+body.three .brandPin{display:none}
+@media (prefers-reduced-motion:reduce){#lanes,#alert,#instr,#cam,#street,#go{transition:none}}

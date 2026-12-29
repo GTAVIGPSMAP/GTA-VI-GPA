@@ -52,3 +52,21 @@ Limit 60 MB (`CONFIG.buildings.cacheMB`), wypadają najdawniej używane. Przeter
 
 Dla całej Polski kafle powinny leżeć poza repo (np. Cloudflare R2): wystarczy zmienić `CONFIG.buildings.base`.
 Adres musi pozwalać na CORS. Źródło danych: GUGiK, geoportal.gov.pl.
+
+## Dachy, elewacje i LOD
+
+| Moduł | Rola |
+|---|---|
+| `roofs.js` | `pitchedRoof(ring, u, opts)` → połacie, szczyty, okapy, kalenice; `inset()` do attyki |
+| `facade.js` | tekstury (24 warstwy 768×256) i jeden wspólny shader ścian i dachów |
+| `city.js` | dobór dachu, kominy, lukarny, latarnie, kawałki LOD |
+| `drive-ui.js` | etapy HUD-u, pasy, korki, radar, ostrzeżenia (bez DOM, z testami) |
+
+Dach: obrys prostokątny (także L, T, U) → dwu- lub wielospadowy z koszami; wypukły nieregularny → wielospadowy;
+reszta i bloki → płaski z attyką. `roof:shape` z OSM ma pierwszeństwo. Każda bryła ma strop, więc nie ma dziur.
+
+Kanały tekstury: R albedo i zapieczone cienie, G maska ściany, B maska szyby, A emisja wnętrza okna.
+Shader: słońce, światło otoczenia, AO przy gruncie, 6 najbliższych latarni, odbicie nieba w szybie, losowe okna z paralaksą.
+
+LOD (`CONFIG.lod`): detale do 190 m, a gdy klatka trwa ponad 38 ms, kolejno 120 i 70 m; dachy upraszczane od 400 m;
+latarnie oświetlają ściany do 75 m; kawałki po 90 m.

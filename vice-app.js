@@ -6,7 +6,7 @@ import {pinStyle,pinSvg,poiCard,cluster} from './vice/poi/pins.js';
 import {poiSheetHtml} from './vice/ui/poiSheet.js';
 import {isOpen} from './vice/poi/openingHours.js';
 import {cumulative,distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=25';
+import {offRoadLngLat} from './roadside.js?v=26';
 
 export {speedLimitsFromLegs};
 const $=id=>document.getElementById(id);
@@ -93,5 +93,11 @@ export function initPoi({map,getPos,getRoute,addStop,getElements=()=>[]}){
   }
   $('poiClose').onclick=()=>{close();draw()};
   setInterval(()=>{load();draw()},2000);
-  return {close};
+  /** Najbliższe marki dla radaru: [{p, style}] */
+  const nearby=(n=8,r=900)=>{
+    if(!on)return [];
+    const here=getPos(),t=theme();
+    return pois.map(p=>({p,d:distance(here,p.position)})).filter(x=>x.d<r).sort((a,b)=>a.d-b.d).slice(0,n).map(({p})=>({p:p.position,style:pinStyle(p,isOpen(p,new Date())===false?'closed':'default',t)}));
+  };
+  return {close,nearby};
 }
