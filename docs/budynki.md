@@ -1,0 +1,50 @@
+# Budynki 3D: źródła, cache, elewacje
+
+```
+buildings/
+  index.js                 createBuildings(): wybór źródła, limity czasu, opis do ramki debug
+  providers/geoportal.js   gotowe kafle z danych GUGiK (obrys + wysokość z lidaru)
+  providers/osm.js         budynki z odpowiedzi Overpass (bez dodatkowego zapytania)
+  providers/mapbox.js      budynki z kafli już wczytanych do mapy
+  merge.js                 geometria z Geoportalu + opisy z OSM
+  cache.js                 RAM (LRU) + IndexedDB
+  tiles.js, net.js         format kafla, fetch z limitem czasu
+facade.js                  tekstury elewacji i materiał
+scripts/budynki.py         paczka powiatu z Geoportalu -> kafle
+data/budynki/              manifest.json + <wersja>/<x>/<y>.json
+```
+
+## Dostawca
+
+```js
+load(origin, {radius, elements, features}) -> {buildings, covered, partial, note}
+// budynek: {id, ring:[[lon,lat]...], h, levels, kind, measured, tags, src}
+```
+
+`auto`: Geoportal + opisy OSM → OSM → Mapbox. Każdy dostawca ma limit 9 s.
+W adresie: `&bsrc=geoportal`, `&bsrc=osm`, `&bsrc=mapbox` wymusza jedno źródło, bez zastępstwa.
+
+## Cache: IndexedDB `viceBuildings`, wersja 1
+
+| Magazyn | Pola | Uwagi |
+|---|---|---|
+| `data` | `key`, `data` | treść kafla albo tekst odpowiedzi Overpass |
+| `meta` | `key`, `size`, `used`, `expires` | indeks `used`, do sprzątania |
+
+| Klucz | Ważność |
+|---|---|
+| `gp/manifest` | 1 dzień |
+| `gp/<wersja>/<x>/<y>` | 90 dni |
+| `osm/<lon>/<lat>` | 14 dni |
+
+Limit 60 MB (`CONFIG.buildings.cacheMB`), wypadają najdawniej używane. Przeterminowany wpis służy jeszcze 30 dni, gdy nie ma sieci.
+
+## Nowy powiat
+
+1. geoportal.gov.pl → Dane do pobrania → Topografia → Modele 3D budynków → LoD1, wskaż powiat.
+2. BDOT10k tego powiatu w GeoPackage (rodzaj budynku, kondygnacje; opcjonalnie).
+3. `python3 scripts/budynki.py --lod1 PACZKA.zip --bdot 2405_GPKG.zip --wersja 2026-12 --srodek 18.67,50.22`
+4. Wyślij `data/budynki` do repo.
+
+Dla całej Polski kafle powinny leżeć poza repo (np. Cloudflare R2): wystarczy zmienić `CONFIG.buildings.base`.
+Adres musi pozwalać na CORS. Źródło danych: GUGiK, geoportal.gov.pl.

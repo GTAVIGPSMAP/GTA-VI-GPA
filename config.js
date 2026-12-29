@@ -2,6 +2,8 @@
 export const CONFIG={
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć
+  // budynki: gotowe kafle z danych GUGiK (GitHub Pages albo dowolny adres z CORS, np. Cloudflare R2)
+  buildings:{base:'./data/budynki',cacheMB:60,osmDays:14},
   streetLabelsIn3D:false,    // nazwy ulic na jezdni tylko w 2D; w 3D nazwa jest w HUD-ie
   camera:{
     pitch2d:58,zoom2d:17.3,
