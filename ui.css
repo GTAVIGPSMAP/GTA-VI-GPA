@@ -122,3 +122,12 @@ body.nav[data-stage=cruise]:not(.peek):not(.open) #go{opacity:.55;background:var
 /* marki w 3D są na radarze i na samych budynkach, nie jako wielkie pinezki */
 body.three .brandPin{display:none}
 @media (prefers-reduced-motion:reduce){#lanes,#alert,#instr,#cam,#street,#go{transition:none}}
+
+/* ---------- karta manewru + radar jako jeden zestaw ---------- */
+body.three.nav #nav{bottom:calc(var(--bh) + 20px + var(--radar-h) + env(safe-area-inset-bottom));align-items:center;padding:8px 10px;border:1px solid var(--radar-frame);border-bottom-color:transparent;border-radius:12px 12px 0 0;box-shadow:none}
+body.three.nav #mini,body.three.nav #blips{border-radius:0 0 12px 12px}
+body.three.nav.open #mini,body.three.nav.open #blips{border-radius:12px}
+body.three.nav #what{display:flex;flex-direction:column;justify-content:center;min-height:38px}
+body.three.nav #dist{line-height:1}
+body.three.nav #instr{margin-top:3px}body.three.nav[data-stage=cruise]:not(.peek) #instr{margin-top:0}
+@media (orientation:landscape){body.three.nav #nav{bottom:calc(12px + var(--radar-h) + env(safe-area-inset-bottom))}}

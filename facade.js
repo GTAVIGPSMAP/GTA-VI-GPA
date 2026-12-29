@@ -112,18 +112,22 @@ function draw(){
   t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;
   return t;
 }
+// płynne wtopienie w kolor mgły: od hazeRange.x do .y metrów, najwyżej .z; dół znika szybciej niż dachy
+export const HAZE=`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;
+  vec3 haze(vec3 c,vec3 p){float d=distance(p.xz,hazeEye.xz),t=clamp((d-hazeRange.x)/(hazeRange.y-hazeRange.x),0.0,1.0);t=t*t*(3.0-2.0*t);return mix(c,hazeColor,t*hazeRange.z*(1.0-.25*smoothstep(6.0,30.0,p.y)));}
+`;
 export const LAMPS=6; // ile latarni naraz oświetla ściany
 let shared=null;
-export function facadeMaterial(){
+export function facadeMaterial(haze){
   shared||=draw(); // jedna tekstura na całe działanie aplikacji
   return new THREE.ShaderMaterial({side:THREE.DoubleSide,
-    uniforms:{atlas:{value:shared},ambient:{value:new THREE.Color('#ffffff')},sunColor:{value:new THREE.Color('#ffffff')},sunDir:{value:new THREE.Vector3(-.45,.75,.48).normalize()},
+    uniforms:{...haze,atlas:{value:shared},ambient:{value:new THREE.Color('#ffffff')},sunColor:{value:new THREE.Color('#ffffff')},sunDir:{value:new THREE.Vector3(-.45,.75,.48).normalize()},
       sky:{value:new THREE.Color('#a9c4dd')},night:{value:0},eye:{value:new THREE.Vector3(0,6,0)},
       lamps:{value:Array.from({length:LAMPS},()=>new THREE.Vector4(0,6.8,0,0))}},
     vertexShader:`attribute vec3 wall;attribute vec3 trim;attribute vec4 info; // info: warstwa, ziarno, udział świateł, mnożnik
       varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
       void main(){vUv=uv;vWall=wall;vTrim=trim;vInfo=info;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader:`precision highp float;
+    fragmentShader:'precision highp float;'+HAZE+`
       uniform sampler2DArray atlas;uniform vec3 ambient;uniform vec3 sunColor;uniform vec3 sunDir;uniform vec3 sky;uniform float night;uniform vec3 eye;uniform vec4 lamps[${LAMPS}];
       varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
       float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -160,7 +164,7 @@ export function facadeMaterial(){
           vec3 lamp=hue>.9?vec3(.75,.86,1.0):mix(vec3(1.0,.4,.1),vec3(1.0,.6,.24),hue);
           c+=lamp*glass*(.1+.95*inner*inner)*(.7+.45*hue);
         }
-        gl_FragColor=vec4(c,1.0);
+        gl_FragColor=vec4(haze(c,vP),1.0);
         #include <colorspace_fragment>
       }`});
 }
@@ -176,10 +180,10 @@ export function facadeMesh(){
       for(let i=1;i<p.length-1;i++)for(const j of [0,i,i+1]){pos.push(...p[j]);uv.push(...st[j]);wall.push(W_.r,W_.g,W_.b);trim.push(W_.r,W_.g,W_.b);info.push(layer,seed,0,shade)}
     },
     get count(){return pos.length/9},
-    *meshSteps(){
+    *meshSteps(haze){
       const g=new THREE.BufferGeometry();
       for(const [n,d,s] of [['position',pos,3],['uv',uv,2],['wall',wall,3],['trim',trim,3],['info',info,4]]){g.setAttribute(n,new THREE.Float32BufferAttribute(d,s));yield}
-      const m=new THREE.Mesh(g,facadeMaterial());m.frustumCulled=false;return m;
+      const m=new THREE.Mesh(g,facadeMaterial(haze));m.frustumCulled=false;return m;
     }
   };
 }

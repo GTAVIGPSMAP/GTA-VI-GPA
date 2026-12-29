@@ -146,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=26">
+<link rel="stylesheet" href="./ui.css?v=27">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -202,27 +202,27 @@ window.viceErrors=[];
 addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
 if(new URLSearchParams(location.search).has('debug')){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 26\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 27\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=26';
-import {radarMarker,paintRadar} from './radar.js?v=26';
-import {streetName} from './street.js?v=26';
-import * as ui from './drive-ui.js?v=26';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=26';
-import {createCache} from './buildings/cache.js?v=26';
-import {getJson} from './buildings/net.js?v=26';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=26';
-import {lighting} from './atmosphere.js?v=26';
-import {makeRibbon} from './ribbon.js?v=26';
-import {makeTraffic} from './traffic.js?v=26';
-import {createGpsFilter,parallel} from './gps.js?v=26';
-import {roundaboutSvg} from './roadside.js?v=26';
-import {initBus} from './bus.js?v=26';
-import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=26';
+import {CONFIG} from './config.js?v=27';
+import {radarMarker,paintRadar} from './radar.js?v=27';
+import {streetName} from './street.js?v=27';
+import * as ui from './drive-ui.js?v=27';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=27';
+import {createCache} from './buildings/cache.js?v=27';
+import {getJson} from './buildings/net.js?v=27';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=27';
+import {lighting} from './atmosphere.js?v=27';
+import {makeRibbon} from './ribbon.js?v=27';
+import {makeTraffic} from './traffic.js?v=27';
+import {createGpsFilter,parallel} from './gps.js?v=27';
+import {roundaboutSvg} from './roadside.js?v=27';
+import {initBus} from './bus.js?v=27';
+import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=27';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -263,7 +263,7 @@ const LOOK={
   dusk:{map:{colorLand:'#8b8178',colorRoads:'#6a6870',colorTrunks:'#85705f',colorMotorways:'#95664f',colorBuildings:'#9c8b80',colorGreenspace:'#647a52',colorWater:'#56788f',colorCommercial:'#948678',colorIndustrial:'#85807a',colorEducation:'#90806c',colorMedical:'#94807e',colorRoadLabels:'#fff3e6',colorPlaceLabels:'#ffffff'},
     wall:['#a8917c','#8d9092','#a57f68','#b0a89c'],roof:['#6e3f36','#46444a','#754638','#524e4e'],glass:'#2a1b45',lit:.3,emis:.65,leaf:['#1d5f63','#2b7f74'],palm:'#17504f',trunk:'#4a2f4e',
     fog:{color:'#ff9455','high-color':'#e2778f','space-color':'#5a5590','horizon-blend':.2,'star-intensity':.05,range:[1.2,11]}},
-  night:{map:{colorLand:'#22252e',colorRoads:'#4a4d58',colorTrunks:'#6a5a4c',colorMotorways:'#7a5444',colorBuildings:'#33353f',colorGreenspace:'#1f2e26',colorWater:'#172a40',colorCommercial:'#2a2b34',colorIndustrial:'#272931',colorEducation:'#2b2a30',colorMedical:'#302a30',colorRoadLabels:'#e8e6e0',colorPlaceLabels:'#ffffff'},
+  night:{map:{colorLand:'#22252e',colorRoads:'#4a4d58',colorTrunks:'#6a5a4c',colorMotorways:'#7a5444',colorBuildings:'#33353f',colorGreenspace:'#20232b',colorWater:'#18202e',colorCommercial:'#2a2b34',colorIndustrial:'#272931',colorEducation:'#2b2a30',colorMedical:'#302a30',colorRoadLabels:'#e8e6e0',colorPlaceLabels:'#ffffff'},
     wall:['#5c5550','#4c525c','#63504a','#585860'],roof:['#3a2c2c','#2c3038','#40302c','#32323a'],glass:'#1a1436',lit:.5,emis:.9,leaf:['#12363f','#1b4d52'],palm:'#155a5c',trunk:'#2a1f38',
     fog:{color:'#4a2a6e','high-color':'#24185a','space-color':'#0d0a26','horizon-blend':.12,'star-intensity':.35,range:[1.2,11]}}
 };
@@ -311,7 +311,8 @@ function addBuildings(){
   map.addSource('vice-streets',{type:'vector',url:'mapbox://mapbox.mapbox-streets-v8'});
   for(const q of Object.keys(LOOK))for(let i=0;i<4;i++){map.addImage('win-'+q+i,windows(q,i),{pixelRatio:2});map.addImage('blk-'+q+i,windows(q,i,true),{pixelRatio:2})}
   const base={type:'fill-extrusion',source:'vice-streets','source-layer':'building',slot:'middle',minzoom:14,filter:['==',['get','extrude'],'true']};
-  const height=['coalesce',['get','height'],6];
+  // gdy kafel nie zna wysokości (brak albo domyślne 3 m), sylwetki w tle różnią się o piętro lub dwa
+  const height=['case',['>',['coalesce',['get','height'],0],3.2],['get','height'],['+',4.6,['*',1.45,['%',['to-number',['id'],0],4]]]];
   map.addLayer({...base,id:'vice-walls',paint:{'fill-extrusion-pattern':pattern(p),'fill-extrusion-height':height,'fill-extrusion-base':['coalesce',['get','min_height'],0]}});
   // osobny dach, żeby wzór okien nie był widoczny z góry
   map.addLayer({...base,id:'vice-roofs',paint:{'fill-extrusion-color':roofColor(p),'fill-extrusion-base':height,'fill-extrusion-height':['+',height,.6]}});
@@ -427,9 +428,10 @@ function segNear(p,a,b){
 function applyLook(){
   if(!ready)return;
   const p=preset(),L=LOOK[p];if(p===lookNow){applyLight();return}lookNow=p;
-  const quiet=city?.roads.length&&!busView?{day:'#e2cfc6',dusk:'#533c72',night:'#2a2449'}[p]:null;
+  const quiet=city?.roads.length&&!busView?{day:'#e2cfc6',dusk:'#533c72',night:'#272a33'}[p]:null;
+  const plan=p==='night'?{...CONFIG.map2d,...CONFIG.map2dNight}:CONFIG.map2d;
   const flat=!view3d&&!busView;
-  for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,flat&&CONFIG.map2d[k]?CONFIG.map2d[k]:quiet&&!plain&&(k==='colorRoads'||k==='colorTrunks')?quiet:plain&&k==='colorBuildings'?PLAIN[p]:v);
+  for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,flat&&plan[k]?plan[k]:quiet&&!plain&&(k==='colorRoads'||k==='colorTrunks')?quiet:plain&&k==='colorBuildings'?PLAIN[p]:v);
   map.setConfigProperty('basemap','show3dBuildings',plain||flat);map.setConfigProperty('basemap','show3dTrees',plain);map.setConfigProperty('basemap','show3dFacades',plain);
   // własne miasto (sklepy, familoki) tylko wokół Ciebie; w widoku autobusów kolorowe bloki wszędzie, bez czekania
   const custom=!plain&&!busView&&!flat;
@@ -509,7 +511,14 @@ function makeCar(){
   }
   const flatPlane=(w,h,color,opacity,add_,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glow,color,opacity,transparent:true,depthWrite:false,blending:add_?THREE.AdditiveBlending:THREE.NormalBlending}));m.rotation.x=-Math.PI/2;m.position.set(0,y,z);car.add(m);return m};
   flatPlane(3.6,6.6,0x000000,.55,false,.1,0);flatPlane(2.3,4.9,0x000000,.8,false,.11,0); // miękki cień i cień kontaktowy
-  car.userData={beam:flatPlane(6,18,0xbfe8ff,.55,true,.12,-9)};
+  // światła mijania: dwa rozszerzające się stożki, które gasną płynnie na boki i w dal, bez granicy na skrzyżowaniu
+  const beam=new THREE.Mesh(new THREE.PlaneGeometry(22,34),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:'varying vec2 vB;void main(){vB=vec2(position.x,position.y+17.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:`varying vec2 vB;
+      float cone(float x,float y){float w=.55+y*.2;float k=x/w;return exp(-k*k*1.6)/(1.0+y*y*.012);}
+      void main(){float y=vB.y;float i=(cone(vB.x+.62-y*.01,y)+cone(vB.x-.62-y*.035,y))*smoothstep(0.0,3.0,y)*(1.0-smoothstep(14.0,34.0,y))*(1.0-smoothstep(7.0,11.0,abs(vB.x)));gl_FragColor=vec4(vec3(1.0,.9,.72)*i*.26,1.0);}`}));
+  beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-2.2-17);car.add(beam);
+  car.userData={beam};
   car.userData.brake=[-.66,.66].map(x=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.85,.55),new THREE.MeshBasicMaterial({map:glow,color:0xff1830,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));m.position.set(x,.93,2.52);car.add(m);return m});
   return car;
 }
@@ -594,7 +603,7 @@ const cityLayer={id:'vice-city',type:'custom',renderingMode:'3d',slot:'middle',
     const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
     this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
     const local=ll=>[(ll[0]-cityOrigin[0])*Math.cos(cityOrigin[1]*D)*D*R,-(ll[1]-cityOrigin[1])*D*R];
-    const me=local(carAt),h=shownHeading*D;city.setEye(me[0]-Math.sin(h)*11,4.5,me[1]+Math.cos(h)*11);
+    const me=local(carAt),h=shownHeading*D;city.setEye(me[0]-Math.sin(h)*11,4.5,me[1]+Math.cos(h)*11);city.setHaze(clamp((map.getZoom()-17)/2.5,0,1));
     const now=performance.now();traffic.group.visible=cars&&!plain&&!busView&&view3d;
     if(traffic.group.visible){
       // aktywna trasa w układzie miasta; przeliczana tylko po zmianie trasy lub miasta
@@ -705,7 +714,7 @@ function drawRoute(){
       if(main){
         // wąska jezdnia pod trasą, pod warstwą miasta: gdzie mamy dane o drodze, zakrywa ją prawdziwa
         if(!m.getSource('route-base'))m.addSource('route-base',{type:'geojson',data});
-        if(!m.getLayer('route-road'))m.addLayer({id:'route-road',type:'line',source:'route-base',slot:'middle',layout:round,paint:{'line-color':'#4a3f63','line-width':metres(5),'line-emissive-strength':.6}},m.getLayer('vice-city')?'vice-city':undefined);
+        if(!m.getLayer('route-road'))m.addLayer({id:'route-road',type:'line',source:'route-base',slot:'middle',layout:round,paint:{'line-color':'#3b3d45','line-width':metres(5),'line-emissive-strength':.6}},m.getLayer('vice-city')?'vice-city':undefined);
       }
       if(m.getSource('route'))m.getSource('route').setData(data);else m.addSource('route',{type:'geojson',data,lineMetrics:true});
       const tone=CONFIG.radarTheme[themeNow||'night'];
