@@ -1,10 +1,10 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
-import {matchBrand,BRANDS,CATEGORY_FALLBACK} from './vice/brands/registry.js';
+import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './vice/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './vice/adapters/osm.js';
 import {isOpen} from './vice/poi/openingHours.js';
 import {distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=28';
-import {thin} from './drive-ui.js?v=28';
+import {offRoadLngLat} from './roadside.js?v=29';
+import {thin} from './drive-ui.js?v=29';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
@@ -64,10 +64,15 @@ const ICON={
   fast_food:'M5 11a7 5 0 0 1 14 0zM5 14h14M6 17h12a1 1 0 0 1 0 2H6a1 1 0 0 1 0-2',cafe:'M5 9h11v5a5 5 0 0 1-11 0zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 5v2M12 5v2',grocery:'M4 5h2l2 10h9l2-7H7M9 19h.01M16 19h.01',
   ev_charger:'M13 4 7 13h5l-1 7 6-9h-5z',rest_area:'M6 20V4h7a4 4 0 0 1 0 8H6',toilet:'M8 5h.01M8 8v12M16 5h.01M16 8v12'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+/* Logotypy: pliki assets/brands/<id>.svg, na które masz prawo, wpisane w assets/brands/index.json.
+   Marka bez pliku dostaje monogram, galeria inicjały z nazwy, reszta ikonę kategorii. Nic nie jest pobierane na próbę. */
+const LOGOS=new Set();
+export async function loadLogos(getJson,base='./assets/brands'){try{for(const id of (await getJson(base+'/index.json',{timeout:5000})).logos||[])if(BRANDS[id])LOGOS.add(id)}catch(e){}}
 export function mark(poi){
-  const b=brandOf(poi),f=CATEGORY_FALLBACK[poi.category];
-  return b&&poi.category!=='mall'?`<i class="mark" style="background:${b.colors.primary};color:${b.colors.onPrimary}">${esc(b.logo.monogram)}</i>`
-    :`<i class="mark" style="background:${b?b.colors.primary:f.color};color:${b?b.colors.accent:'#fff'}"><svg viewBox="0 0 24 24"><path d="${ICON[poi.category]}"/></svg></i>`;
+  const b=brandOf(poi),f=CATEGORY_FALLBACK[poi.category],mall=poi.category==='mall',text=b?b.logo.monogram:mall?initials(poi.name):'';
+  if(b&&LOGOS.has(b.id))return `<i class="mark logo"><img src="./${esc(b.logo.svgPath)}" alt="${esc(b.name)}" onerror="this.parentNode.textContent='${esc(text)}'"></i>`;
+  if(text)return `<i class="mark${mall?' mall':''}" style="background:${b?b.colors.primary:f.color};color:${mall?'#e2c17c':b.colors.onPrimary}">${esc(text)}</i>`;
+  return `<i class="mark" style="background:${f.color};color:#fff"><svg viewBox="0 0 24 24"><path d="${ICON[poi.category]}"/></svg></i>`;
 }
 const fmt=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(10,Math.round(m/10)*10)+' m';
 const mins=s=>Math.max(1,Math.round(s/60))+' min';
@@ -76,6 +81,7 @@ const NAME={fuel:'Stacja paliw',mall:'Galeria handlowa',restaurant:'Restauracja'
 /* ---------- warstwa na mapie i lista ---------- */
 export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,addStop,exact,is3d,quiet,driving}){
   const $=id=>document.getElementById(id);
+  loadLogos(getJson);
   let near=[],along=[],nearKey='',corrKey='',busy=false,retry=0,filter='all',selected=null,markers=new Map(),on=true,exactCache=new Map();
   try{on=localStorage.getItem('viceBrands')!=='0'}catch(e){}
   const label=()=>$('brands').textContent=on?'Miejsca: wł.':'Miejsca: wył.';label();
@@ -173,7 +179,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   const radar=(n=7,r=900)=>{
     if(!on||quiet())return [];const here=getPos();
     return all().filter(p=>p.brandId||p.category==='mall'||p.category==='rest_area').map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<r).sort((a,b)=>(a.d-(WEIGHT[a.poi.category]||0)*90)-(b.d-(WEIGHT[b.poi.category]||0)*90)).slice(0,n*2)
-      .map(({poi})=>{const b=brandOf(poi),f=CATEGORY_FALLBACK[poi.category];return {p:poi.position,bg:b?b.colors.primary:f.color,fg:b?b.colors.onPrimary:'#fff',text:b?b.logo.monogram:f.icon}});
+      .map(({poi})=>{const b=brandOf(poi),f=CATEGORY_FALLBACK[poi.category];return {p:poi.position,bg:b?b.colors.primary:f.color,fg:b?b.colors.onPrimary:'#fff',text:b?b.logo.monogram:initials(poi.name)||'•'}});
   };
   return {close,radar,refresh:draw,show,search:text=>matchBrand(text)};
 }

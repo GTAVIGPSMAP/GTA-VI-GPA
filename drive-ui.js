@@ -138,3 +138,16 @@ export function createReverse(){
     return {reverse:back,heading:back?front:course};
   };
 }
+
+/* ---------- pozostały czas ---------- */
+/** Sekundy do celu z czasów kolejnych odcinków (z korkami); gdy ich brak, proporcjonalnie do dystansu. */
+export function remaining({steps,total,duration},at){
+  const left=Math.max(0,total-at),sum=steps.reduce((s,x)=>s+(x.duration||0),0);
+  if(!(sum>0))return total?left/total*duration:0;
+  let sec=0;
+  for(const [i,s] of steps.entries()){
+    const end=steps[i+1]?.at??total,len=end-s.at;if(end<=at)continue;
+    sec+=(s.duration||0)*(s.at>=at||!len?1:(end-at)/len);
+  }
+  return sec*duration/sum;
+}

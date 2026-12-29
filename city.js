@@ -1,15 +1,15 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean} from './roadgeom.js?v=28';
-import {CONFIG} from './config.js?v=28';
-import {pitchedRoof,inset} from './roofs.js?v=28';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=28';
-import {osmBuildings} from './buildings/providers/osm.js?v=28';
+import {ribbon,slice,without,measure,junctions,corners,clean} from './roadgeom.js?v=29';
+import {CONFIG} from './config.js?v=29';
+import {pitchedRoof,inset} from './roofs.js?v=29';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=29';
+import {osmBuildings} from './buildings/providers/osm.js?v=29';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=28';
-import {makeTrees} from './trees.js?v=28';
-import {LIGHT} from './atmosphere.js?v=28';
-import {makeCars} from './traffic.js?v=28';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=29';
+import {makeTrees} from './trees.js?v=29';
+import {LIGHT} from './atmosphere.js?v=29';
+import {makeCars} from './traffic.js?v=29';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -812,9 +812,13 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   };
   const parked=[],signs=[],signAt=(p,u,half,tex,kind,gap,size)=>{
     const r=[-u[1],u[0]],q=[p[0]+r[0]*(half+1),p[1]+r[1]*(half+1)];
-    if(Math.hypot(...q)>330||signs.some(o=>o.kind===kind&&Math.hypot(o.p[0]-q[0],o.p[1]-q[1])<gap)||houseAt(q)||pushOff(q,streets,.5)?.[0]!==q[0])return;
+    if(Math.hypot(...q)>330||signs.some(o=>{const d=Math.hypot(o.p[0]-q[0],o.p[1]-q[1]);return d<8||o.kind===kind&&d<gap})||houseAt(q)||pushOff(q,streets,.5)?.[0]!==q[0])return;
     signs.push({p:q,kind});plate(q[0],q[1],u,tex,2.4,size);
   };
+  // ograniczenie stawiamy tylko tam, gdzie się zmienia: ulica pocięta w danych na kawałki nie dostaje znaku na każdym
+  const limits=new Map(),endKey=q=>q.lon.toFixed(6)+','+q.lat.toFixed(6);
+  for(const e of elements)if(e.type==='way'&&e.tags?.highway&&e.tags.maxspeed&&e.geometry?.length>1)for(const q of [e.geometry[0],e.geometry.at(-1)]){const k=endKey(q);limits.has(k)?limits.get(k).push(e):limits.set(k,[e])}
+  const repeated=e=>limits.get(endKey(e.geometry[0]))?.some(o=>o!==e&&o.tags.maxspeed===e.tags.maxspeed);
   for(const e of elements){
     const t=e.tags||{};
     if(e.type==='node'&&t.highway==='crossing'&&t.crossing!=='unmarked'){
@@ -839,7 +843,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
     if(!pts.some(p=>Math.hypot(...p)<330))continue;
     const limit=parseInt(t.maxspeed,10);
-    if(limit&&spec.main&&pts.length>1){const l=Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1])||1;signAt(pts[0],[(pts[1][0]-pts[0][0])/l,(pts[1][1]-pts[0][1])/l],spec.w/2,limitTex(limit),'v'+limit,200,.75)}
+    if(limit&&spec.main&&pts.length>1&&!repeated(e)){const l=Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1])||1;signAt(pts[0],[(pts[1][0]-pts[0][0])/l,(pts[1][1]-pts[0][1])/l],spec.w/2,limitTex(limit),'v'+limit,320,.75)}
     // auta tylko tam, gdzie mapa mówi, że się parkuje przy jezdni
     const bay=side=>/^(lane|street_side|on_kerb|half_on_kerb|parallel)$/.test(t['parking:'+side]||t['parking:both']||t['parking:lane:'+side]||t['parking:lane:both']||'');
     for(const [side,dir] of [['right',1],['left',-1]])if(bay(side))for(let i=1;i<pts.length;i++){
@@ -890,7 +894,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   }
 
   /* latarnie: z OpenStreetMap, a gdy ich tam brak, po jednej stronie ulicy */
-  const halo={p:[],c:[],k:[],g:[]},heads=[],spots=[];
+  const halo={k:[],g:[]},heads=[],spots=[];
   if(lamps.length<6){
     const lit=roadList.filter(q=>!q.service);
     for(const q of lit){
@@ -913,10 +917,6 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const x=p[0]+to[0]*1.45,z=p[1]+to[1]*1.45;
     solid.box(x,z,to,.62,.3,6.9,7.06,'#565a60');glow.box(x,z,to,.45,.22,6.85,6.9,'#ffedc8');
     heads.push([x,z]);
-    for(let i=0;i<18;i++){ // plama światła na jezdni, gaśnie ku brzegowi
-      const a=i/18*Math.PI*2,b=(i+1)/18*Math.PI*2;
-      for(const [r0,r1,c0,c1] of [[0,3,1,.55],[3,8.5,.55,0]])for(const [t,r,c] of r0?[[a,r0,c0],[a,r1,c1],[b,r1,c1],[a,r0,c0],[b,r1,c1],[b,r0,c0]]:[[a,0,c0],[a,r1,c1],[b,r1,c1]]){halo.p.push(x+Math.cos(t)*r,.12,z+Math.sin(t)*r);halo.c.push(.95*c,.66*c,.36*c)}
-    }
     for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){halo.k.push(a,b);halo.g.push(x,6.85,z)}
   }
 
@@ -952,18 +952,16 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   const haze={seenAt:{value:new THREE.Vector4(0,0,0,1)},hazeEye:{value:new THREE.Vector3(0,5,0)},hazeColor:{value:new THREE.Color('#cfdbe8')},hazeRange:{value:new THREE.Vector3(160,520,.8)}};
   const sheen=asphaltMaterial();Object.assign(sheen.uniforms,haze);
   const solidMesh=solid.mesh();yield;
-  const glowMesh=glow.mesh(),haloMesh=new THREE.Group();
-  {
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(halo.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(halo.c,3));
-    haloMesh.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,toneMapped:false})));
-  }
-  // poświata przy lampie: kwadrat zawsze zwrócony do kamery
-  const glowEye={value:new THREE.Vector3()};
+  const glowMesh=glow.mesh(),haloMesh=new THREE.Group(),glowEye={value:new THREE.Vector3()};
   {
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(halo.g,3));g.setAttribute('corner',new THREE.Float32BufferAttribute(halo.k,2));
-    haloMesh.add(new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{eye:glowEye},
-      vertexShader:`attribute vec2 corner;uniform vec3 eye;varying vec2 vC;varying float vD;void main(){vec3 d=eye-position;vD=length(d);d/=vD;vec3 r=normalize(cross(vec3(0,1,0),d)),u=cross(d,r);vC=corner;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+(r*corner.x+u*corner.y)*1.5+d*.3,1.0);}`,
-      fragmentShader:`varying vec2 vC;varying float vD;void main(){float r=length(vC);float a=exp(-r*r*9.0)*.9+exp(-r*r*60.0);a*=1.0-smoothstep(.7,1.0,r);a*=1.0-smoothstep(180.0,320.0,vD);gl_FragColor=vec4(vec3(1.0,.86,.62)*a,1.0);}`})));
+    const lampMaterial=(vertex,fragment)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{eye:glowEye},
+      vertexShader:`attribute vec2 corner;uniform vec3 eye;varying vec2 vC;varying float vF;void main(){vC=corner;float d=distance(position,eye);${vertex}}`,
+      fragmentShader:`varying vec2 vC;varying float vF;void main(){float r2=dot(vC,vC);if(r2>1.0||vF<.004)discard;float edge=(1.0-r2)*(1.0-r2);${fragment}\n#include <colorspace_fragment>\n}`});
+    // plama na ziemi: dzwon bez widocznego brzegu, z daleka gaśnie
+    haloMesh.add(new THREE.Mesh(g,lampMaterial('vF=1.0-smoothstep(70.0,170.0,d);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x+corner.x*7.0,.12,position.z+corner.y*7.0,1.0);','gl_FragColor=vec4(vec3(1.0,.70,.38)*edge*exp(-r2*2.2)*.17*vF,1.0);')));
+    // poświata przy kloszu: mała, przodem do kamery, wysunięta przed słup, żeby nic jej nie przecinało
+    haloMesh.add(new THREE.Mesh(g,lampMaterial('vF=1.0-smoothstep(60.0,190.0,d);vec3 v=(eye-position)/d,rt=normalize(cross(vec3(0.0,1.0,0.0),v)),up=cross(v,rt);gl_Position=projectionMatrix*modelViewMatrix*vec4(position+(rt*corner.x+up*corner.y)*(.62+d*.0035)+v*min(.8,d*.3),1.0);','gl_FragColor=vec4(vec3(1.0,.82,.56)*edge*(exp(-r2*7.0)*.34+exp(-r2*70.0)*.6)*vF,1.0);')));
   }
   haloMesh.children.forEach(m=>m.frustumCulled=false);
   const chunks=[];
@@ -1006,19 +1004,21 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const reach=Math.min(LOD.lamps,best[LAMPS]?.[0]??LOD.lamps);
     list.forEach((v,i)=>{const b=best[i];b?v.set(b[1][0],6.8,b[1][1],2.6*clamp((reach-b[0])/14,0,1)):v.set(0,0,0,0)});
   };
+  /** Najbliższe latarnie [[x,z]...]: przesuwające się światło na lakierze auta. */
+  const lampsNear=(x,z,n=2)=>heads.map(p=>[(p[0]-x)**2+(p[1]-z)**2,p]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(q=>q[1]);
   const setDetail=r=>{radius=r};
   /** Miasto, które właśnie zastępujemy: to, co już było widać, zostaje bez animacji. at: [x,z] w tym układzie, r: promień */
   const seen=(at,r)=>haze.seenAt.value.set(at[0],at[1],r,0);
   /** Animacje pojawiania; zwraca true, gdy coś się jeszcze rusza. */
   const tick=dt=>{
-    const v=haze.seenAt.value;let busy=v.w<1;v.w=Math.min(1,v.w+dt/LOD.growMs*1000);
+    const v=haze.seenAt.value;let busy=v.w<1;v.w=Math.min(1,v.w+dt/(v.z>1?LOD.farMs:LOD.growMs)*1000);
     for(const c of chunks){const to=c.on?1:0;if(c.show.value!==to){busy=true;c.show.value=clamp(c.show.value+(c.on?1:-1)*dt/LOD.fadeMs*1000,0,1)}c.mesh.visible=c.show.value>0}
     return busy;
   };
   const setPhase=phase=>setLight({name:{day:'midday',dusk:'golden',night:'night'}[phase],...LIGHT[{day:'midday',dusk:'golden',night:'night'}[phase]]});
   const lngLat=r=>r.map(([x,z])=>[origin[0]+x/kx,origin[1]-z/ky]);
   const ll=p=>[origin[0]+p[0]/kx,origin[1]-p[1]/ky];
-  return {group,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service})),exclude:exclude.map(lngLat),stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
+  return {group,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service})),exclude:exclude.map(lngLat),stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
 }
 
 /** Miękkie wtopienie w horyzont i płynne wyrastanie nowych obiektów; wspólne uniformy, więc zmiana nie przebudowuje materiałów. */
@@ -1029,13 +1029,13 @@ function hazed(material,haze,{show=null}={}){
     sh.vertexShader='varying vec3 vHaze;varying float vGrow;'+GROW+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vHaze=position;
       #ifdef USE_INSTANCING
-        vGrow=grown((instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xz);transformed*=vec3(mix(.55,1.0,vGrow),vGrow,mix(.55,1.0,vGrow));vHaze=(instanceMatrix*vec4(position,1.0)).xyz;
+        vGrow=grown((instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xz,.78);float rise=risen(vGrow);transformed*=vec3(mix(.55,1.0,rise),rise,mix(.55,1.0,rise));vHaze=(instanceMatrix*vec4(position,1.0)).xyz;
       #else
-        vGrow=grown(position.xz);transformed.y*=vGrow;
+        vGrow=grown(position.xz,1.0);transformed.y*=risen(vGrow);
       #endif`);
     sh.fragmentShader='varying vec3 vHaze;varying float vGrow;'+HAZE+(show?'uniform float show;':'')+(leaves?LEAF:'')+sh.fragmentShader
       .replace('#include <clipping_planes_fragment>',(show?'if(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>show)discard;\n':'')+'#include <clipping_planes_fragment>')
-      .replace('#include <colorspace_fragment>',(leaves?'gl_FragColor.rgb*=leafy(vHaze);\n':'')+'gl_FragColor.rgb=mix(hazeColor,haze(gl_FragColor.rgb,vHaze),.25+.75*vGrow);\n#include <colorspace_fragment>');
+      .replace('#include <colorspace_fragment>',(leaves?'gl_FragColor.rgb*=leafy(vHaze);\n':'')+'gl_FragColor.rgb=mix(hazeColor,haze(gl_FragColor.rgb,vHaze),vGrow);\n#include <colorspace_fragment>');
   };
   material.customProgramCacheKey=()=>'haze'+(show?'s':'')+(leaves?'l':'');return material;
 }

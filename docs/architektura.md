@@ -1,4 +1,4 @@
-# Architektura warstwy jazdy (v28)
+# Architektura warstwy jazdy (v29)
 
 | Moduł | Rola |
 |---|---|
@@ -36,3 +36,7 @@ STOP: spadek prędkości albo postój w czasie prowadzenia. Cofanie: `createReve
 ## Tokeny HUD (`ui.css`)
 
 `--ui-bg`, `--ui-bg-2`, `--ui-line`, `--ui-text`, `--ui-muted`, `--ui-accent`, `--ui-cyan`, `--ui-warn`, `--ui-over`, `--radar-w`, `--radar-h`, `--radar-frame`, `--radar-glass`, `--radar-cone`; tryb cichy: `body.quiet`.
+
+## Logotypy
+
+`assets/brands/<id>.svg` + wpis w `assets/brands/index.json`. Bez pliku: monogram marki → inicjały galerii → ikona kategorii.

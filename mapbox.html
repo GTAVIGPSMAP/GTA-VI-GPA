@@ -146,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=28">
+<link rel="stylesheet" href="./ui.css?v=29">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -205,31 +205,31 @@ window.viceErrors=[];
 addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
 if(new URLSearchParams(location.search).has('debug')){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 28\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 29\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=28';
-import {radarMarker,paintRadar} from './radar.js?v=28';
-import {streetName} from './street.js?v=28';
-import * as ui from './drive-ui.js?v=28';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=28';
-import {createCache} from './buildings/cache.js?v=28';
-import {getJson} from './buildings/net.js?v=28';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=28';
-import {lighting} from './atmosphere.js?v=28';
-import {makeRibbon} from './ribbon.js?v=28';
-import {makeTraffic} from './traffic.js?v=28';
-import {createGpsFilter,parallel} from './gps.js?v=28';
-import {roundaboutSvg} from './roadside.js?v=28';
-import {initBus} from './bus.js?v=28';
-import {makeCar,carEnv} from './car.js?v=28';
-import {initPlaces,declutter} from './places.js?v=28';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=28';
-import {createTrail,createParkWatch} from './trail.js?v=28';
-import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=28';
+import {CONFIG} from './config.js?v=29';
+import {radarMarker,paintRadar} from './radar.js?v=29';
+import {streetName} from './street.js?v=29';
+import * as ui from './drive-ui.js?v=29';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=29';
+import {createCache} from './buildings/cache.js?v=29';
+import {getJson} from './buildings/net.js?v=29';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=29';
+import {lighting} from './atmosphere.js?v=29';
+import {makeRibbon} from './ribbon.js?v=29';
+import {makeTraffic} from './traffic.js?v=29';
+import {createGpsFilter,parallel} from './gps.js?v=29';
+import {roundaboutSvg} from './roadside.js?v=29';
+import {initBus} from './bus.js?v=29';
+import {makeCar,carEnv} from './car.js?v=29';
+import {initPlaces,declutter} from './places.js?v=29';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=29';
+import {createTrail,createParkWatch} from './trail.js?v=29';
+import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=29';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -521,6 +521,7 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
     this.hemi=new THREE.HemisphereLight(0xffffff,0x6a6258,1.6);this.sun=new THREE.DirectionalLight(0xfff0d8,2.2);this.sun.position.set(-30,60,40);
     this.riders={bike:makeRider(true),walk:makeRider(false)};
     for(const r of Object.values(this.riders)){r.traverse(o=>{o.frustumCulled=false});this.scene.add(r)}
+    this.passing=[0,1].map(()=>{const p=new THREE.PointLight('#ffc27a',0,26,1.6);this.scene.add(p);return p}); // mijane latarnie przesuwają się po karoserii
     this.scene.add(this.car,this.hemi,this.sun);
     this.renderer=renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
   },
@@ -533,6 +534,10 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
     const l=lightNow;
     const dim=l.name==='night';this.hemi.intensity=dim?1.25:l.hemiI;this.hemi.color.set(dim?'#8a7f76':l.sky);this.hemi.groundColor.set(l.ground);this.sun.intensity=l.sunI;this.sun.color.set(l.sun);
     if(this.env!==l.name){this.env=l.name;this.scene.environment=carEnv(l.name)} // odbicia w lakierze zależne od pory dnia
+    if(dim&&city&&view3d){
+      const k=Math.cos(cityOrigin[1]*D)*D*R,x=(carAt[0]-cityOrigin[0])*k,z=-(carAt[1]-cityOrigin[1])*D*R,near=city.lampsNear(x,z);
+      this.passing.forEach((p,i)=>{const q=near[i];if(q)p.position.set((q[0]-x)/size,6.4,(q[1]-z)/size);p.intensity=q?34*(1-clamp((Math.hypot(q[0]-x,q[1]-z)-12)/12,0,1)):0});
+    }else for(const p of this.passing)p.intensity=0;
     const now=performance.now(),dt=Math.min(.1,(now-this.t)/1000);this.t=now;
     this.auto.update({dt,speed,steer:steerNow,roll:tilt.roll,pitch:tilt.pitch,stop:braking,signal:signalNow,blink:blinkOn(),reverse:reversing,light:l});
     this.car.rotation.set(0,-shownHeading*D,0);
@@ -894,9 +899,17 @@ function applyMode(){
 for(const b of $('modes').children)b.onclick=()=>{if(driving||mode===b.dataset.m)return;mode=b.dataset.m;saveTravel();follow=true;applyMode();replan()};
 for(const b of $('opts').children)b.onclick=()=>{avoid[b.dataset.x]=!avoid[b.dataset.x];saveTravel();applyMode();replan()};
 let stageNow='',warned=null,nextStep=null;
+// czas i godzina dojazdu: co sekundę, także na postoju i między odczytami GPS, niezależnie od reszty HUD-u
+function updateEta(){
+  if(!route)return;
+  const left=Math.max(0,route.total-alongNow),sec=ui.remaining(route,alongNow),min=Math.max(1,Math.ceil(sec/60)),cameras=route.alerts.filter(a=>a.camera&&a.at>alongNow).length;
+  const title=new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),sub=(min<60?min+' min':Math.floor(min/60)+' h '+min%60+' min')+' · '+fmt(left)+(cameras?` · ${cameras} fotorad.`:'');
+  if($('title').textContent!==title)$('title').textContent=title;if($('sub').textContent!==sub)$('sub').textContent=sub;
+}
+setInterval(updateEta,1000);
 function updateNav(at){
   if(!route)return;
-  alongNow=at;
+  alongNow=at;updateEta();
   const next=route.steps.find(s=>s.at>at+8)||route.steps.at(-1),left=Math.max(0,route.total-at),toTurn=Math.max(0,next.at-at),t=next.maneuver.type==='arrive'&&toTurn>60?'Jedź do celu':next.maneuver.instruction||next.name||'';
   const ring=/round|rotary/.test(next.maneuver.type);
   for(const el of [$('arrow'),$('cardArrow')]){const html=ring?roundaboutSvg(next.maneuver.exit):arrow(next);if(el.dataset.icon!==html){el.dataset.icon=html;el.innerHTML=html}}$('dist').textContent=$('cardDist').textContent=fmt(toTurn);const exit=next.maneuver.exit,brief=/round|rotary/.test(next.maneuver.type)&&exit?`Na rondzie ${exit}. zjazd`:t;
@@ -915,10 +928,6 @@ function updateNav(at){
   const note=warnIn<600?(warn.camera?'Fotoradar':'Przejazd kolejowy')+(warnIn>30?' · '+fmt(warnIn):'')+(warn.limit?' · '+warn.limit:''):jam&&jam.in<600?`Korek · ${jam.in>30?'za '+fmt(jam.in):'długość '+fmt(jam.length)}`:'';
   if($('alert').textContent!==note){$('alert').textContent=note;$('alert').dataset.kind=warnIn<600?warn.camera?'camera':'rail':'jam'}
   if(driving&&warn&&warnIn<400&&warnIn>60&&warned!==warn.id){warned=warn.id;speak((warn.camera?'Fotoradar':'Przejazd kolejowy')+' za '+Math.round(warnIn/50)*50+' metrów')}
-  const cameras=route.alerts.filter(a=>a.camera&&a.at>at).length;
-  const sec=left/route.total*route.duration;
-  const min=Math.ceil(sec/60);$('title').textContent=new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
-  $('sub').textContent=(min<60?min+' min':Math.floor(min/60)+' h '+min%60+' min')+' · '+fmt(left)+(cameras?` · ${cameras} fotorad.`:'');
   const M=MODES[mode],key=next.at+(toTurn<M.now?'b':'a');
   if(driving&&toTurn<M.warn&&key!==spoken){spoken=key;speak((toTurn<M.now?'':'Za '+Math.round(toTurn/50)*50+' metrów, ')+t)}
   if(left<M.arrive&&driving){speak('Jesteś na miejscu');stop();say('Jesteś na miejscu 🏁')}
@@ -1117,7 +1126,7 @@ function frame(now){
   if(view3d&&(hasFix||saved||route)&&now-miniAt>150){miniAt=now;me.setLngLat(shown);drawRadar()}
 }
 // auto stoi na 3/4 wysokości okienka, reszta pokazuje drogę przed maską i za najbliższym zakrętem
-let radarZoomNow=CONFIG.radar.zoom;const blips=new Map();
+let radarZoomNow=CONFIG.radar.zoom;const blips=new Map();let blipsAt=0,blipPick=new Map();
 function drawRadar(){
   const w=$('mini').clientWidth,h=$('mini').clientHeight;if(!w)return;
   const next=route?.steps.find(s=>s.at>alongNow+8),cy=h*CONFIG.radar.car;
@@ -1129,12 +1138,15 @@ function drawRadar(){
   if(dest)items.push({p:dest,key:'cel',bg:'#ff3d9e',fg:'#fff',ring:'#fff',text:'⚑'});
   if(parkSpot&&!driving)items.push({p:parkSpot.ll,key:'park',bg:'#1b4fa0',fg:'#fff',ring:'#fff',text:'P'});
   const spots=items.map(x=>({...x,s:ui.radarSpot(x.p,shown,shownHeading,radarZoomNow,[w,h],[w/2,cy])})).map(x=>({...x,x:x.s.x,y:x.s.y}));
-  // cel, parking i ostrzeżenia mają pierwszeństwo; marki się nie nakładają i nie zasłaniają auta
-  const first=spots.filter(x=>!x.shop),shops=declutter([{x:w/2,y:cy,key:'me'},...first,...spots.filter(x=>x.shop)],17).filter(x=>x.shop).slice(0,CONFIG.radar.pois);
+  // cel, parking i ostrzeżenia mają pierwszeństwo; marki skupiamy, a wybór zmieniamy najwyżej co sekundę, żeby nie migały
+  const first=spots.filter(x=>!x.shop);
+  if(Date.now()-blipsAt>1000){blipsAt=Date.now();blipPick=new Map(declutter([{x:w/2,y:cy,key:'me'},...first,...spots.filter(x=>x.shop&&!x.s.edge)],26).filter(x=>x.shop).slice(0,CONFIG.radar.pois).map(x=>[x.key,x.count]))}
+  const shops=spots.filter(x=>x.shop&&blipPick.has(x.key)).map(x=>({...x,count:blipPick.get(x.key)}));
   const seen=new Set();
   for(const x of [...first,...shops]){
     seen.add(x.key);let el=blips.get(x.key);
-    if(!el){el=document.createElement('i');el.textContent=x.text;el.style.cssText=`background:${x.bg};color:${x.fg};border-color:${x.ring}`;blips.set(x.key,el);$('blips').append(el)}
+    if(!el){el=document.createElement('i');el.className=x.shop?'shop':'';el.style.cssText=x.shop?`border-color:${x.bg}`:`background:${x.bg};color:${x.fg};border-color:${x.ring}`;blips.set(x.key,el);$('blips').append(el)}
+    const text=x.count>1?String(x.count):x.text;if(el.textContent!==text){el.textContent=text;el.classList.toggle('many',x.count>1)}
     el.style.transform=`translate(${x.x-8}px,${x.y-8}px) scale(${x.s.edge?.72:1})`;el.style.opacity=x.s.edge?.7:1;
   }
   for(const [k,el] of blips)if(!seen.has(k)){el.remove();blips.delete(k)}

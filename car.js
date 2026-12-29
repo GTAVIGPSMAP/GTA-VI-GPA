@@ -85,7 +85,7 @@ export function carEnv(name){
 export function makeCar({paint='#8f979f'}={}){
   const car=new THREE.Group(),body=new THREE.Group();car.add(body);
   const M={
-    paint:new THREE.MeshPhysicalMaterial({color:paint,metalness:.55,roughness:.34,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.05}),
+    paint:new THREE.MeshPhysicalMaterial({color:paint,metalness:.55,roughness:.34,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:.85}),
     glass:new THREE.MeshPhysicalMaterial({color:'#0a0e12',metalness:.1,roughness:.04,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.25}),
     black:new THREE.MeshStandardMaterial({color:'#0f1012',metalness:.1,roughness:.62}),
     gloss:new THREE.MeshStandardMaterial({color:'#08090a',metalness:.3,roughness:.18}),
@@ -163,9 +163,9 @@ export function makeCar({paint='#8f979f'}={}){
   put('gloss');
   body.add(new THREE.Mesh(merge(both(k=>rear(k,.3,.868,.785,.905,.004))),M.gloss)); // ciemny klosz
   light('tail',...both(k=>rear(k,.32,.862,.876,.894,.012)),...both(k=>rear(k,.32,.4,.8,.876,.012)));          // cienka linia pozycyjna
-  light('stop',...both(k=>rear(k,.42,.68,.803,.862,.012)),at(new THREE.BoxGeometry(.34,.014,.02),0,1.235,1.47)); // stop + trzecie światło za szybą
-  light('left',rear(-1,.7,.862,.803,.862,.012),at(new THREE.BoxGeometry(.12,.03,.05),-.72,.55,-2.2));
-  light('right',rear(1,.7,.862,.803,.862,.012),at(new THREE.BoxGeometry(.12,.03,.05),.72,.55,-2.2));
+  light('stop',...both(k=>rear(k,.42,.6,.803,.862,.012)),at(new THREE.BoxGeometry(.34,.014,.02),0,1.235,1.47)); // stop + trzecie światło za szybą
+  light('left',rear(-1,.625,.862,.803,.862,.012),at(new THREE.BoxGeometry(.12,.03,.05),-.72,.55,-2.2));
+  light('right',rear(1,.625,.862,.803,.862,.012),at(new THREE.BoxGeometry(.12,.03,.05),.72,.55,-2.2));
   light('reverse',...[1,-1].map(k=>at(new THREE.BoxGeometry(.13,.028,.02),k*.42,.525,2.385)));
   light('head',...both(k=>sheet(10,2,(u,t)=>{const x=.46+u*.36,z=-2.345+Math.max(0,x-.6)*.85;return [k*x,.605+t*.055+u*.03,z]})));
   const glowTex=glowTexture(),halo=(color,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glowTex,color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));m.position.set(x,y,z);body.add(m);return m};
@@ -191,7 +191,7 @@ export function makeCar({paint='#8f979f'}={}){
     vertexShader:'varying vec2 vB;void main(){vB=vec2(position.x,position.y+17.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:`varying vec2 vB;
       float cone(float x,float y){float w=.55+y*.2;float k=x/w;return exp(-k*k*1.6)/(1.0+y*y*.012);}
-      void main(){float y=vB.y;float i=(cone(vB.x+.62-y*.01,y)+cone(vB.x-.62-y*.035,y))*smoothstep(0.0,3.0,y)*(1.0-smoothstep(14.0,34.0,y))*(1.0-smoothstep(7.0,11.0,abs(vB.x)));gl_FragColor=vec4(vec3(1.0,.9,.72)*i*.26,1.0);}`}));
+      void main(){float y=vB.y;float i=(cone(vB.x+.62-y*.01,y)+cone(vB.x-.62-y*.035,y))*smoothstep(0.0,3.0,y)*(1.0-smoothstep(14.0,34.0,y))*(1.0-smoothstep(7.0,11.0,abs(vB.x)));gl_FragColor=vec4(vec3(1.0,.9,.72)*i*.2,1.0);}`}));
   beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-2.2-17);car.add(beam);
   car.traverse(o=>{o.frustumCulled=false});
 
@@ -204,19 +204,19 @@ export function makeCar({paint='#8f979f'}={}){
     // żarówki zapalają się szybko, ale nie skokowo
     now.stop+=(s.stop-now.stop)*k;now.reverse+=((s.reverse?1:0)-now.reverse)*k;
     for(const d of ['left','right'])now[d]+=((s.signal===d&&s.blink?1:0)-now[d])*(1-Math.exp(-s.dt*26));
-    L.tail.emissive.set('#d8121f');L.tail.emissiveIntensity=dusk?(dark?.75:.55):.06;
-    L.stop.emissive.set('#ff2014');L.stop.emissiveIntensity=(dusk?.05:0)+now.stop*2.1;
-    for(const d of ['left','right']){L[d].emissive.set('#ff6a00');L[d].emissiveIntensity=now[d]*1.5;H[d][0].material.opacity=now[d]*(dark?.55:.3)}
+    L.tail.emissive.set('#b80d1a');L.tail.emissiveIntensity=(dusk?(dark?.5:.4):.04)*(1-.35*now.stop); // przy hamowaniu cienka linia ustępuje mocnemu STOP
+    L.stop.emissive.set('#ff2014');L.stop.emissiveIntensity=(dusk?.03:0)+now.stop*2.4;
+    for(const d of ['left','right']){L[d].emissive.set('#ff6a00');L[d].emissiveIntensity=now[d]*1.7;H[d][0].material.opacity=now[d]*(dark?.55:.3)}
     L.reverse.emissive.set('#eaf2ff');L.reverse.emissiveIntensity=now.reverse*1.6;
     L.head.emissive.set('#f4f8ff');L.head.emissiveIntensity=dusk?1.5:.35;
-    for(const h of H.tail)h.material.opacity=dark?.16:dusk?.08:0;
+    for(const h of H.tail)h.material.opacity=dark?.1:dusk?.05:0;
     for(const h of H.stop)h.material.opacity=now.stop*(dark?.5:.28);
     for(const h of H.reverse)h.material.opacity=now.reverse*.35;
     beam.visible=dusk;shadow.material.opacity=dark?.7:.88;
     body.rotation.set(s.pitch,0,s.roll);
     now.steer+=(clamp(s.steer,-.5,.5)-now.steer)*(1-Math.exp(-s.dt*7));
     for(const w of wheels){w.spin.rotation.x-=(s.reverse?-1:1)*s.speed*s.dt/AR;if(w.front)w.steer.rotation.y=-now.steer}
-    M.paint.envMapIntensity=dark?1.5:1.05;M.glass.envMapIntensity=dark?1.6:1.25;
+    M.paint.envMapIntensity=dark?1.05:.85;M.glass.envMapIntensity=dark?1.2:1.05;
   }
   return {group:car,update,setPaint:c=>M.paint.color.set(c)};
 }

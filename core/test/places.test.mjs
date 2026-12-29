@@ -69,3 +69,18 @@ test('ślad: punkt co kilkanaście metrów i limit długości', () => {
   for (let i = 0; i < 40; i++) t.add([18.67, 50.21 + i * 0.00005]);
   assert.equal(t.points.length, 3);
 });
+
+test('czas do celu maleje według odcinków, a nie samego dystansu', async () => {
+  const { remaining } = await import('../../drive-ui.js');
+  const r = { total: 2000, duration: 300, steps: [{ at: 0, duration: 60 }, { at: 1000, duration: 240 }, { at: 2000, duration: 0 }] };
+  assert.deepEqual([0, 500, 1000, 1500, 2000].map((d) => remaining(r, d)), [300, 270, 240, 120, 0]);
+  assert.equal(remaining({ total: 1000, duration: 100, steps: [{ at: 0 }] }, 250), 75);
+});
+test('znak galerii: rejestr, inicjały z nazwy albo ikona', async () => {
+  const { mark } = await import('../../places.js');
+  const { matchBrand, initials } = await import('../src/brands/registry.ts');
+  assert.equal(matchBrand('CHU Planeta', 'mall').id, 'planeta');
+  assert.equal(initials('Centrum Handlowe Nowy Rynek'), 'NR');
+  assert.match(mark({ category: 'mall', brandId: 'planeta', name: 'CHU Planeta' }), />P</);
+  assert.match(mark({ category: 'mall', brandId: null, name: 'Galeria' }), /<svg/);
+});

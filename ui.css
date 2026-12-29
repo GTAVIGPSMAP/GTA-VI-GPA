@@ -175,3 +175,9 @@ body:is(.open,.searching,.busing,.riding) #near{display:none}
 /* strzałka mruga razem z kierunkowskazem auta */
 body[data-blink="1"] #arrow{box-shadow:inset 0 0 0 2px #ff9a20}
 .brandPin{display:none}
+
+/* marki na radarze: ciemne kółko z cienkim pierścieniem marki; grupa to sama liczba */
+#blips i.shop{background:#12151c;color:#e9edf5;border-width:1.5px;box-shadow:none}
+#blips i.many{border-color:#7d879b!important;color:#aeb7c8}
+.mark.mall{box-shadow:inset 0 0 0 1px rgba(226,193,124,.5)}
+.mark.logo{background:#fff;padding:3px}.mark.logo img{width:100%;height:100%;object-fit:contain;display:block}

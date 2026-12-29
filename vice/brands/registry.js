@@ -33,6 +33,7 @@ const ROWS = [
     ['telepizza', 'Telepizza', 'restaurant', '#C8102E', '#FFFFFF', '#FFFFFF', 'T'],
     ['sphinx', 'Sphinx', 'restaurant', '#5A2A1A', '#E3B663', '#FFFFFF', 'Sx'],
     // galerie: neutralny grafit i złoto, bez udawania znaków firmowych
+    ['planeta', 'CHU Planeta', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'P', ['planeta', 'centrum handlowo uslugowe planeta']],
     ['silesia_city_center', 'Silesia City Center', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'SCC'],
     ['galeria_katowicka', 'Galeria Katowicka', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'GK'],
     ['libero', 'Galeria Libero', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'Lib', ['libero katowice', 'libero']],
@@ -81,4 +82,10 @@ export function matchBrand(text, category, registry = BRANDS) {
 /** Konfiguracja z JSON: nadpisuje lub dodaje marki bez zmian w kodzie. */
 export function mergeRegistry(overrides, base = BRANDS) {
     return { ...base, ...Object.fromEntries(overrides.map((b) => [b.id, b])) };
+}
+const GENERIC = /^(chu?|cha|ph|galeria|centrum|handlowe|handlowy|handlowo|uslugowe|dom|pasaz|park|outlet|the|i)$/;
+/** Znak zastępczy z nazwy: „Centrum Handlowe Nowy Rynek” → „NR”. Pusty tekst = lepiej pokazać ikonę kategorii. */
+export function initials(name) {
+    const words = normalize(name).split(' ').filter((w) => w && !GENERIC.test(w));
+    return words.slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 }

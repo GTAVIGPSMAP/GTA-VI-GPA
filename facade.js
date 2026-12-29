@@ -114,11 +114,15 @@ function draw(){
 }
 // płynne wtopienie w kolor mgły: od hazeRange.x do .y metrów, najwyżej .z; dół znika szybciej niż dachy
 export const HAZE=`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;
-  vec3 haze(vec3 c,vec3 p){float d=distance(p.xz,hazeEye.xz),t=clamp((d-hazeRange.x)/(hazeRange.y-hazeRange.x),0.0,1.0);t=t*t*(3.0-2.0*t);return mix(c,hazeColor,t*hazeRange.z*(1.0-.25*smoothstep(6.0,30.0,p.y)));}
+  vec3 haze(vec3 c,vec3 p){float d=distance(p.xz,hazeEye.xz),t=clamp((d-hazeRange.x)/(hazeRange.y-hazeRange.x),0.0,1.0);t=t*t*(3.0-2.0*t);float a=t*hazeRange.z*(1.0-.25*smoothstep(6.0,30.0,p.y));return mix(c,hazeColor,mix(a,1.0,smoothstep(.86,1.0,t)*min(1.0,hazeRange.z*1.3)));}
 `;
 // seenAt: xy = środek poprzedniego miasta, z = jego promień, w = postęp animacji 0–1
 export const GROW=`uniform vec4 seenAt;
-  float grown(vec2 p){float k=1.0-pow(1.0-seenAt.w,3.0);return mix(k,1.0,1.0-smoothstep(seenAt.z-12.0,seenAt.z,distance(p,seenAt.xy)));}
+  // pierwsze miasto: bliższe obiekty pierwsze; kolejne: tylko pas, którego wcześniej nie było, z miękkim brzegiem
+  float grown(vec2 p,float part){float d=distance(p,seenAt.xy),r=seenAt.z*part;
+    float k=smoothstep(0.0,1.0,clamp(seenAt.w*1.6-min(d/520.0,1.0)*.6,0.0,1.0));
+    return seenAt.z>1.0?max(smoothstep(0.0,1.0,seenAt.w),1.0-smoothstep(r-45.0,r,d)):k;}
+  float risen(float g){return seenAt.z>1.0?1.0:g;}
 `;
 export const LAMPS=6; // ile latarni naraz oświetla ściany
 let shared=null;
@@ -130,7 +134,7 @@ export function facadeMaterial(haze){
       lamps:{value:Array.from({length:LAMPS},()=>new THREE.Vector4(0,6.8,0,0))}},
     vertexShader:GROW+`varying float vGrow;attribute vec3 wall;attribute vec3 trim;attribute vec4 info; // info: warstwa, ziarno, udział świateł, mnożnik
       varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
-      void main(){vUv=uv;vWall=wall;vTrim=trim;vInfo=info;vP=position;vGrow=grown(position.xz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,position.y*vGrow,position.z,1.0);}`,
+      void main(){vUv=uv;vWall=wall;vTrim=trim;vInfo=info;vP=position;vGrow=grown(position.xz,1.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,position.y*risen(vGrow),position.z,1.0);}`,
     fragmentShader:'precision highp float;varying float vGrow;'+HAZE+`
       uniform sampler2DArray atlas;uniform vec3 ambient;uniform vec3 sunColor;uniform vec3 sunDir;uniform vec3 sky;uniform float night;uniform vec3 eye;uniform vec4 lamps[${LAMPS}];
       varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
@@ -168,7 +172,7 @@ export function facadeMaterial(haze){
           vec3 lamp=hue>.9?vec3(.75,.86,1.0):mix(vec3(1.0,.4,.1),vec3(1.0,.6,.24),hue);
           c+=lamp*glass*(.1+.95*inner*inner)*(.7+.45*hue);
         }
-        gl_FragColor=vec4(mix(hazeColor,haze(c,vP),.25+.75*vGrow),1.0);
+        gl_FragColor=vec4(mix(hazeColor,haze(c,vP),vGrow),1.0);
         #include <colorspace_fragment>
       }`});
 }

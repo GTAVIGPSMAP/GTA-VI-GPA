@@ -12,7 +12,7 @@ export const CONFIG={
     roofs:400,               // dalej dach upraszczamy do jednej bryły
     lamps:75,                // z tylu metrów latarnie oświetlają ściany (najwyżej 6 naraz)
     levels:[190,120,70],     // kolejne poziomy, gdy klatka trwa ponad slowMs
-    growMs:280,fadeMs:220,    // wyrastanie nowych budynków i drzew, przenikanie detali
+    growMs:300,farMs:1100,fadeMs:220,    // wyrastanie nowych budynków i drzew, przenikanie detali
     buildMs:6,buildTurnMs:3,  // ile ms na klatkę wolno budować miasto; w zakręcie mniej
     slowMs:38,fastMs:22        // 38 ms, bo tryb oszczędzania baterii w iPhonie sam ogranicza do 30 klatek
   },
@@ -24,7 +24,7 @@ export const CONFIG={
     top:{portrait:.24,wide:.34,flat:.16}
   },
   car:{paint:'#8f979f'},     // kolor lakieru
-  radar:{zoom:15.2,car:.74,pois:7}, // car: wysokość auta w okienku, pois: ile marek naraz,
+  radar:{zoom:15.2,car:.74,pois:4}, // car: wysokość auta w okienku, pois: ile marek naraz,
   // kolory radaru: granat i grafit, szmaragdowa zieleń, jasne drogi główne; tło półprzezroczyste
   radarTheme:{
     day:{land:'#141b33',landOpacity:.9,road:'#6f7a99',mainRoad:'#f4f6ff',casing:'#070a16',water:'#0f4c75',building:'#232b47',park:'#0f8a6d',route:'#ff4fa8',routeCasing:'#1a0612'},

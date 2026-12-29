@@ -1,6 +1,6 @@
 // Wstęga trasy: półprzezroczysta, z obrysem, poświatą i strzałkami płynącymi w kierunku jazdy.
 import * as THREE from 'three';
-import {RAMP} from './drive-ui.js?v=28';
+import {RAMP} from './drive-ui.js?v=29';
 export function makeRibbon(){
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
     uniforms:{phase:{value:0},start:{value:0},color:{value:new THREE.Color('#ff3d9e')},edge:{value:new THREE.Color('#ffd1ea')},ramp:{value:RAMP.slice(1).map(r=>new THREE.Color(r[1]))},at:{value:RAMP.slice(1).map(r=>r[0])}},
@@ -13,13 +13,15 @@ export function makeRibbon(){
         float a=abs(vA);
         float core=1.0-smoothstep(.52,.56,a);
         float line=smoothstep(.50,.54,a)*(1.0-smoothstep(.60,.64,a));
-        float glow=(1.0-smoothstep(.62,1.0,a))*(1.0-core)*.28;
+        float glow=(1.0-smoothstep(.62,1.0,a))*(1.0-core)*.15;
+        // środek przygasa w dal, więc długa prosta nie świeci jedną plamą; obrys i strzałki zostają
+        float far=smoothstep(12.0,90.0,vS-start),fill=mix(.44,.20,far);
         float s=fract((vS+a*1.6-phase)/8.0);
         float chevron=core*smoothstep(.0,.04,s)*(1.0-smoothstep(.13,.17,s))*(1.0-smoothstep(.34,.46,a));
-        vec3 c=mix(mix(color,mix(edge,color*1.35+.12,smoothstep(.4,.55,vF)),line),vec3(1.0),chevron*.85);
+        vec3 c=mix(mix(color*mix(.86,.7,far),mix(edge,color*1.35+.12,smoothstep(.4,.55,vF)),line),vec3(1.0),chevron*.85);
         float rim=smoothstep(.60,.64,a)*(1.0-smoothstep(.70,.74,a));
         c=mix(c,vec3(.12,.02,.08),rim);
-        float alpha=max(core*.62+line*.95+glow+chevron*.35,rim*.7);
+        float alpha=max(core*fill+line*.95+glow+chevron*(.96-fill),rim*.7);
         alpha*=smoothstep(start+2.4,start+10.0,vS)*(1.0-smoothstep(380.0,500.0,vS));
         gl_FragColor=vec4(c,alpha);
       }`});
