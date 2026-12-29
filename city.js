@@ -1,7 +1,7 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg} from './roadside.js?v=1';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot} from './roadside.js?v=2';
 import {makeTrees} from './trees.js?v=1';
 
 const D=Math.PI/180,R=6378137;
@@ -242,7 +242,16 @@ function marking(mesh,pts,off,dash,gap,width=.14){
 }
 
 /* ---------- budowanie sceny ---------- */
-export function buildCity({origin,elements,buildings,roads,land=[]}){
+const run=g=>{let r;while(!(r=g.next()).done);return r.value};
+export const buildCity=args=>run(citySteps(args));
+/** Buduje po kawałku (kilka ms na klatkę), żeby jazda się nie zacinała. */
+export async function buildCityAsync(args,pause,budget=6){
+  const g=citySteps(args);let start=performance.now(),r;
+  while(!(r=g.next()).done)if(performance.now()-start>budget){await pause();start=performance.now()}
+  return r.value;
+}
+function* citySteps({origin,elements,buildings,roads,land=[]}){
+  let step=0;
   const kx=Math.cos(origin[1]*D)*D*R,ky=D*R;
   const XZ=(lng,lat)=>[(lng-origin[0])*kx,-(lat-origin[1])*ky];
   const ringOf=r=>{const p=r.map(q=>XZ(q[0],q[1]));if(p.length>1&&Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.1)p.pop();return p};
@@ -282,6 +291,7 @@ export function buildCity({origin,elements,buildings,roads,land=[]}){
   }
   const houses=[];
   for(const x of raw.map(x=>({...x,c:centroid(x.p),a:Math.abs(area(x.p))})).sort((a,b)=>b.a-a.a)){
+    if(++step%40===0)yield;
     // obrys leżący w większym budynku to duplikat
     if(Math.hypot(...x.c)>600||x.a<8||houses.some(h=>Math.abs(h.c[0]-x.c[0])<80&&Math.abs(h.c[1]-x.c[1])<80&&inside(x.c[0],x.c[1],h.p)))continue;
     const t=x.t,type=t.building&&t.building!=='yes'?t.building:x.type||'',levels=parseFloat(t['building:levels']),height=parseFloat(t.height);
@@ -299,6 +309,13 @@ export function buildCity({origin,elements,buildings,roads,land=[]}){
   const nearRoad=p=>{let best={d:1e9,q:p,u:[1,0]};for(const s of segs){const h=segDist(p,s.a,s.b);if(h.d<best.d)best=h}return best};
   const houseAt=p=>houses.find(h=>inside(p[0],p[1],h.p));
   const used=new Set();
+  // ulice (bez dróg serwisowych), żeby nic dużego nie stanęło na jezdni
+  const streets=[];
+  for(const e of elements){
+    const t=e.tags||{};if(e.type!=='way'||!t.highway||!e.geometry||/^(service|track|footway|pedestrian|path|cycleway)$/.test(t.highway))continue;
+    const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
+    if(pts.some(q=>Math.hypot(...q)<560))streets.push({pts,w:roadSpec(t).w});
+  }
   /* sklep wolnostojący: cały budynek w barwach sieci */
   function store(p,h,b){
     const small=Math.abs(area(p))<320,H=small?Math.max(3.3,h+.25):Math.max(4.4,h+.4),out=grow(p,.3),B=small?.8:1.2;
@@ -333,12 +350,9 @@ export function buildCity({origin,elements,buildings,roads,land=[]}){
   }
   /* stacja paliw: wiata na słupach, dystrybutory, pylon; pawilon zostaje osobnym budynkiem */
   function fuelStation(p,ring,b){
-    const road=nearRoad(p),u=road.u;
-    let n=[-u[1],u[0]];if((p[0]-road.q[0])*n[0]+(p[1]-road.q[1])*n[1]<0)n=[-n[0],-n[1]];
-    // wiata nie może wisieć nad ulicą ani stać w pawilonie
-    const away=Math.max(13,Math.min(road.d,40));
-    let c=road.d<1e8?[road.q[0]+n[0]*away,road.q[1]+n[1]*away]:p.slice();
-    const kiosk=houseAt(c);if(kiosk)c=[road.q[0]+n[0]*11,road.q[1]+n[1]*11];
+    const spot=stationSpot(p,streets,h=>houseAt(h));
+    if(!spot)return; // brak miejsca obok drogi: lepiej bez wiaty niż wiata na jezdni
+    const {c,u,n}=spot;
     const at=(s,t)=>[c[0]+u[0]*s+n[0]*t,c[1]+u[1]*s+n[1]*t],box=(s,t,len,wid,y0,y1,col)=>{const q=at(s,t);solid.box(q[0],q[1],u,len,wid,y0,y1,col)};
     exclude.push([at(-12,-8),at(12,-8),at(12,8),at(-12,8)]);
     box(0,0,22,13,.02,.09,'#8b8b8e'); // płyta postojowa
@@ -517,6 +531,7 @@ export function buildCity({origin,elements,buildings,roads,land=[]}){
   const medName=t=>t.amenity==='clinic'?'PRZYCHODNIA':'SZPITAL';
   for(const e of list){
     const tags=e.tags||{};
+    if(++step%15===0)yield;
     if(e.type==='node'){
       const p=XZ(e.lon,e.lat);if(Math.hypot(...p)>(medical(tags)||tags.amenity==='place_of_worship'?600:420))continue;
       if(medical(tags)){const h=houseAt(p);if(h&&!used.has(h))hospital(h,medName(tags));continue}
@@ -594,6 +609,7 @@ export function buildCity({origin,elements,buildings,roads,land=[]}){
   const kinds={};
   for(const h of near){
     if(used.has(h))continue;
+    if(++step%6===0)yield;
     const seedA=Math.round(h.c[0]/3),seedB=Math.round(h.c[1]/3),r=hash(seedA,seedB);
     const style=styleOf(h);kinds[style]=(kinds[style]||0)+1;
     if(style==='garaz'){solid.prism(grow(h.p,.15),0,h.h+.7,['#b9a9a2','#a49bb0','#c2b49a'][r*3|0],'#6d6478');continue}
@@ -632,6 +648,7 @@ export function buildCity({origin,elements,buildings,roads,land=[]}){
     if(e.type!=='way'||!t.highway||!e.geometry||t.area==='yes'||(t.bridge&&t.bridge!=='no')||(t.tunnel&&t.tunnel!=='no'))continue;
     const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
     if(!pts.some(p=>Math.hypot(...p)<520))continue;
+    if(++step%12===0)yield;
     const s=roadSpec(t);
     if(!s.walk&&!s.service)driveWays.push({pts,w:s.w,oneway:s.oneway,reversed:t.oneway==='-1',roundabout:t.junction==='roundabout'});
     if(s.walk){for(let i=1;i<pts.length;i++)strip(walk,pts[i-1],pts[i],0,s.w,.03,'#b4b0aa',.4);continue}
@@ -712,6 +729,7 @@ export function buildCity({origin,elements,buildings,roads,land=[]}){
   const placed=[];
   spots.sort((a,b)=>Math.hypot(...a.p)-Math.hypot(...b.p));
   for(const {p,to} of spots){
+    if(++step%20===0)yield;
     if(placed.length>=160)break;
     if(Math.hypot(...p)>360||placed.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<22)||houseAt(p)||onAsphalt(p,.6))continue;
     placed.push(p);
@@ -743,10 +761,13 @@ export function buildCity({origin,elements,buildings,roads,land=[]}){
   for(const t of found.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))){
     if(treeList.length>=900)break;
     const q=[t.x,t.z];
+    if(++step%25===0)yield;
     if(Math.hypot(...q)>420||onAsphalt(q,1.6)||houses.some(h=>Math.abs(h.c[0]-t.x)<40&&Math.abs(h.c[1]-t.z)<40&&inside(t.x,t.z,grow(h.p,1.5)))||exclude.some(r=>inside(t.x,t.z,r))||treeList.some(o=>Math.abs(o.x-t.x)<3&&Math.abs(o.z-t.z)<3))continue;
     treeList.push(t);
   }
+  yield;
   const trees=makeTrees(treeList);group.add(trees.group);
+  yield;
 
   const solidMesh=solid.mesh(),glowMesh=glow.mesh(),haloMesh=halos.mesh({transparent:true,opacity:.13,depthWrite:false,blending:THREE.AdditiveBlending});
   group.add(solidMesh,glowMesh,haloMesh);

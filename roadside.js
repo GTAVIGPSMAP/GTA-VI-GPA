@@ -69,3 +69,16 @@ export function roundaboutSvg(exit){
   const arrow=a=>`<g transform="rotate(${a} 50 50)"><path d="M75 57A26 26 0 0 0 60 26" fill="none" stroke="#fff" stroke-width="9"/><path d="M47 22L65 15L62 37Z" fill="#fff"/></g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><circle cx="50" cy="50" r="48" fill="#fff"/><circle cx="50" cy="50" r="44" fill="#1553b7"/>${[0,120,240].map(arrow).join('')}${exit?`<text x="50" y="62" text-anchor="middle" font-family="-apple-system,Arial,sans-serif" font-weight="900" font-size="34" fill="#fff">${exit}</text>`:''}</svg>`;
 }
+
+/** Miejsce na wiatę stacji (22 × 13 m): jak najbliżej punktu, równolegle do ulicy i w całości poza jezdniami. */
+export function stationSpot(p,ways,occupied=()=>false){
+  let road=null;
+  for(const w of ways)for(let i=1;i<w.pts.length;i++){const d=segDist(p,w.pts[i-1],w.pts[i]);if(!road||d<road.d)road={d,u:unit(w.pts[i-1],w.pts[i])}}
+  const u=road&&road.d<80?road.u:[1,0],r=rightOf(u);
+  for(const shift of [0,4,-4,8,-8,12,-12,16,-16,22,-22,28,-28]){
+    const c=[p[0]+r[0]*shift,p[1]+r[1]*shift];
+    const points=[];for(const s of [-11,-5.5,0,5.5,11])for(const t of [-6.5,0,6.5])points.push([c[0]+u[0]*s+r[0]*t,c[1]+u[1]*s+r[1]*t]);
+    if(!points.some(q=>onRoad(q,ways,1))&&!occupied(c))return {c,u,n:shift<0?[-r[0],-r[1]]:r};
+  }
+  return null;
+}

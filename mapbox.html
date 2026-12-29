@@ -192,11 +192,11 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
 
 <script type="module">
 import * as THREE from 'three';
-import {buildCity,disposeCity,overpassQuery} from './city.js?v=9';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=10';
 import {createGpsFilter,parallel} from './gps.js?v=1';
-import {roundaboutSvg} from './roadside.js?v=1';
+import {roundaboutSvg} from './roadside.js?v=2';
 import {initBus} from './bus.js?v=4';
-import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=1';
+import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=2';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -292,7 +292,7 @@ const HALF={motorway:13,motorway_link:7,trunk:10,trunk_link:6,primary:8,primary_
 let treesAt=null,treesTime=0;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
 function buildTrees(){
-  if(!ready||!map.getSource('vice-trees'))return;
+  if(!ready||!map.getSource('vice-trees')||(city&&!plain&&!busView))return;
   const q=l=>map.querySourceFeatures('vice-streets',{sourceLayer:l});
   const roads=q('road'),houses=q('building'),land=q('landuse');
   if(!roads.length&&!land.length)return;
@@ -529,7 +529,7 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
 };
 
 /* ---------- sklepy, kościoły, boiska, parkingi, latarnie (city.js) ---------- */
-let city=null,cityData=null,cityAt=null,cityBusy=false,cityTries=0,cityBuilds=0,cityNext=0,renderer=null;
+let city=null,cityOrigin=null,cityBuilding=false,cityData=null,cityAt=null,cityBusy=false,cityTries=0,cityBuilds=0,cityNext=0,renderer=null;
 const cityLayer={id:'vice-city',type:'custom',renderingMode:'3d',slot:'middle',
   onAdd(m,gl){
     this.camera=new THREE.Camera();this.scene=new THREE.Scene();
@@ -537,7 +537,7 @@ const cityLayer={id:'vice-city',type:'custom',renderingMode:'3d',slot:'middle',
   },
   render(gl,matrix){
     if(!city)return;
-    const c=mapboxgl.MercatorCoordinate.fromLngLat(cityData.origin,0),s=c.meterInMercatorCoordinateUnits();
+    const c=mapboxgl.MercatorCoordinate.fromLngLat(cityOrigin,0),s=c.meterInMercatorCoordinateUnits();
     const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
     this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
     renderer.resetState();renderer.render(this.scene,this.camera);renderer.resetState();
@@ -556,15 +556,28 @@ async function fetchCity(){
 function updateCity(){
   if(!ready||!map.getSource('vice-streets'))return;
   const at=bus.followed()?.ll,here=at||shown;
-  if(!cityBusy&&(hasFix||route||at)&&(!cityAt||hav(cityAt,here)>220))fetchCity();
-  // budujemy od razu i jeszcze dwa razy, gdy dojdą kolejne kafle z budynkami
-  if(!cityData||cityBuilds>=3||Date.now()<cityNext)return;
-  cityBuilds++;cityNext=Date.now()+(cityBuilds===1?3000:8000);
+  if(!cityBusy&&(hasFix||route||at)&&(!cityAt||hav(cityAt,here)>260))fetchCity();
+  // jedna budowa na paczkę danych; powtórki tylko, gdy OSM nie ma budynków i czekamy na kafle mapy
+  if(!cityData||cityBuilding||cityBuilds>=3||Date.now()<cityNext)return;
+  buildNext();
+}
+const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
+async function buildNext(){
+  const data=cityData,q=l=>map.querySourceFeatures('vice-streets',{sourceLayer:l});
+  const fromOsm=data.elements.some(e=>e.tags?.building);
+  cityBuilding=true;cityBuilds++;cityNext=Date.now()+(cityBuilds===1?3000:8000);
   try{
-    const next=buildCity({origin:cityData.origin,elements:cityData.elements,buildings:map.querySourceFeatures('vice-streets',{sourceLayer:'building'}),roads:map.querySourceFeatures('vice-streets',{sourceLayer:'road'}),land:map.querySourceFeatures('vice-streets',{sourceLayer:'landuse'})});
-    if(city){cityLayer.scene.remove(city.group);disposeCity(city)}
-    city=next;city.setPhase(preset());cityLayer.scene.add(city.group);treesAt=null;lookNow='';applyLook();if(route)drawRoute();map.triggerRepaint();
+    const next=await buildCityAsync({origin:data.origin,elements:data.elements,buildings:fromOsm?[]:q('building'),roads:q('road'),land:q('landuse')},nextFrame);
+    const prev=city;
+    if(prev){cityLayer.scene.remove(prev.group);disposeCity(prev)}
+    city=next;cityOrigin=data.origin;city.setPhase(preset());cityLayer.scene.add(city.group);
+    city.group.visible=!plain&&!busView;
+    // cały styl mapy przeładowujemy tylko, gdy coś się w nim faktycznie zmienia (to też zacina)
+    if(!prev||prev.complete!==city.complete){treesAt=null;lookNow='';applyLook()}
+    if(city.complete&&data===cityData)cityBuilds=3;
+    map.triggerRepaint();
   }catch(e){console.error('[miasto]',e)}
+  cityBuilding=false;
 }
 setInterval(updateCity,1000);
 

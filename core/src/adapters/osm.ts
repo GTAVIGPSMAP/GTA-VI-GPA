@@ -48,6 +48,10 @@ export function limitFromOsm(elements: OsmElement[], position: LngLat, heading: 
     const t = e.tags;
     if (!t?.highway || !e.geometry || e.geometry.length < 2) continue;
     if (/^(footway|pedestrian|cycleway|path|track)$/.test(t.highway)) continue;
+    // szybkie odrzucenie dróg, których prostokąt nie obejmuje pozycji
+    let west = 180, east = -180, south = 90, north = -90;
+    for (const p of e.geometry) { west = Math.min(west, p.lon); east = Math.max(east, p.lon); south = Math.min(south, p.lat); north = Math.max(north, p.lat); }
+    if (position[0] < west - 0.0003 || position[0] > east + 0.0003 || position[1] < south - 0.0002 || position[1] > north + 0.0002) continue;
     const line = e.geometry.map((p): LngLat => [p.lon, p.lat]);
     const at = project(line, cumulative(line), position);
     if (at.off >= bestOff) continue;

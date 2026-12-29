@@ -28,3 +28,9 @@ test('znak ronda przed wlotem, po prawej; wyjazd bez znaku', () => {
   assert.ok(out[0].p[0] > 3.3 && out[0].p[1] > 10);
   assert.match(roundaboutSvg(2), />2</);
 });
+test('wiata stacji nie stoi na jezdni', async () => {
+  const { stationSpot } = await import('../../roadside.js');
+  const street = [way([[0, -60], [0, 60]])];
+  const s = stationSpot([3, 0], street);
+  assert.ok(Math.abs(s.c[0]) - 6.5 >= 4.2, String(s.c));
+});
