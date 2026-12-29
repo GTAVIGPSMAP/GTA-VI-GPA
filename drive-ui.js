@@ -114,3 +114,27 @@ export function alertsOn(elements,coords,cum){
   }
   return out.sort((a,b)=>a.at-b.at);
 }
+
+/* ---------- światła auta zgodne z trasą ---------- */
+/** Kierunkowskaz: 'left' | 'right' | null. Na rondzie dopiero przy zjeździe, tak jak w przepisach. */
+export function signalFor({type='',modifier='',toTurn,speed}){
+  const side=/left|uturn/.test(modifier)?'left':/right/.test(modifier)?'right':null;
+  if(/^exit (roundabout|rotary)$/.test(type))return toTurn<35?'right':null;
+  if(/^(roundabout|rotary|arrive|depart|new name|notification)$/.test(type)||!side)return null;
+  if(type==='continue'&&!/^(left|right|sharp|uturn)/.test(modifier))return null; // droga sama skręca
+  return toTurn<clamp(speed*5,40,180)?side:null;
+}
+/** Cofanie: przy wolnej jeździe kurs z GPS nagle odwraca się o ok. 180°. Trzymamy wtedy przód auta w miejscu. */
+export function createReverse(){
+  let front=null,back=false,moved=0;
+  return ({course,v,d=0})=>{
+    const diff=front===null?0:Math.abs(((course-front)%360+540)%360-180);
+    if(v>3.4){back=false;moved=0;front=course}
+    else if(v>.5){
+      if(!back&&front!==null&&diff>140){back=true;moved=0}
+      else if(back){moved+=d;if(diff<90||moved>40){back=false;front=course}}
+      if(!back)front=course;
+    }
+    return {reverse:back,heading:back?front:course};
+  };
+}

@@ -1,6 +1,6 @@
 import type { LngLat } from './route.ts';
 
-export type PoiCategory = 'fuel' | 'grocery' | 'fast_food' | 'ev_charger' | 'toilet';
+export type PoiCategory = 'fuel' | 'grocery' | 'fast_food' | 'ev_charger' | 'toilet' | 'mall' | 'restaurant' | 'cafe' | 'rest_area';
 export type Fuel = 'PB95' | 'PB98' | 'ON' | 'ON+' | 'LPG' | 'EV';
 
 export interface BrandColors {

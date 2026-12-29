@@ -1,5 +1,5 @@
 // Radar: strzałka auta ze stożkiem widzenia i kolory małej mapy dla dnia i nocy.
-import {CONFIG} from './config.js?v=27';
+import {CONFIG} from './config.js?v=28';
 export function radarMarker(){
   const el=document.createElement('div');el.className='me';
   el.innerHTML='<svg viewBox="-40 -40 80 80" width="80" height="80" aria-hidden="true">'
@@ -15,6 +15,7 @@ export function paintRadar(map,theme){
   const main=['motorway','motorway_link','trunk','trunk_link','primary','primary_link','secondary','secondary_link','tertiary'];
   for(const l of layers||[]){
     const id=l.id,put=(k,v)=>{try{map.setPaintProperty(id,k,v)}catch(e){}};
+    if(id==='trail')continue;
     if(id==='route'){put('line-color',c.route);continue}
     if(id==='route-casing'){put('line-color',c.routeCasing);continue}
     if(l.type==='background'){put('background-color',c.land);put('background-opacity',c.landOpacity)}

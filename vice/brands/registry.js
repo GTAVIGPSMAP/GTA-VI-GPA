@@ -20,6 +20,28 @@ const ROWS = [
     ['max', 'Max Burgers', 'fast_food', '#D6001C', '#FFFFFF', '#FFFFFF', 'MAX', ['max premium burgers']],
     ['pizza_hut', 'Pizza Hut', 'fast_food', '#C8102E', '#FFFFFF', '#FFFFFF', 'PH'],
     ['north_fish', 'North Fish', 'fast_food', '#003B5C', '#00A3E0', '#FFFFFF', 'NF'],
+    ['netto', 'Netto', 'grocery', '#FFD400', '#111111', '#111111', 'N'],
+    ['aldi', 'Aldi', 'grocery', '#14245C', '#FF7A00', '#FFFFFF', 'A'],
+    ['stokrotka', 'Stokrotka', 'grocery', '#2F8F3A', '#FFD200', '#FFFFFF', 'St'],
+    ['lewiatan', 'Lewiatan', 'grocery', '#1C5BB0', '#F08A00', '#FFFFFF', 'Lw'],
+    ['avia', 'Avia', 'fuel', '#C8102E', '#FFFFFF', '#FFFFFF', 'Av'],
+    ['popeyes', 'Popeyes', 'fast_food', '#C2410C', '#FFFFFF', '#FFFFFF', 'P'],
+    ['starbucks', 'Starbucks', 'cafe', '#00583F', '#FFFFFF', '#FFFFFF', 'Sb'],
+    ['costa', 'Costa Coffee', 'cafe', '#6D1F37', '#FFFFFF', '#FFFFFF', 'C', ['costa']],
+    ['nero', 'Green Caffè Nero', 'cafe', '#1F2A24', '#9DBB9A', '#FFFFFF', 'GN', ['green caffe nero', 'caffe nero']],
+    ['da_grasso', 'Da Grasso', 'restaurant', '#B3202A', '#F4E3C1', '#FFFFFF', 'DG'],
+    ['telepizza', 'Telepizza', 'restaurant', '#C8102E', '#FFFFFF', '#FFFFFF', 'T'],
+    ['sphinx', 'Sphinx', 'restaurant', '#5A2A1A', '#E3B663', '#FFFFFF', 'Sx'],
+    // galerie: neutralny grafit i złoto, bez udawania znaków firmowych
+    ['silesia_city_center', 'Silesia City Center', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'SCC'],
+    ['galeria_katowicka', 'Galeria Katowicka', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'GK'],
+    ['libero', 'Galeria Libero', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'Lib', ['libero katowice', 'libero']],
+    ['europa_centralna', 'Europa Centralna', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'EC'],
+    ['forum_gliwice', 'Forum Gliwice', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'FG', ['ch forum', 'centrum handlowe forum']],
+    ['arena_gliwice', 'Arena Gliwice', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'AG', ['ch arena']],
+    ['m1', 'M1', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'M1'],
+    ['galeria_krakowska', 'Galeria Krakowska', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'GKr'],
+    ['bonarka', 'Bonarka', 'mall', '#262B33', '#C9A35A', '#FFFFFF', 'Bo', ['bonarka city center']],
 ];
 const toBrand = ([id, name, category, primary, accent, onPrimary, monogram, aliases = []]) => ({
     id, name, category, aliases: [name, ...aliases],
@@ -33,6 +55,10 @@ export const CATEGORY_FALLBACK = {
     fast_food: { color: '#B0603A', icon: '🍔' },
     ev_charger: { color: '#0E8F8A', icon: '⚡' },
     toilet: { color: '#3C6E9E', icon: 'WC' },
+    mall: { color: '#262B33', icon: '🛍' },
+    restaurant: { color: '#7A3B2E', icon: '🍴' },
+    cafe: { color: '#6B4A35', icon: '☕' },
+    rest_area: { color: '#1F5FA8', icon: 'MOP' },
 };
 export const normalize = (s) => s.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 /** Dopasowanie po całych słowach: „BP” nie łapie „abp”. Najdłuższy alias wygrywa. */

@@ -2,11 +2,17 @@ import { matchBrand } from '../brands/registry.js';
 import { angleDiff, bearing, cumulative, project } from '../geo.js';
 export const poiQuery = ([lng, lat], r = 2500) => {
     const a = `(around:${r},${lat},${lng})`;
-    return `[out:json][timeout:25];(nwr${a}[amenity~"^(fuel|fast_food|charging_station|toilets)$"];nwr${a}[shop~"^(supermarket|convenience)$"];);out center tags 400;`;
+    return `[out:json][timeout:25];(nwr${a}[amenity~"^(fuel|fast_food|charging_station|toilets|restaurant|cafe)$"];nwr${a}[shop~"^(supermarket|convenience|mall)$"];nwr${a}[highway~"^(rest_area|services)$"];);out center tags 700;`;
+};
+/** Postoje w korytarzu trasy: bez zwykłych sklepików i restauracji bez marki, żeby odpowiedź była mała. */
+export const corridorQuery = (line, r = 1500) => {
+    const a = `(around:${r},${line.map((p) => `${p[1].toFixed(5)},${p[0].toFixed(5)}`).join(',')})`;
+    return `[out:json][timeout:25];(nwr${a}[amenity=fuel];nwr${a}[amenity~"^(fast_food|restaurant|cafe)$"][brand];nwr${a}[shop~"^(mall|supermarket)$"];nwr${a}[highway~"^(rest_area|services)$"];nwr${a}[amenity=charging_station][capacity];);out center tags 900;`;
 };
 const category = (t) => t.amenity === 'fuel' ? 'fuel' : t.amenity === 'fast_food' ? 'fast_food' : t.amenity === 'charging_station' ? 'ev_charger'
-    : t.amenity === 'toilets' ? 'toilet' : t.shop === 'supermarket' || t.shop === 'convenience' ? 'grocery' : null;
-const NAMES = { fuel: 'Stacja paliw', grocery: 'Sklep', fast_food: 'Fast food', ev_charger: 'Ładowarka EV', toilet: 'Toaleta' };
+    : t.amenity === 'toilets' ? 'toilet' : t.amenity === 'restaurant' ? 'restaurant' : t.amenity === 'cafe' ? 'cafe' : t.shop === 'mall' ? 'mall'
+        : t.highway === 'rest_area' || t.highway === 'services' ? 'rest_area' : t.shop === 'supermarket' || t.shop === 'convenience' ? 'grocery' : null;
+const NAMES = { fuel: 'Stacja paliw', grocery: 'Sklep', fast_food: 'Fast food', ev_charger: 'Ładowarka EV', toilet: 'Toaleta', mall: 'Galeria handlowa', restaurant: 'Restauracja', cafe: 'Kawiarnia', rest_area: 'MOP' };
 // sklepy objęte zakazem handlu; małe sklepy i franczyzy bywają otwarte, więc ich nie zamykamy z góry
 const SUNDAY_CLOSED = new Set(['biedronka', 'lidl', 'kaufland', 'auchan', 'dino']);
 export function poisFromOsm(elements) {

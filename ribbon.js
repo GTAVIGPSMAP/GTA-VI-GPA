@@ -1,12 +1,12 @@
 // Wstęga trasy: półprzezroczysta, z obrysem, poświatą i strzałkami płynącymi w kierunku jazdy.
 import * as THREE from 'three';
-import {RAMP} from './drive-ui.js?v=27';
+import {RAMP} from './drive-ui.js?v=28';
 export function makeRibbon(){
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
-    uniforms:{phase:{value:0},color:{value:new THREE.Color('#ff3d9e')},edge:{value:new THREE.Color('#ffd1ea')},ramp:{value:RAMP.slice(1).map(r=>new THREE.Color(r[1]))},at:{value:RAMP.slice(1).map(r=>r[0])}},
+    uniforms:{phase:{value:0},start:{value:0},color:{value:new THREE.Color('#ff3d9e')},edge:{value:new THREE.Color('#ffd1ea')},ramp:{value:RAMP.slice(1).map(r=>new THREE.Color(r[1]))},at:{value:RAMP.slice(1).map(r=>r[0])}},
     vertexShader:`attribute float across;attribute float along;attribute float flow;varying float vA;varying float vS;varying float vF;
       void main(){vF=flow;vA=across;vS=along;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader:`uniform float phase;uniform vec3 edge;uniform vec3 ramp[4];uniform float at[4];varying float vA;varying float vS;varying float vF;
+    fragmentShader:`uniform float phase;uniform float start;uniform vec3 edge;uniform vec3 ramp[4];uniform float at[4];varying float vA;varying float vS;varying float vF;
       void main(){
         // kolor korka: ta sama skala co na mapie 2D i radarze
         vec3 color=ramp[0];for(int i=1;i<4;i++)color=mix(color,ramp[i],clamp((vF-at[i-1])/(at[i]-at[i-1]),0.0,1.0));
@@ -20,7 +20,7 @@ export function makeRibbon(){
         float rim=smoothstep(.60,.64,a)*(1.0-smoothstep(.70,.74,a));
         c=mix(c,vec3(.12,.02,.08),rim);
         float alpha=max(core*.62+line*.95+glow+chevron*.35,rim*.7);
-        alpha*=smoothstep(0.0,6.0,vS)*(1.0-smoothstep(380.0,500.0,vS));
+        alpha*=smoothstep(start+2.4,start+10.0,vS)*(1.0-smoothstep(380.0,500.0,vS));
         gl_FragColor=vec4(c,alpha);
       }`});
   const mesh=new THREE.Mesh(new THREE.BufferGeometry(),material);mesh.frustumCulled=false;
@@ -38,5 +38,6 @@ export function makeRibbon(){
     g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('across',new THREE.Float32BufferAttribute(across,1));g.setAttribute('along',new THREE.Float32BufferAttribute(along,1));
     g.setAttribute('flow',new THREE.Float32BufferAttribute(jam,1));g.setIndex(idx);mesh.geometry=g;
   }
-  return {mesh,set,tick:(dt,speed)=>material.uniforms.phase.value=(material.uniforms.phase.value+dt*speed)%8};
+  return {mesh,set,/** car: ile metrów od początku wstęgi jest auto; wstęga zaczyna się dopiero przed maską */
+    tick:(dt,speed,car=0)=>{material.uniforms.phase.value=(material.uniforms.phase.value+dt*speed)%8;material.uniforms.start.value=car}};
 }
