@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.json", "compilerOptions": { "noEmit": false, "rootDir": "src", "outDir": "../vice", "rewriteRelativeImportExtensions": true, "newLine": "lf" }, "include": ["src"] }

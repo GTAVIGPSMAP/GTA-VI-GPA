@@ -111,6 +111,15 @@ body.nav #modes,body.nav #picks,body.nav #opts{display:none}
 #opts{display:none;margin-top:8px}#opts button{flex:1;padding:0 4px}
 body.open.car #opts{display:flex}
 @media (orientation:landscape){#modes{margin-bottom:4px}#modes button{min-height:32px}}
+#speed[data-level]{position:relative}body.hasLimit #speed{display:block}
+#limit{flex:none;width:48px;height:48px;border-radius:50%;background:#fff;border:5px solid #d81e2c;color:#111;font:900 18px/38px -apple-system,sans-serif;text-align:center}
+#limit[hidden]{display:none}#speed[data-level=warn] #kmh{color:#ffc93c}#speed[data-level=over] #kmh{color:#ff5e5b}
+#limit.over{animation:pulse .9s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.18)}}
+#extra{flex-wrap:wrap}#extra button{min-width:30%}
+.brandPin{background:none;border:0;padding:0;min-height:0;line-height:0;cursor:pointer;filter:drop-shadow(0 3px 4px #0006)}
+.brandPin.many{width:36px;height:36px;border-radius:50%;background:#2b1b4a;border:3px solid #fff;color:#fff;font:900 14px/30px -apple-system,sans-serif}
+#poi{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:520px;margin:auto;z-index:6}
+#poi[hidden]{display:none}#poiClose{position:absolute;right:10px;top:16px;min-height:36px;color:inherit;background:#8884}
 #busCam.on{background:#5ff0e6;color:#140c24}
 #bus{display:none;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:10px 12px;z-index:4;max-height:62vh;flex-direction:column;gap:8px}
 body.busing #bus{display:flex}body.busing #bottom,body.busing #hud,body.busing #side{display:none}
@@ -167,20 +176,23 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
   <div id="head" role="button" aria-label="Więcej opcji"><i></i><span id="destName">VICE GPS</span><b id="chev">⌃</b></div>
   <div id="modes"><button data-m="car">🚗 Auto</button><button data-m="bike">🚲 Rower</button><button data-m="walk">🚶 Pieszo</button></div>
   <div id="row">
+    <b id="limit" aria-label="Ograniczenie prędkości" hidden></b>
     <div id="speed"><span id="kmh">0</span><small>KM/H</small></div>
     <div id="info"><b id="title">Wybierz cel</b><span id="sub">Dotknij SZUKAJ</span></div>
     <button id="go" class="main">SZUKAJ</button>
   </div>
   <div id="picks"></div>
   <div id="opts"><button data-x="toll">Bez opłat</button><button data-x="motorway">Bez autostrad</button><button data-x="ferry">Bez promów</button></div>
-  <div id="extra"><button id="test" disabled>▶ Test trasy</button><button id="houses"></button><button id="voice">🔇 Lektor</button><button id="clear" disabled>✕ Usuń trasę</button></div>
+  <div id="extra"><button id="test" disabled>▶ Test trasy</button><button id="houses"></button><button id="voice">🔇 Lektor</button><button id="beep"></button><button id="brands"></button><button id="clear" disabled>✕ Usuń trasę</button></div>
 </div>
+<div id="poi" hidden><div id="poiBody"></div><button id="poiClose" aria-label="Zamknij kartę">✕</button></div>
 <div id="credit"></div>
 
 <script type="module">
 import * as THREE from 'three';
 import {buildCity,disposeCity,overpassQuery} from './city.js?v=7';
 import {initBus} from './bus.js?v=4';
+import {initLimit,initPoi,speedLimitsFromLegs} from './vice-app.js?v=1';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -205,7 +217,7 @@ const MODES={
   bike:{profile:'cycling',zoom:20.7,pitch:76,test:5,off:40,arrive:15,warn:150,now:30,lane:0},
   walk:{profile:'walking',zoom:20.9,pitch:75,test:3,off:35,arrive:12,warn:80,now:20,lane:0}
 };
-let mode='car',pref='fast',avoid={},options=[],routeSeq=0;
+let mode='car',pref='fast',avoid={},options=[],routeSeq=0,via=null,alongNow=0; // via = dodany przystanek
 try{const o=JSON.parse(localStorage.getItem('viceTravel'))||{};mode=MODES[o.mode]?o.mode:'car';pref=o.pref==='eco'?'eco':'fast';avoid=o.avoid||{}}catch(e){}
 const saveTravel=()=>{try{localStorage.setItem('viceTravel',JSON.stringify({mode,pref,avoid}))}catch(e){}};
 
@@ -653,7 +665,7 @@ const bus=initBus({map,say,getPos:()=>pos,snap:snapRoad,view:v=>{busView=v;apply
   getRenderer:(m,gl)=>renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true}),
   follow:()=>{follow=true},release:()=>{follow=true},
   walkTime:async(from,to)=>{const j=await api(`https://api.mapbox.com/directions/v5/mapbox/walking/${from.join(',')};${to.join(',')}?overview=false`);if(!j.routes?.length)throw Error('brak trasy');return j.routes[0].duration},
-  walkTo:(to,name)=>{if(driving)stop();mode='walk';saveTravel();follow=true;applyMode();dest=to;$('destName').textContent=name;replan()}});
+  walkTo:(to,name)=>{if(driving)stop();via=null;mode='walk';saveTravel();follow=true;applyMode();dest=to;$('destName').textContent=name;replan()}});
 
 /* ---------- trasa i nawigacja ---------- */
 const hav=(a,b)=>{const x=(b[0]-a[0])*D*Math.cos((a[1]+b[1])/2*D),y=(b[1]-a[1])*D;return Math.hypot(x,y)*R};
@@ -675,11 +687,12 @@ $('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊 Le
 async function api(url){const r=await fetch(url+(url.includes('?')?'&':'?')+'access_token='+mapboxgl.accessToken);if(!r.ok)throw Error('Mapbox '+r.status);return r.json()}
 // szacunek paliwa dla zwykłego auta: postoje i wolna jazda oraz duża prędkość kosztują więcej
 function litres(r){
-  return r.legs[0].steps.reduce((sum,s)=>{const v=clamp(s.distance/(s.duration||1)*3.6,8,140);return sum+s.distance/1000*(3+100/v+.0004*v*v)/100},0);
+  return r.legs.flatMap(l=>l.steps).reduce((sum,s)=>{const v=clamp(s.distance/(s.duration||1)*3.6,8,140);return sum+s.distance/1000*(3+100/v+.0004*v*v)/100},0);
 }
 async function getRoute(to){
   const seq=++routeSeq,m=MODES[mode];
-  let url=`https://api.mapbox.com/directions/v5/mapbox/${m.profile}/${pos.join(',')};${to.join(',')}?overview=full&geometries=geojson&steps=true&language=pl&alternatives=true`;
+  let url=`https://api.mapbox.com/directions/v5/mapbox/${m.profile}/${[pos,...(via?[via]:[]),to].map(c=>c.join(',')).join(';')}?overview=full&geometries=geojson&steps=true&language=pl&alternatives=true`;
+  if(mode==='car')url+='&annotations=maxspeed,distance';
   const ex=mode==='car'?['toll','motorway','ferry'].filter(k=>avoid[k]):[];
   if(ex.length)url+='&exclude='+ex.join(',');
   const j=await api(url);
@@ -689,13 +702,13 @@ async function getRoute(to){
   const fast=list.reduce((a,b)=>b.r.duration<a.r.duration?b:a),eco=list.reduce((a,b)=>b.l<a.l?b:a);
   options=mode!=='car'?[]:eco===fast?[{id:'fast',name:'Najszybsza i eko',...fast}]:[{id:'fast',name:'Najszybsza',...fast},{id:'eco',name:'Eko',...eco}];
   setRoute((mode==='car'&&pref==='eco'?eco:fast).r);
-  if(ex.length&&j.routes[0].legs[0].notifications?.some(n=>n.type==='violation'))say('Nie dało się w pełni ominąć wybranych dróg',true);
+  if(ex.length&&j.routes[0].legs.some(l=>l.notifications?.some(n=>n.type==='violation')))say('Nie dało się w pełni ominąć wybranych dróg',true);
 }
 function setRoute(x){
   const coords=x.geometry.coordinates,cum=[0];
   for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+hav(coords[i-1],coords[i]));
-  route={coords,cum,total:cum.at(-1),duration:x.duration};
-  let at=0;route.steps=x.legs[0].steps.map(s=>{const o={...s,at};at+=s.distance;return o});
+  route={coords,cum,total:cum.at(-1),duration:x.duration,limits:speedLimitsFromLegs(x.legs)};alongNow=0;
+  let at=0;route.steps=x.legs.flatMap(l=>l.steps).map(s=>{const o={...s,at};at+=s.distance;return o});
   drawRoute();spoken='';$('test').disabled=$('clear').disabled=driving;$('go').textContent=driving?'STOP':'JEDŹ';updateNav(0);showPicks(x);
 }
 function showPicks(chosen){
@@ -722,6 +735,7 @@ for(const b of $('modes').children)b.onclick=()=>{if(driving||mode===b.dataset.m
 for(const b of $('opts').children)b.onclick=()=>{avoid[b.dataset.x]=!avoid[b.dataset.x];saveTravel();applyMode();replan()};
 function updateNav(at){
   if(!route)return;
+  alongNow=at;
   const next=route.steps.find(s=>s.at>at+8)||route.steps.at(-1),left=Math.max(0,route.total-at),toTurn=Math.max(0,next.at-at),t=next.maneuver.type==='arrive'&&toTurn>60?'Jedź do celu':next.maneuver.instruction||next.name||'';
   $('arrow').textContent=$('cardArrow').textContent=arrow(next);$('dist').textContent=$('cardDist').textContent=fmt(toTurn);const exit=next.maneuver.exit,brief=/round|rotary/.test(next.maneuver.type)&&exit?`Na rondzie ${exit}. zjazd`:t;
   $('instr').textContent=$('cardInstr').textContent=brief;
@@ -742,7 +756,7 @@ async function search(){
     for(const f of j.features){
       const p=f.properties,b=document.createElement('button');b.textContent=p.full_address||[p.name,p.place_formatted].filter(Boolean).join(', ');
       b.onclick=async()=>{
-        $('results').textContent='';$('q').value=p.name;document.body.classList.remove('searching');$('destName').textContent=p.name;dest=f.geometry.coordinates;say('Wyznaczam trasę…');
+        via=null;$('results').textContent='';$('q').value=p.name;document.body.classList.remove('searching');$('destName').textContent=p.name;dest=f.geometry.coordinates;say('Wyznaczam trasę…');
         replan();
       };
       $('results').append(b);
@@ -761,7 +775,7 @@ const openSearch=()=>{bus.close();document.body.classList.add('searching');docum
 $('open').onclick=openSearch;
 $('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
-$('clear').onclick=()=>{stop();route=null;dest=null;routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent='VICE GPS';$('title').textContent='Wybierz cel';$('sub').textContent='Dotknij SZUKAJ';document.body.classList.remove('open')};
+$('clear').onclick=()=>{stop();route=null;dest=null;via=null;routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent='VICE GPS';$('title').textContent='Wybierz cel';$('sub').textContent='Dotknij SZUKAJ';document.body.classList.remove('open')};
 // karta: dotknięcie lub pociągnięcie w górę pokazuje dodatkowe opcje
 let grabY=null;
 $('head').onpointerdown=e=>{grabY=e.clientY;$('head').setPointerCapture(e.pointerId)};
@@ -786,6 +800,7 @@ function onFix(p){
   if(!lastFix||moved>4)lastFix={ll,t:p.timestamp};
   speed=v;heading=h;pos=ll;
   if(!hasFix){hasFix=true;shown=ll.slice();shownHeading=h;say('')}
+  if(via&&hav(ll,via)<60){via=null;say('Przystanek zaliczony')}
   if(route){
     const n=nearest(ll);
     if(n.d<(mode==='car'?30:12)){pos=n.point;if(driving)heading=n.bearing}
@@ -804,6 +819,14 @@ function locate(){
 }
 $('gps').onclick=()=>{bus.unfollow();follow=true;if(!testing)locate()};
 
+/* ---------- limit prędkości i marki (vice-app.js) ---------- */
+initLimit(()=>({car:mode==='car',speed,pos,heading,along:route&&(driving||testing)?alongNow:null,limits:route?.limits||[],elements:cityData?.elements||[]}));
+initPoi({map,getPos:()=>pos,getRoute:()=>route?.coords||null,addStop:(to,name)=>{
+  if(!hasFix&&!route)say('Czekam na GPS, trasa od ostatniej pozycji');
+  if(dest){via=to;say('Dodaję przystanek: '+name)}else{dest=to;$('destName').textContent=name}
+  follow=true;replan();
+}});
+
 /* ---------- pętla ---------- */
 let last=performance.now(),miniAt=0,rideBearing=0;
 function frame(now){
@@ -819,7 +842,6 @@ function frame(now){
   const ease=1-Math.exp(-dt*7);
   if(hav(shown,pos)>150)shown=pos.slice();else shown=[shown[0]+(pos[0]-shown[0])*ease,shown[1]+(pos[1]-shown[1])*ease];
   shownHeading+=(((heading-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*5));
-  $('kmh').textContent=Math.round(speed*3.6);
   placeCar(dt);
   if(!ready)return;
   if(follow&&!touching&&!map.isZooming()){

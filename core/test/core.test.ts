@@ -14,6 +14,8 @@ import { createAutoParking } from '../src/comfort/parking.ts';
 import { createSession } from '../src/state/session.ts';
 import { trafficGeoJson } from '../src/ui/mapLayers.ts';
 import { cameraPose } from '../src/ui/camera.ts';
+import { speedLimitsFromLegs } from '../src/adapters/mapbox.ts';
+import { limitFromOsm, poisFromOsm } from '../src/adapters/osm.ts';
 
 // prosta trasa na północ, ok. 2,2 km, z tunelem w środku
 const route: Route = {
@@ -128,4 +130,15 @@ test('nieudane przeliczenie (brak sieci) jest ponawiane po 10 s', async () => {
   off(5000); off(9000); assert.equal(calls, 2);
   off(16000); await new Promise((r) => setImmediate(r));
   assert.equal(calls, 3);
+});
+test('limity z Mapbox i z OSM, POI z OSM', () => {
+  const s = speedLimitsFromLegs([{ annotation: { distance: [100, 100, 50], maxspeed: [{ speed: 50, unit: 'km/h' }, { speed: 50, unit: 'km/h' }, { unknown: true }] } }]);
+  assert.deepEqual(s, [{ fromAlong: 0, toAlong: 200, kmh: 50 }, { fromAlong: 200, toAlong: 250, kmh: null }]);
+  const road = { type: 'way', id: 1, tags: { highway: 'residential', maxspeed: '40' }, geometry: [{ lat: 50.2, lon: 18.67 }, { lat: 50.21, lon: 18.67 }] };
+  assert.equal(limitFromOsm([road], [18.67005, 50.205], 2), 40);
+  assert.equal(limitFromOsm([road], [18.67005, 50.205], 182), 40);
+  assert.equal(limitFromOsm([road], [18.67005, 50.205], 90), null);
+  const [p] = poisFromOsm([{ type: 'node', id: 2, lat: 50.2, lon: 18.67, tags: { shop: 'supermarket', brand: 'Biedronka' } }]);
+  assert.equal(p.brandId, 'biedronka');
+  assert.equal(p.openSundayRule, 'trading_sundays_only');
 });

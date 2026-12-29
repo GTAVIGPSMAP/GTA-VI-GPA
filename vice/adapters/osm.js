@@ -1,0 +1,59 @@
+import { matchBrand } from '../brands/registry.js';
+import { angleDiff, bearing, cumulative, project } from '../geo.js';
+export const poiQuery = ([lng, lat], r = 2500) => {
+    const a = `(around:${r},${lat},${lng})`;
+    return `[out:json][timeout:25];(nwr${a}[amenity~"^(fuel|fast_food|charging_station|toilets)$"];nwr${a}[shop~"^(supermarket|convenience)$"];);out center tags 400;`;
+};
+const category = (t) => t.amenity === 'fuel' ? 'fuel' : t.amenity === 'fast_food' ? 'fast_food' : t.amenity === 'charging_station' ? 'ev_charger'
+    : t.amenity === 'toilets' ? 'toilet' : t.shop === 'supermarket' || t.shop === 'convenience' ? 'grocery' : null;
+const NAMES = { fuel: 'Stacja paliw', grocery: 'Sklep', fast_food: 'Fast food', ev_charger: 'Ładowarka EV', toilet: 'Toaleta' };
+// sklepy objęte zakazem handlu; małe sklepy i franczyzy bywają otwarte, więc ich nie zamykamy z góry
+const SUNDAY_CLOSED = new Set(['biedronka', 'lidl', 'kaufland', 'auchan', 'dino']);
+export function poisFromOsm(elements) {
+    return elements.flatMap((e) => {
+        const t = e.tags ?? {}, cat = category(t);
+        const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
+        if (!cat || lat === undefined || lon === undefined)
+            return [];
+        const brand = matchBrand([t.brand, t.name, t.operator].filter(Boolean).join(' '), cat);
+        const fuels = [['fuel:octane_95', 'PB95'], ['fuel:octane_98', 'PB98'], ['fuel:diesel', 'ON'], ['fuel:lpg', 'LPG']]
+            .filter(([tag]) => t[tag] === 'yes').map(([, fuel]) => fuel);
+        const poi = {
+            id: `${e.type}/${e.id}`, brandId: brand?.id ?? null, name: t.name ?? brand?.name ?? NAMES[cat], category: cat, position: [lon, lat],
+            openingHours: t.opening_hours,
+            openSundayRule: brand && SUNDAY_CLOSED.has(brand.id) ? 'trading_sundays_only' : undefined,
+            fuels: fuels.length ? fuels : undefined,
+            flags: { driveThrough: t.drive_through === 'yes', open24h: t.opening_hours === '24/7' },
+        };
+        return [poi];
+    });
+}
+const CODES = { 'PL:urban': 50, 'PL:rural': 90, 'PL:living_street': 20, 'PL:motorway': 140, 'PL:expressway': 120 };
+export const parseMaxspeed = (v) => v === undefined ? null : /^\d+$/.test(v) ? Number(v) : CODES[v] ?? null;
+/** Limit bez wyznaczonej trasy: najbliższa równoległa droga z tagiem maxspeed (do 15 m). */
+export function limitFromOsm(elements, position, heading) {
+    let best = null, bestOff = 15;
+    for (const e of elements) {
+        const t = e.tags;
+        if (!t?.highway || !e.geometry || e.geometry.length < 2)
+            continue;
+        if (/^(footway|pedestrian|cycleway|path|track)$/.test(t.highway))
+            continue;
+        const line = e.geometry.map((p) => [p.lon, p.lat]);
+        const at = project(line, cumulative(line), position);
+        if (at.off >= bestOff)
+            continue;
+        let nearest = 0;
+        for (let i = 1; i < line.length - 1; i++)
+            if (project([line[i], line[i + 1]], cumulative([line[i], line[i + 1]]), position).off <= at.off + 0.5) {
+                nearest = i;
+                break;
+            }
+        const diff = angleDiff(heading, bearing(line[nearest], line[nearest + 1]));
+        if (Math.min(diff, 180 - diff) > 35)
+            continue; // ulica w poprzek
+        bestOff = at.off;
+        best = parseMaxspeed(t.maxspeed);
+    }
+    return best;
+}

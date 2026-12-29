@@ -1,6 +1,6 @@
 # Vice GPS – rdzeń nawigacji (szkielet)
 
-TypeScript bez zależności od przeglądarki i mapy. Działająca mapa (`../mapbox.html`) **nie korzysta jeszcze** z tego kodu.
+TypeScript bez zależności od przeglądarki i mapy. Mapa (`../mapbox.html`, przez `../vice-app.js`) używa na razie licznika z limitem i pinezek marek. Po zmianie w `src` uruchom `npm run build` (wynik: `../vice/`).
 
 ```bash
 npm test        # Node 22.6+
