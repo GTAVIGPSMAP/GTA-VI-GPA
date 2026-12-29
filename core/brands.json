@@ -1,0 +1,542 @@
+{
+  "orlen": {
+    "id": "orlen",
+    "name": "Orlen",
+    "category": "fuel",
+    "aliases": [
+      "Orlen",
+      "pkn orlen",
+      "bliska"
+    ],
+    "colors": {
+      "primary": "#E30613",
+      "accent": "#FFFFFF",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#E30613",
+      "pinBorder": "#FFFFFF",
+      "palette": [
+        "#E30613",
+        "#FFFFFF",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-orlen",
+      "svgPath": "assets/brands/orlen.svg",
+      "monogram": "O"
+    }
+  },
+  "bp": {
+    "id": "bp",
+    "name": "BP",
+    "category": "fuel",
+    "aliases": [
+      "BP"
+    ],
+    "colors": {
+      "primary": "#007A33",
+      "accent": "#FFE600",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#007A33",
+      "pinBorder": "#FFE600",
+      "palette": [
+        "#007A33",
+        "#FFE600",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-bp",
+      "svgPath": "assets/brands/bp.svg",
+      "monogram": "bp"
+    }
+  },
+  "shell": {
+    "id": "shell",
+    "name": "Shell",
+    "category": "fuel",
+    "aliases": [
+      "Shell"
+    ],
+    "colors": {
+      "primary": "#FBCE07",
+      "accent": "#DD1D21",
+      "onPrimary": "#1A1A1A",
+      "pinBackground": "#FBCE07",
+      "pinBorder": "#DD1D21",
+      "palette": [
+        "#FBCE07",
+        "#DD1D21",
+        "#1A1A1A"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-shell",
+      "svgPath": "assets/brands/shell.svg",
+      "monogram": "S"
+    }
+  },
+  "circle_k": {
+    "id": "circle_k",
+    "name": "Circle K",
+    "category": "fuel",
+    "aliases": [
+      "Circle K",
+      "statoil"
+    ],
+    "colors": {
+      "primary": "#DA291C",
+      "accent": "#F0801A",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#DA291C",
+      "pinBorder": "#F0801A",
+      "palette": [
+        "#DA291C",
+        "#F0801A",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-circle_k",
+      "svgPath": "assets/brands/circle_k.svg",
+      "monogram": "K"
+    }
+  },
+  "moya": {
+    "id": "moya",
+    "name": "Moya",
+    "category": "fuel",
+    "aliases": [
+      "Moya"
+    ],
+    "colors": {
+      "primary": "#E2001A",
+      "accent": "#1D1D1B",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#E2001A",
+      "pinBorder": "#1D1D1B",
+      "palette": [
+        "#E2001A",
+        "#1D1D1B",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-moya",
+      "svgPath": "assets/brands/moya.svg",
+      "monogram": "M"
+    }
+  },
+  "mol": {
+    "id": "mol",
+    "name": "MOL",
+    "category": "fuel",
+    "aliases": [
+      "MOL"
+    ],
+    "colors": {
+      "primary": "#D5202A",
+      "accent": "#00994D",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#D5202A",
+      "pinBorder": "#00994D",
+      "palette": [
+        "#D5202A",
+        "#00994D",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-mol",
+      "svgPath": "assets/brands/mol.svg",
+      "monogram": "MOL"
+    }
+  },
+  "amic": {
+    "id": "amic",
+    "name": "Amic",
+    "category": "fuel",
+    "aliases": [
+      "Amic",
+      "amic energy",
+      "lukoil"
+    ],
+    "colors": {
+      "primary": "#C8102E",
+      "accent": "#FFB81C",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#C8102E",
+      "pinBorder": "#FFB81C",
+      "palette": [
+        "#C8102E",
+        "#FFB81C",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-amic",
+      "svgPath": "assets/brands/amic.svg",
+      "monogram": "A"
+    }
+  },
+  "biedronka": {
+    "id": "biedronka",
+    "name": "Biedronka",
+    "category": "grocery",
+    "aliases": [
+      "Biedronka"
+    ],
+    "colors": {
+      "primary": "#E2001A",
+      "accent": "#FFDD00",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#E2001A",
+      "pinBorder": "#FFDD00",
+      "palette": [
+        "#E2001A",
+        "#FFDD00",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-biedronka",
+      "svgPath": "assets/brands/biedronka.svg",
+      "monogram": "B"
+    }
+  },
+  "lidl": {
+    "id": "lidl",
+    "name": "Lidl",
+    "category": "grocery",
+    "aliases": [
+      "Lidl"
+    ],
+    "colors": {
+      "primary": "#0050AA",
+      "accent": "#FFF000",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#0050AA",
+      "pinBorder": "#FFF000",
+      "palette": [
+        "#0050AA",
+        "#FFF000",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-lidl",
+      "svgPath": "assets/brands/lidl.svg",
+      "monogram": "L"
+    }
+  },
+  "zabka": {
+    "id": "zabka",
+    "name": "Żabka",
+    "category": "grocery",
+    "aliases": [
+      "Żabka",
+      "zabka",
+      "żabka nano",
+      "freshmarket"
+    ],
+    "colors": {
+      "primary": "#007A3D",
+      "accent": "#8CC63F",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#007A3D",
+      "pinBorder": "#8CC63F",
+      "palette": [
+        "#007A3D",
+        "#8CC63F",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-zabka",
+      "svgPath": "assets/brands/zabka.svg",
+      "monogram": "Ż"
+    }
+  },
+  "kaufland": {
+    "id": "kaufland",
+    "name": "Kaufland",
+    "category": "grocery",
+    "aliases": [
+      "Kaufland"
+    ],
+    "colors": {
+      "primary": "#E10915",
+      "accent": "#FFFFFF",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#E10915",
+      "pinBorder": "#FFFFFF",
+      "palette": [
+        "#E10915",
+        "#FFFFFF",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-kaufland",
+      "svgPath": "assets/brands/kaufland.svg",
+      "monogram": "K"
+    }
+  },
+  "auchan": {
+    "id": "auchan",
+    "name": "Auchan",
+    "category": "grocery",
+    "aliases": [
+      "Auchan",
+      "moje auchan"
+    ],
+    "colors": {
+      "primary": "#E2001A",
+      "accent": "#00833E",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#E2001A",
+      "pinBorder": "#00833E",
+      "palette": [
+        "#E2001A",
+        "#00833E",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-auchan",
+      "svgPath": "assets/brands/auchan.svg",
+      "monogram": "Au"
+    }
+  },
+  "dino": {
+    "id": "dino",
+    "name": "Dino",
+    "category": "grocery",
+    "aliases": [
+      "Dino"
+    ],
+    "colors": {
+      "primary": "#D50F1E",
+      "accent": "#007A33",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#D50F1E",
+      "pinBorder": "#007A33",
+      "palette": [
+        "#D50F1E",
+        "#007A33",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-dino",
+      "svgPath": "assets/brands/dino.svg",
+      "monogram": "D"
+    }
+  },
+  "carrefour": {
+    "id": "carrefour",
+    "name": "Carrefour",
+    "category": "grocery",
+    "aliases": [
+      "Carrefour",
+      "carrefour express",
+      "carrefour market"
+    ],
+    "colors": {
+      "primary": "#00387B",
+      "accent": "#E2001A",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#00387B",
+      "pinBorder": "#E2001A",
+      "palette": [
+        "#00387B",
+        "#E2001A",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-carrefour",
+      "svgPath": "assets/brands/carrefour.svg",
+      "monogram": "C"
+    }
+  },
+  "mcdonalds": {
+    "id": "mcdonalds",
+    "name": "McDonald's",
+    "category": "fast_food",
+    "aliases": [
+      "McDonald's",
+      "mcdonalds",
+      "mc donald",
+      "mak"
+    ],
+    "colors": {
+      "primary": "#DA291C",
+      "accent": "#FFC72C",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#DA291C",
+      "pinBorder": "#FFC72C",
+      "palette": [
+        "#DA291C",
+        "#FFC72C",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-mcdonalds",
+      "svgPath": "assets/brands/mcdonalds.svg",
+      "monogram": "M"
+    }
+  },
+  "kfc": {
+    "id": "kfc",
+    "name": "KFC",
+    "category": "fast_food",
+    "aliases": [
+      "KFC"
+    ],
+    "colors": {
+      "primary": "#E4002B",
+      "accent": "#FFFFFF",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#E4002B",
+      "pinBorder": "#FFFFFF",
+      "palette": [
+        "#E4002B",
+        "#FFFFFF",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-kfc",
+      "svgPath": "assets/brands/kfc.svg",
+      "monogram": "KFC"
+    }
+  },
+  "burger_king": {
+    "id": "burger_king",
+    "name": "Burger King",
+    "category": "fast_food",
+    "aliases": [
+      "Burger King"
+    ],
+    "colors": {
+      "primary": "#502314",
+      "accent": "#FF8732",
+      "onPrimary": "#F5EBDC",
+      "pinBackground": "#502314",
+      "pinBorder": "#FF8732",
+      "palette": [
+        "#502314",
+        "#FF8732",
+        "#F5EBDC"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-burger_king",
+      "svgPath": "assets/brands/burger_king.svg",
+      "monogram": "BK"
+    }
+  },
+  "subway": {
+    "id": "subway",
+    "name": "Subway",
+    "category": "fast_food",
+    "aliases": [
+      "Subway"
+    ],
+    "colors": {
+      "primary": "#008C15",
+      "accent": "#FFC20E",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#008C15",
+      "pinBorder": "#FFC20E",
+      "palette": [
+        "#008C15",
+        "#FFC20E",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-subway",
+      "svgPath": "assets/brands/subway.svg",
+      "monogram": "S"
+    }
+  },
+  "max": {
+    "id": "max",
+    "name": "Max Burgers",
+    "category": "fast_food",
+    "aliases": [
+      "Max Burgers",
+      "max premium burgers"
+    ],
+    "colors": {
+      "primary": "#D6001C",
+      "accent": "#FFFFFF",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#D6001C",
+      "pinBorder": "#FFFFFF",
+      "palette": [
+        "#D6001C",
+        "#FFFFFF",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-max",
+      "svgPath": "assets/brands/max.svg",
+      "monogram": "MAX"
+    }
+  },
+  "pizza_hut": {
+    "id": "pizza_hut",
+    "name": "Pizza Hut",
+    "category": "fast_food",
+    "aliases": [
+      "Pizza Hut"
+    ],
+    "colors": {
+      "primary": "#C8102E",
+      "accent": "#FFFFFF",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#C8102E",
+      "pinBorder": "#FFFFFF",
+      "palette": [
+        "#C8102E",
+        "#FFFFFF",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-pizza_hut",
+      "svgPath": "assets/brands/pizza_hut.svg",
+      "monogram": "PH"
+    }
+  },
+  "north_fish": {
+    "id": "north_fish",
+    "name": "North Fish",
+    "category": "fast_food",
+    "aliases": [
+      "North Fish"
+    ],
+    "colors": {
+      "primary": "#003B5C",
+      "accent": "#00A3E0",
+      "onPrimary": "#FFFFFF",
+      "pinBackground": "#003B5C",
+      "pinBorder": "#00A3E0",
+      "palette": [
+        "#003B5C",
+        "#00A3E0",
+        "#FFFFFF"
+      ]
+    },
+    "logo": {
+      "iconId": "brand-north_fish",
+      "svgPath": "assets/brands/north_fish.svg",
+      "monogram": "NF"
+    }
+  }
+}
