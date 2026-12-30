@@ -52,7 +52,7 @@ const M = { v: 1, wersja: '1', bbox: [18.6, 50.2, 18.8, 50.4], z: { okolica: 14,
 const file = { e: [['w', 10, { highway: 'primary' }, [[18.67, 50.29], [18.7, 50.29]]], ['n', 3, { shop: 'supermarket' }, [18.671, 50.291]], ['r', 13, { building: 'yes' }, [[18.67, 50.29], [18.671, 50.29], [18.671, 50.291], [18.67, 50.29]]]] };
 const db = () => { const m = new Map(); return { m, get: async (k) => m.get(k), put: async (k, v) => { m.set(k, v); }, keys: async (p) => [...m.keys()].filter((k) => k.startsWith(p)), del: async (l) => l.forEach((k) => m.delete(k)) }; };
 test('własne kafle: bez dubli, poza obszarem null, w wydaniu Overpass nigdy nie jest pytany', async () => {
-  const net = async (u) => u.endsWith('manifest.json') ? M : file, R = createRegions({ base: 'b', cache: createCache({ idb: null }), fetchJson: net });
+  const net = async (u) => u.endsWith('manifest.json') ? M : file, R = createRegions({ edge: false, base: 'b', cache: createCache({ idb: null }), fetchJson: net });
   const a = await R.area([18.67, 50.29]); assert.deepEqual(a.map((e) => e.type), ['way', 'node', 'relation']); assert.equal(a[2].members[0].geometry.length, 4); assert.equal(await R.area([21, 52]), null);
   const none = { load: async () => ({ buildings: [], covered: false, partial: false, note: '' }) }, load = createAreaLoader({ cache: createCache({ idb: null }), overpass: false, regions: R, fetchText: async () => { throw Error('Overpass!'); }, providers: { geoportal: none, osm: none, overture: none, mapbox: none } });
   assert.equal((await load({ origin: [18.67, 50.29], query: 'q' })).elements.length, 3); assert.equal((await load({ origin: [21, 52], query: 'q' })).elements.length, 0);
@@ -61,6 +61,12 @@ test('paczka: przerwana dokańcza się, potem działa bez sieci, usuwa tylko swo
   const d = db(); let n = 0; const P = createPacks({ base: 'b', db: d, lanes: 1, fetchJson: async () => { if (++n === 2) throw Error('sieć'); return file; } }), reg = M.regiony[0];
   assert.equal(packTiles(M, reg).length, 3); assert.equal((await P.download(M, reg)).ready, false); assert.equal((await P.list()).t, undefined);
   n = 9; assert.equal((await P.download(M, reg)).ready, true); assert.equal(n, 10);
-  const R = createRegions({ base: 'b', cache: createCache({ idb: null }), packs: P, fetchJson: async () => { throw Error('offline'); } }); assert.equal((await R.area([18.67, 50.29])).length, 3); assert.equal((await R.points([[18.67, 50.29]])).length, 3);
+  const R = createRegions({ edge: false, base: 'b', cache: createCache({ idb: null }), packs: P, fetchJson: async () => { throw Error('offline'); } }); assert.equal((await R.area([18.67, 50.29])).length, 3); assert.equal((await R.points([[18.67, 50.29]])).length, 3);
   await P.remove(M, reg); assert.deepEqual([...d.m.keys()].filter((k) => k.startsWith('1/')), []); assert.equal(unpackTile(null).length, 0);
+});
+test('kafle: przy granicy województwa pytamy inne źródło, a pomiar odcinkowy ma swoje punkty', async () => {
+  const row = [5534, 5535, 5536], m = { ...M, bbox: [18, 50, 20, 51], okolica: { 9040: row, 9041: row, 9042: row }, punkty: { 1130: [691] } }, f = { e: [['e', 7, { type: 'enforcement', enforcement: 'average_speed', maxspeed: '70' }, [['from', 18.66, 50.29], ['to', 18.67, 50.29]]]] };
+  const R = createRegions({ base: 'b', cache: createCache({ idb: null }), fetchJson: async (u) => (u.endsWith('manifest.json') ? m : f) });
+  assert.equal(await R.area([19.9, 50.06]), null, 'Kraków leży w prostokącie Śląska, ale nie mamy jego danych'); assert.equal(await R.points([[18.66, 50.29], [19.9, 50.06]]), null);
+  const [e] = await R.points([[18.66, 50.29]]); assert.equal(e.type, 'relation'); assert.deepEqual(e.members[0], { type: 'node', role: 'from', lon: 18.66, lat: 50.29 });
 });

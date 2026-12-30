@@ -1,11 +1,11 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=50';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=50';
-import {getJson} from './buildings/net.js?v=50';
-import {roofColours,roofKey} from './roofcolor.js?v=50';
-import {createRegions,createPacks,packDb} from './regions.js?v=50';
-import {CONFIG} from './config.js?v=50';
+import {createCache} from './buildings/cache.js?v=51';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=51';
+import {getJson} from './buildings/net.js?v=51';
+import {roofColours,roofKey} from './roofcolor.js?v=51';
+import {createRegions,createPacks,packDb} from './regions.js?v=51';
+import {CONFIG} from './config.js?v=51';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -20,7 +20,7 @@ export function crop(buildings,[lon,lat]){
 /** Zwykłe budynki są już na liście; z OSM zostaje to, co ma własną rolę (sklep, kościół, szkoła...). */
 const PLAIN=/^(building|addr|roof|source|height|ref|name|note|start_date|wall)(:|_|$)/;
 export const slimElements=els=>els.filter(e=>!e.tags?.building||/^(church|chapel|hospital|roof)$/.test(e.tags.building)||Object.keys(e.tags).some(k=>!PLAIN.test(k)));
-export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6}),fetchText=getJson,providers,overpass=!CONFIG.release,regions=createRegions({base:CONFIG.services.regions,cache,packs:globalThis.indexedDB?createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}):null,fetchJson:getJson}),photo=CONFIG.ground.orto&&typeof createImageBitmap==='function'?(o,list)=>roofColours(o,list,{url:CONFIG.ground.orto}):null}={}){
+export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6}),fetchText=getJson,providers,overpass=!CONFIG.release,regions=createRegions({edge:overpass,base:CONFIG.services.regions,cache,packs:globalThis.indexedDB?createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}):null,fetchJson:getJson}),photo=CONFIG.ground.orto&&typeof createImageBitmap==='function'?(o,list)=>roofColours(o,list,{url:CONFIG.ground.orto}):null}={}){
   const buildings=createBuildings({mode:sourceFromUrl(search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache,providers});
   return async({origin,query,server=0,only=false,roofs=true})=>{
     // kolejność: własne kafle (także z paczki bez internetu), a publiczny Overpass wyłącznie w wersji testowej

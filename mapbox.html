@@ -148,8 +148,8 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=50">
-<link rel="stylesheet" href="./hub.css?v=50">
+<link rel="stylesheet" href="./ui.css?v=51">
+<link rel="stylesheet" href="./hub.css?v=51">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three-0.159.0.module.min.js"}}</script>
 </head>
@@ -232,62 +232,62 @@ addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src
 try{window.navDebug=new URLSearchParams(location.search).has('debug')||localStorage.getItem('navDebug')==='1'}catch(e){window.navDebug=new URLSearchParams(location.search).has('debug')}
 if(window.navDebug){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 50\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 51\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {icon,turnIcon,paint,has} from './icons.js?v=50';
-import {CONFIG} from './config.js?v=50';
-import {radarMarker,paintRadar} from './radar.js?v=50';
-import {streetName} from './street.js?v=50';
-import * as ui from './drive-ui.js?v=50';
-import {cameraTarget,createSpring,blendView} from './camera.js?v=50';
-import {nearTurn} from './hud.js?v=50';
-import * as ev from './events.js?v=50';
-import {createGuide,polishVoices} from './voice.js?v=50';
-import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=50';
-import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=50';
+import {icon,turnIcon,paint,has} from './icons.js?v=51';
+import {CONFIG} from './config.js?v=51';
+import {radarMarker,paintRadar} from './radar.js?v=51';
+import {streetName} from './street.js?v=51';
+import * as ui from './drive-ui.js?v=51';
+import {cameraTarget,createSpring,blendView} from './camera.js?v=51';
+import {nearTurn} from './hud.js?v=51';
+import * as ev from './events.js?v=51';
+import {createGuide,polishVoices} from './voice.js?v=51';
+import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=51';
+import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=51';
 import {limitAt as limitOn} from './lib/drive/speed.js';
 import {worthSwitching} from './lib/routing/alternatives.js';
 import {createTripRecorder} from './lib/comfort/tripSummary.js';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=50';
-import {createCache} from './buildings/cache.js?v=50';
-import {getJson,guard} from './buildings/net.js?v=50';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=50';
-import {lighting} from './atmosphere.js?v=50';
-import {makeRibbon} from './ribbon.js?v=50';
-import {makeTraffic} from './traffic.js?v=50';
-import {createGpsFilter,parallel} from './gps.js?v=50';
-import {roundaboutSvg} from './roadside.js?v=50';
-import {initBus} from './bus.js?v=50';
-import {makeCar,carEnv} from './car.js?v=50';
-import {makeLorry} from './lorry.js?v=50';
-import * as tr from './truck.js?v=50';
-import * as hl from './haulage.js?v=50';
-import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=50';
-import {runWelcome,stepsFor} from './welcome.js?v=50';
-import {createAreaClient} from './area-client.js?v=50';
-import {createQuality} from './quality.js?v=50';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=51';
+import {createCache} from './buildings/cache.js?v=51';
+import {getJson,guard} from './buildings/net.js?v=51';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=51';
+import {lighting} from './atmosphere.js?v=51';
+import {makeRibbon} from './ribbon.js?v=51';
+import {makeTraffic} from './traffic.js?v=51';
+import {createGpsFilter,parallel} from './gps.js?v=51';
+import {roundaboutSvg} from './roadside.js?v=51';
+import {initBus} from './bus.js?v=51';
+import {makeCar,carEnv} from './car.js?v=51';
+import {makeLorry} from './lorry.js?v=51';
+import * as tr from './truck.js?v=51';
+import * as hl from './haulage.js?v=51';
+import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=51';
+import {runWelcome,stepsFor} from './welcome.js?v=51';
+import {createAreaClient} from './area-client.js?v=51';
+import {createQuality} from './quality.js?v=51';
 import {matchBrand} from './lib/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=50';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=50';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=50';
-import {makeSky} from './sky.js?v=50';
-import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=50';
-import {createSignal,deadReckon,makeSession,readSession,createTaps} from './lifecycle.js?v=50';
-import {friendly} from './guard.js?v=50';
-import {flagsFor,cityLook} from './features.js?v=50';
-import {createEntitlements} from './entitlements.js?v=50';
-import {createRegions,createPacks,packDb} from './regions.js?v=50';
-import {initPro} from './pro-ui.js?v=50';
-import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=50';
-import {createSearch} from './search.js?v=50';
-import {initPlaces,declutter,mark} from './places.js?v=50';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=50';
-import {createTrail,createParkWatch} from './trail.js?v=50';
-import {initLimit,speedLimitsFromLegs} from './limit.js?v=50';
+import {raiseCamera} from './bridges.js?v=51';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=51';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=51';
+import {makeSky} from './sky.js?v=51';
+import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=51';
+import {createSignal,deadReckon,makeSession,readSession,createTaps} from './lifecycle.js?v=51';
+import {friendly} from './guard.js?v=51';
+import {flagsFor,cityLook} from './features.js?v=51';
+import {createEntitlements} from './entitlements.js?v=51';
+import {createRegions,createPacks,packDb} from './regions.js?v=51';
+import {initPro} from './pro-ui.js?v=51';
+import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=51';
+import {createSearch} from './search.js?v=51';
+import {initPlaces,declutter,mark} from './places.js?v=51';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=51';
+import {createTrail,createParkWatch} from './trail.js?v=51';
+import {initLimit,speedLimitsFromLegs} from './limit.js?v=51';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -760,7 +760,7 @@ const store=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6});
 const buildings=createBuildings({mode:sourceFromUrl(location.search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache:store});
 const areas=createAreaClient(location.search);
 const driveState=()=>({pos:shown,heading:shownHeading,speed:bus.followed()?0:speed,route:driving?route:null,along:alongNow});
-const packStore=createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}),regions=createRegions({base:CONFIG.services.regions,cache:store,packs:packStore,fetchJson:getJson});
+const packStore=createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}),regions=createRegions({edge:!CONFIG.release,base:CONFIG.services.regions,cache:store,packs:packStore,fetchJson:getJson});
 const prefetcher=createPrefetcher({idle:()=>feat.prefetch&&!cityBusy&&!document.hidden&&ready,load:async o=>(await areas.load({origin:o,query:overpassQuery(o[0],o[1]),only:true})).fresh});
 setInterval(()=>prefetcher.tick(driveState()),1500);
 let roofsLate=null;const roofsAsked=new Set(); // zdjęcie dachów przyszło po czasie: raz dobieramy je z cache
@@ -1388,7 +1388,7 @@ $('veh').onclick=()=>{const on=document.body.classList.toggle('vehs');$('veh').s
 for(const b of document.querySelectorAll('[data-tap]'))b.onclick=()=>{const to=b.dataset.tap;if(b.id!=='quietRow')showMenu(false);$(to).click()};
 $('menuOpen').onclick=()=>showMenu(true);$('menuClose').onclick=()=>showMenu(false);
 $('setHome').onclick=()=>{showMenu(false);askSlot('home')};$('setWork').onclick=()=>{showMenu(false);askSlot('work')};
-addEventListener('keydown',e=>{if(e.key==='Escape')showMenu(false)});$('ver').textContent=CONFIG.app.name+', wersja 50';
+addEventListener('keydown',e=>{if(e.key==='Escape')showMenu(false)});$('ver').textContent=CONFIG.app.name+', wersja 51';
 $('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
 $('clear').onclick=()=>{stop();walkOn=null;$('truckNote').hidden=true;truckAvoid=[];$('share').hidden=true;route=null;dest=null;showPin();follow=true;via=null;routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='Szukaj';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent=CONFIG.app.name;$('title').textContent=$('sub').textContent='';document.body.classList.remove('vehs');document.body.classList.remove('open')};

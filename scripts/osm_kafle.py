@@ -13,7 +13,7 @@ ROAD=re.compile(r'^(motorway|trunk|primary|secondary|tertiary|(motorway|trunk|pr
 SHOPS=re.compile(r'^(restaurant|fast_food|cafe|bar|pub|bank|post_office|cinema|theatre|car_wash|ice_cream|car_rental|place_of_worship|parking|fuel|pharmacy|hospital|clinic|parking_space)$')
 POI=re.compile(r'^(fuel|fast_food|charging_station|toilets|restaurant|cafe)$')
 TRUCK=re.compile(r'^(max(height|width|weight|weightrating|length|axleload)(:physical|:hgv)?|hgv:conditional)$')
-DROP=re.compile(r'^(source|created_by|note|fixme|check_date|survey|import|ref:|contact:|wikidata|wikipedia|operator:|payment:|.*:wikidata|.*:wikipedia)')
+DROP=re.compile(r'^(source|created_by|note|fixme|check_date|survey|import|ref:|contact:|wikidata|wikipedia|operator:|payment:|addr:(city|postcode|country|place|suburb)|.*:wikidata|.*:wikipedia|.*:simc|.*sym_ul)')
 def layers(kind,t):
     """Do których warstw trafia obiekt; te same reguły, których aplikacja używała w zapytaniach."""
     out=[]
@@ -26,7 +26,7 @@ def layers(kind,t):
             or t.get('barrier') in('guard_rail','fence','kerb','hedge','wall','retaining_wall','noise_barrier') or t.get('landuse') in('retail','commercial','industrial') \
             or 'area:highway' in t or t.get('railway') in('rail','light_rail','tram') and t.get('bridge','no')!='no'
     if near or SHOPS.match(a) or s or named and ('office' in t or 'craft' in t or t.get('tourism')=='hotel' or t.get('leisure')=='fitness_centre'):out.append('okolica')
-    if POI.match(a) or a in('parking','parking_entrance') and t.get('access') not in('no','private') or s in('supermarket','convenience','mall') or h in('rest_area','services','speed_camera') or t.get('railway')=='level_crossing' \
+    if POI.match(a) or a in('parking','parking_entrance') and t.get('access') not in('no','private') or s in('supermarket','convenience','mall') or h in('rest_area','services','speed_camera') or t.get('railway')=='level_crossing' or t.get('barrier')=='toll_booth' or kind=='n' and t.get('traffic_calming') in('bump','hump','table','cushion','yes') \
         or kind!='n' and h and (t.get('hgv') in('no','private','destination','delivery') or any(TRUCK.match(k) for k in t)):out.append('punkty')
     return out
 def tile(lon,lat,z):
@@ -41,15 +41,19 @@ class Tiles:
         if kind!='n' and len(pts)<2:return
         r=lambda p:[round(p[0],6),round(p[1],6)]
         for p in pts:self.box=[min(self.box[0],p[0]),min(self.box[1],p[1]),max(self.box[2],p[0]),max(self.box[3],p[1])]
-        item=[kind,i,tags,r(geo) if kind=='n' else [r(p) for p in geo]]
+        self.put(want,kind,i,pts,json.dumps([kind,i,tags,r(geo) if kind=='n' else [r(p) for p in geo]],ensure_ascii=False,separators=(',',':')))
+    def enforcement(self,i,tags,members):
+        """Pomiar prędkości: ['e',id,tagi,[[rola,lon,lat],...]]; miejsca ustawienia i kierunek są w rolach."""
+        if members:self.put(['punkty'],'e',i,[(x,y) for _,x,y in members],json.dumps(['e',i,{k:v for k,v in tags.items() if not DROP.match(k)},[[a,round(x,6),round(y,6)] for a,x,y in members]],ensure_ascii=False,separators=(',',':')))
+    def put(self,want,kind,i,pts,item): # gotowy tekst zamiast obiektów: kilka razy mniej pamięci
         for layer in want:
             z=Z[layer];seen=set()
             for k,p in enumerate(pts):
                 seen.add(tile(*p,z))
-                if k: # długi prosty odcinek może przeciąć kafel, w którym nie ma żadnego punktu
+                if k and kind!='e': # długi prosty odcinek może przeciąć kafel, w którym nie ma żadnego punktu
                     q=pts[k-1];m=int(max(abs(p[0]-q[0])*2**z/360,abs(p[1]-q[1])*2**z/200)*4)
                     for j in range(1,m):seen.add(tile(q[0]+(p[0]-q[0])*j/m,q[1]+(p[1]-q[1])*j/m,z))
-            for c in seen:self.t[layer][c].append(item)
+            for c in seen:self.t[layer][c].append((kind,i,item))
     def write(self,out,version,rid,name):
         path=os.path.join(out,'manifest.json');m={'v':1,'wersja':version,'z':Z,'okolica':{},'punkty':{},'regiony':[],'bbox':self.box}
         if os.path.exists(path):
@@ -61,8 +65,8 @@ class Tiles:
             for (x,y),items in tiles.items():
                 f=os.path.join(out,layer,str(Z[layer]),str(x),f'{y}.json');os.makedirs(os.path.dirname(f),exist_ok=True)
                 if y in m[layer].get(str(x),[]): # kafel na granicy województw: łączymy
-                    prev=json.load(open(f,encoding='utf8'))['e'];ids={(e[0],e[1]) for e in items};items=items+[e for e in prev if (e[0],e[1]) not in ids]
-                s=json.dumps({'e':items},ensure_ascii=False,separators=(',',':'));size+=len(s.encode())
+                    prev=json.load(open(f,encoding='utf8'))['e'];ids={(e[0],e[1]) for e in items};items=items+[(e[0],e[1],json.dumps(e,ensure_ascii=False,separators=(',',':'))) for e in prev if (e[0],e[1]) not in ids]
+                s='{"e":['+','.join(e[2] for e in items)+']}';size+=len(s.encode())
                 with open(f,'w',encoding='utf8') as h:h.write(s)
                 ys=m[layer].setdefault(str(x),[])
                 if y not in ys:ys.append(y);ys.sort()
@@ -89,10 +93,18 @@ def read_xml(path,t):
         g=tags(r)
         if g.get('type')=='multipolygon':
             for ring in rings([ways[m.get('ref')] for m in r.findall('member') if m.get('type')=='way' and m.get('role')!='inner' and m.get('ref') in ways]):t.add('r',int(r.get('id')),g,ring)
+        elif g.get('type')=='enforcement':t.enforcement(int(r.get('id')),g,[(m.get('role'),*nodes[m.get('ref')]) for m in r.findall('member') if m.get('type')=='node' and m.get('ref') in nodes])
 def read_pbf(path,t):
     import osmium
+    rel,want,at=[],set(),{}
+    class R(osmium.SimpleHandler):
+        def relation(self,r):
+            if r.tags.get('type')=='enforcement':
+                m=[(x.role,x.ref) for x in r.members if x.type=='n'];rel.append((r.id,dict(r.tags),m));want.update(x[1] for x in m)
+    R().apply_file(path)
     class H(osmium.SimpleHandler):
         def node(self,n):
+            if n.id in want:at[n.id]=(n.location.lon,n.location.lat)
             if len(n.tags):t.add('n',n.id,dict(n.tags),(n.location.lon,n.location.lat))
         def way(self,w):
             if len(w.tags):
@@ -102,6 +114,8 @@ def read_pbf(path,t):
             if a.from_way():return
             for o in a.outer_rings():t.add('r',a.orig_id(),dict(a.tags),[(n.lon,n.lat) for n in o])
     H().apply_file(path,locations=True)
+    for i,tags,m in rel:t.enforcement(i,tags,[(a,*at[k]) for a,k in m if k in at])
+    print('pomiary prędkości (relacje):',len(rel))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('plik');[p.add_argument('--'+k,required=True) for k in('id','nazwa','wersja','out')];a=p.parse_args()
     t=Tiles();(read_pbf if a.plik.endswith('.pbf') else read_xml)(a.plik,t);size=t.write(a.out,a.wersja,a.id,a.nazwa)
