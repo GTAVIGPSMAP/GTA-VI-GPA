@@ -163,3 +163,20 @@ W katalogu `worker/`:
 5. adres workera wpisać w `config.js` → `services.reports`
 
 Serwer nie zapisuje adresu IP ani pozycji poza miejscem zgłoszenia; urządzenie widzi jako skrót z solą. Przed publicznym startem potrzebna polityka prywatności i moderacja.
+
+## Tryb ciężarówki (v44)
+
+| Moduł | Rola |
+|---|---|
+| `truck.js` | wymiary, znaki z OSM, planowanie z omijaniem zakazów, limity i czas |
+| `lorry.js` | model: podwozie ze skrzynią albo ciągnik z naczepą na przegubie |
+
+1. Mapbox dostaje `max_height`, `max_width`, `max_weight` (profil samochodowy; osobnego profilu ciężarowego nie ma).
+2. Trasę porównujemy z OSM: `maxheight`, `maxwidth`, `maxlength`, `maxweight`, `maxweightrating`, `maxaxleload` (także `:hgv`), `hgv=no|private|destination|delivery`, `hgv:conditional` (tylko ostrzeżenie).
+3. Miejsca zakazów trafiają do `exclude=point(...)` i pytamy o trasę ponownie, najwyżej 4 razy i 45 punktów.
+4. Zakaz nie do ominięcia zostaje na trasie jako zdarzenie `ban` i czerwony opis; brak danych z OSM jest pokazany wprost.
+
+- Sprawdzamy do 250 km przed autem i najwyżej 6 zapytań na raz, dalszą część w czasie jazdy.
+- Limity powyżej 3,5 t: droga z limitem od 100 km/h → 80, pozostałe → najwyżej 70. Dwujezdniowa z limitem do 90 dostaje 70, choć przepisy pozwalają na 80, bo z danych trasy nie widać liczby jezdni.
+- Nieobsługiwane: ADR i tunele, czasowe zakazy ruchu, czas pracy kierowcy, promienie skrętu.
+- Własne kafle OSM (`scripts/osm_kafle.py`) niosą te znaki w warstwie `punkty`.

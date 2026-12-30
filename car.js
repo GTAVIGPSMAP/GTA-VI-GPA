@@ -19,7 +19,7 @@ function sheet(nu,nv,f,breaks=[]){
   for(let i=0;i<nu;i++)for(let k=0;k<w-1;k++){if(cols[k]===cols[k+1])continue;const a=i*w+k,b=a+1,c=a+w,d=c+1;idx.push(a,c,b,b,c,d)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
-function merge(list){
+export function merge(list){
   const pos=[],nor=[];
   for(const g0 of list){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<p.length;i++){pos.push(p[i]);nor.push(n[i])}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return g;
@@ -54,8 +54,8 @@ function cabin(z,v){ // v 0 = dół szyby bocznej, .42 = krawędź dachu, 1 = ś
 const strip=(z0,z1,v0,v1,out,k,nu=10,nv=4)=>sheet(nu,nv,(u,t)=>{
   const v=v0(u)+(v1(u)-v0(u))*t,z=z0(t)+(z1(t)-z0(t))*u,p=cabin(z,v);return [k*(p[0]+out*(v<.6?1:.2)),p[1]+out*(v<.42?.4:1),z];
 });
-const at=(g,x,y,z,rx=0,ry=0,rz=0,s)=>{if(s)g.scale(...s);g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);return g};
-function glowTexture(){
+export const at=(g,x,y,z,rx=0,ry=0,rz=0,s)=>{if(s)g.scale(...s);g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);return g};
+export function glowTexture(){
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.2,'rgba(255,255,255,.34)');g.addColorStop(.55,'rgba(255,255,255,.07)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
@@ -81,6 +81,14 @@ export function carEnv(name){
     const r=x.createRadialGradient(150,name==='midday'?40:104,0,150,name==='midday'?40:104,46);r.addColorStop(0,'#ffffff');r.addColorStop(.2,'#fff8');r.addColorStop(1,'#fff0');x.fillStyle=r;x.fillRect(90,0,120,160);
   }
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;return envs[name]=t;
+}
+/** Snop świateł mijania na jezdni. */
+export function makeBeam(){
+  return new THREE.Mesh(new THREE.PlaneGeometry(22,34),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+    vertexShader:'varying vec2 vB;void main(){vB=vec2(position.x,position.y+17.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:`varying vec2 vB;
+      float cone(float x,float y){float w=.55+y*.2;float k=x/w;return exp(-k*k*1.6)/(1.0+y*y*.012);}
+      void main(){float y=vB.y;float i=(cone(vB.x+.62-y*.01,y)+cone(vB.x-.62-y*.035,y))*smoothstep(0.0,3.0,y)*(1.0-smoothstep(14.0,34.0,y))*(1.0-smoothstep(7.0,11.0,abs(vB.x)));gl_FragColor=vec4(vec3(1.0,.9,.72)*i*.2,1.0);}`}));
 }
 export function makeCar({paint='#8f979f'}={}){
   const car=new THREE.Group(),body=new THREE.Group();car.add(body);
@@ -187,11 +195,7 @@ export function makeCar({paint='#8f979f'}={}){
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(3.05,6.1),new THREE.MeshBasicMaterial({map:shadowTexture(),transparent:true,opacity:.85,depthWrite:false,fog:false,toneMapped:false}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.075;shadow.renderOrder=-1;car.add(shadow);
   // światła mijania na drodze
-  const beam=new THREE.Mesh(new THREE.PlaneGeometry(22,34),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
-    vertexShader:'varying vec2 vB;void main(){vB=vec2(position.x,position.y+17.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader:`varying vec2 vB;
-      float cone(float x,float y){float w=.55+y*.2;float k=x/w;return exp(-k*k*1.6)/(1.0+y*y*.012);}
-      void main(){float y=vB.y;float i=(cone(vB.x+.62-y*.01,y)+cone(vB.x-.62-y*.035,y))*smoothstep(0.0,3.0,y)*(1.0-smoothstep(14.0,34.0,y))*(1.0-smoothstep(7.0,11.0,abs(vB.x)));gl_FragColor=vec4(vec3(1.0,.9,.72)*i*.2,1.0);}`}));
+  const beam=makeBeam();
   beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-2.2-17);car.add(beam);
   car.traverse(o=>{o.frustumCulled=false});
 

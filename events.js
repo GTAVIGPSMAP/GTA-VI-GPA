@@ -1,9 +1,11 @@
 // Zdarzenia na trasie w jednej liście: fotoradary, odcinkowe pomiary, wypadki, roboty, zamknięcia, przejazdy, progi, ostre zakręty, zgłoszenia.
 // Czysta logika: bez mapy i DOM. Każde zdarzenie: {id, kind, at, end, position, limit?, text?, source}
 import {project,distance} from './lib/geo.js';
-import {thin} from './drive-ui.js?v=43';
+import {thin} from './drive-ui.js?v=44';
 /** name: napis, say: lektor (null = bez głosu), lead: ile sekund wcześniej, min/max w metrach, icon/bg: kropka na radarze. */
 export const KINDS={
+  ban:      {name:'Zakaz dla Twojego pojazdu',say:'Uwaga, zakaz dla Twojego pojazdu',lead:70,min:900,max:3000,icon:'⛔',bg:'#e5323b',rank:10},
+  tight:    {name:'Ograniczenie',say:'Uwaga, ograniczenie dla ciężarówek',lead:35,min:500,max:1500,icon:'↕',bg:'#ffd23f',rank:5},
   closure:  {name:'Droga zamknięta',say:'Droga zamknięta',lead:60,min:800,max:3000,icon:'⛔',bg:'#e5323b',rank:9},
   accident: {name:'Wypadek',say:'Uwaga, wypadek',lead:45,min:600,max:2500,icon:'!',bg:'#e5323b',rank:8},
   hazard:   {name:'Zagrożenie',say:'Uwaga, zagrożenie na drodze',lead:35,min:400,max:1800,icon:'!',bg:'#ff8a1f',rank:7},
@@ -63,7 +65,7 @@ export function incidentEvents(legs,coords,cum,now=Date.now()){
   return out.sort((a,b)=>a.at-b.at);
 }
 /** Ostre zakręty poza miastem, wyliczone z kształtu trasy: promień, dla którego przyspieszenie boczne przy limicie przekracza 3,5 m/s². */
-export function curveEvents(coords,cum,limitAt,skip=[],from=0,to=Infinity){
+export function curveEvents(coords,cum,limitAt,skip=[],from=0,to=Infinity,side=3.5){ // side: dopuszczalne przyspieszenie boczne; ciężarówka 2 m/s²
   const out=[],total=Math.min(cum.at(-1),to),pt=d=>{let lo=1,hi=cum.length-1;while(lo<hi){const m=lo+hi>>1;cum[m]<d?lo=m+1:hi=m}const i=lo,t=(d-cum[i-1])/(cum[i]-cum[i-1]||1);return [coords[i-1][0]+(coords[i][0]-coords[i-1][0])*t,coords[i-1][1]+(coords[i][1]-coords[i-1][1])*t]};
   const L=25;let run=null;
   for(let d=Math.max(L,from);d<total-L;d+=10){
@@ -72,7 +74,7 @@ export function curveEvents(coords,cum,limitAt,skip=[],from=0,to=Infinity){
       const [A,B,C]=[pt(d-L),pt(d),pt(d+L)],k=Math.cos(B[1]*Math.PI/180)*111320,x=(A[0]-B[0])*k,y=(A[1]-B[1])*110574,u=(C[0]-B[0])*k,v=(C[1]-B[1])*110574,cross=Math.abs(x*v-y*u),a=Math.hypot(x,y),b=Math.hypot(u,v),c=Math.hypot(x-u,y-v);
       r=cross>1e-6?a*b*c/(2*cross):Infinity;
     }
-    const safe=Math.sqrt(3.5*r)*3.6;
+    const safe=Math.sqrt(side*r)*3.6;
     if(safe<lim-12){if(!run)run={at:d,end:d,v:safe,p:pt(d)};run.end=d;if(safe<run.v)run.v=safe}
     else if(run&&d-run.end>40){out.push(run);run=null}
   }
@@ -98,13 +100,13 @@ export function currentEvent(events,at,speed){
 const km=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(10,Math.round(m/10)*10)+' m';
 export function noteOf(c){
   if(!c)return '';const e=c.event,k=KINDS[e.kind];
-  return [k.name,c.inside?e.end-e.at>150?'trwa':'':c.in>30?km(c.in):'',e.limit?e.limit+' km/h':e.advise?'zalecane '+e.advise:'',e.votes>1?e.votes+' zgłoszenia':''].filter(Boolean).join(' · ');
+  return [e.short?e.kind==='ban'?'Zakaz: '+e.short:e.short:k.name,c.inside?e.end-e.at>150?'trwa':'':c.in>30?km(c.in):'',e.limit?e.limit+' km/h':e.advise?'zalecane '+e.advise:'',e.votes>1?e.votes+' zgłoszenia':''].filter(Boolean).join(' · ');
 }
 const FAR={1:'kilometr',1.5:'półtora kilometra',2:'dwa kilometry',2.5:'dwa i pół kilometra',3:'trzy kilometry'};
 export function speechOf(c){
   const e=c.event,k=KINDS[e.kind];if(!k.say)return null;
   const far=c.in>=875?FAR[Math.min(3,Math.max(1,Math.round(c.in/500)/2))]:Math.max(50,Math.round(c.in/50)*50)+' metrów';
-  return `${k.say} za ${far}${e.limit?`, ograniczenie ${e.limit}`:e.advise?`, zalecane ${e.advise}`:''}`;
+  return `${k.say} za ${far}${e.short?`, ${e.short}`:e.limit?`, ograniczenie ${e.limit}`:e.advise?`, zalecane ${e.advise}`:''}`;
 }
 /* ---------- odcinkowy pomiar ---------- */
 /** Średnia od wjazdu i prędkość, z jaką można dojechać do końca, żeby zmieścić się w limicie. */

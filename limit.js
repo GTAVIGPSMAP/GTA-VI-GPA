@@ -1,5 +1,5 @@
 // Spina rdzeń (core/ → lib/) z mapą: licznik z limitem.
-import {createCounter} from './hud.js?v=43';
+import {createCounter} from './hud.js?v=44';
 import {createSpeedometer,limitAt} from './lib/drive/speed.js';
 import {speedLimitsFromLegs} from './lib/adapters/mapbox.js';
 import {limitFromOsm} from './lib/adapters/osm.js';
@@ -28,7 +28,7 @@ export function initLimit(get){
     let limit=null;
     if(s.car){
       limit=s.along!==null?limitAt(s.limits,s.along):null;
-      limit??=limitFromOsm(s.elements,s.pos,s.heading);
+      if(limit===null){limit=limitFromOsm(s.elements,s.pos,s.heading);if(limit!==null&&s.adjust)limit=s.adjust(limit)} // na trasie limity są już przeliczone na ciężarówkę
       // na skrzyżowaniu limit nie znika od razu
       if(limit!==null){held=limit;heldAt=now}else if(held!==null&&now-heldAt<4000&&s.along===null)limit=held;
     }

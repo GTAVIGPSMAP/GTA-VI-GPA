@@ -12,6 +12,7 @@ Z={'okolica':14,'punkty':11}
 ROAD=re.compile(r'^(motorway|trunk|primary|secondary|tertiary|(motorway|trunk|primary|secondary|tertiary)_link|unclassified|residential|living_street|service|track|footway|pedestrian|cycleway|path)$')
 SHOPS=re.compile(r'^(restaurant|fast_food|cafe|bar|pub|bank|post_office|cinema|theatre|car_wash|ice_cream|car_rental|place_of_worship|parking|fuel|pharmacy|hospital|clinic|parking_space)$')
 POI=re.compile(r'^(fuel|fast_food|charging_station|toilets|restaurant|cafe)$')
+TRUCK=re.compile(r'^(max(height|width|weight|weightrating|length|axleload)(:physical|:hgv)?|hgv:conditional)$')
 DROP=re.compile(r'^(source|created_by|note|fixme|check_date|survey|import|ref:|contact:|wikidata|wikipedia|operator:|payment:|.*:wikidata|.*:wikipedia)')
 def layers(kind,t):
     """Do których warstw trafia obiekt; te same reguły, których aplikacja używała w zapytaniach."""
@@ -25,7 +26,8 @@ def layers(kind,t):
             or t.get('barrier') in('guard_rail','fence','kerb','hedge','wall','retaining_wall','noise_barrier') or t.get('landuse') in('retail','commercial','industrial') \
             or 'area:highway' in t or t.get('railway') in('rail','light_rail','tram') and t.get('bridge','no')!='no'
     if near or SHOPS.match(a) or s or named and ('office' in t or 'craft' in t or t.get('tourism')=='hotel' or t.get('leisure')=='fitness_centre'):out.append('okolica')
-    if POI.match(a) or s in('supermarket','convenience','mall') or h in('rest_area','services','speed_camera') or t.get('railway')=='level_crossing':out.append('punkty')
+    if POI.match(a) or s in('supermarket','convenience','mall') or h in('rest_area','services','speed_camera') or t.get('railway')=='level_crossing' \
+        or kind!='n' and h and (t.get('hgv') in('no','private','destination','delivery') or any(TRUCK.match(k) for k in t)):out.append('punkty')
     return out
 def tile(lon,lat,z):
     n=2**z;r=math.radians(max(-85,min(85,lat)))

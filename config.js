@@ -45,6 +45,7 @@ export const CONFIG={
     ahead:{car:10,bike:5,walk:5},
     // PRO: kamera zależna od prędkości; wartości to poprawki do kamery podstawowej
     drive:{cityKmh:45,roadKmh:115,rate:1.6,city:{zoom:.10,pitch:-1.4,ahead:0},road:{zoom:-.62,pitch:1.8,ahead:9},turn:{zoom:.08,pitch:-2.4}},
+    truck:{zoom:-.4,pitch:-3,ahead:-10}, // ciężarówka: poprawka, żeby cała naczepa mieściła się w kadrze
     returnMs:850,            // powrót do auta po przesuwaniu mapy
     top:{portrait:.24,wide:.34,flat:.16}
   },

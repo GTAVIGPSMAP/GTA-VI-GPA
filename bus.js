@@ -1,7 +1,7 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=43';
+import {CONFIG} from './config.js?v=44';
 const DATA=CONFIG.services.buses;
 const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
