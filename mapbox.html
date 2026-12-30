@@ -146,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=34">
+<link rel="stylesheet" href="./ui.css?v=35">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -205,38 +205,38 @@ window.viceErrors=[];
 addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
 if(new URLSearchParams(location.search).has('debug')){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 34\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 35\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=34';
-import {radarMarker,paintRadar} from './radar.js?v=34';
-import {streetName} from './street.js?v=34';
-import * as ui from './drive-ui.js?v=34';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=34';
-import {createCache} from './buildings/cache.js?v=34';
-import {getJson} from './buildings/net.js?v=34';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=34';
-import {lighting} from './atmosphere.js?v=34';
-import {makeRibbon} from './ribbon.js?v=34';
-import {makeTraffic} from './traffic.js?v=34';
-import {createGpsFilter,parallel} from './gps.js?v=34';
-import {roundaboutSvg} from './roadside.js?v=34';
-import {initBus} from './bus.js?v=34';
-import {makeCar,carEnv} from './car.js?v=34';
-import {createAreaClient} from './area-client.js?v=34';
-import {createQuality} from './quality.js?v=34';
+import {CONFIG} from './config.js?v=35';
+import {radarMarker,paintRadar} from './radar.js?v=35';
+import {streetName} from './street.js?v=35';
+import * as ui from './drive-ui.js?v=35';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=35';
+import {createCache} from './buildings/cache.js?v=35';
+import {getJson} from './buildings/net.js?v=35';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=35';
+import {lighting} from './atmosphere.js?v=35';
+import {makeRibbon} from './ribbon.js?v=35';
+import {makeTraffic} from './traffic.js?v=35';
+import {createGpsFilter,parallel} from './gps.js?v=35';
+import {roundaboutSvg} from './roadside.js?v=35';
+import {initBus} from './bus.js?v=35';
+import {makeCar,carEnv} from './car.js?v=35';
+import {createAreaClient} from './area-client.js?v=35';
+import {createQuality} from './quality.js?v=35';
 import {matchBrand} from './vice/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=34';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=34';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=34';
-import {createSearch} from './search.js?v=34';
-import {initPlaces,declutter,mark} from './places.js?v=34';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=34';
-import {createTrail,createParkWatch} from './trail.js?v=34';
-import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=34';
+import {raiseCamera} from './bridges.js?v=35';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=35';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=35';
+import {createSearch} from './search.js?v=35';
+import {initPlaces,declutter,mark} from './places.js?v=35';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=35';
+import {createTrail,createParkWatch} from './trail.js?v=35';
+import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=35';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -355,13 +355,14 @@ function addGround(){
   const probe=async()=>{
     const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
     try{const r=await fetch(CONFIG.ground.orto.replace('{bbox-epsg-3857}',box(pos[0],pos[1],60)),{signal:c.signal}),b=await r.blob();if(!r.ok||!/^image/.test(b.type))throw Error('odpowiedź '+r.status+' '+b.type);
-      orto='działa';add('ground-orto',{type:'raster',tiles:[CONFIG.ground.orto],tileSize:512,minzoom:15,maxzoom:18,bounds:[14.07,49,24.2,54.9],attribution:'Ortofotomapa: GUGiK'});map.setLayerZoomRange('ground-orto',15.5,24);lookNow='';applyLook();
+      orto='działa';add('ground-orto',{type:'raster',tiles:[CONFIG.ground.orto],tileSize:512,minzoom:15,maxzoom:19,bounds:[14.07,49,24.2,54.9],attribution:'Ortofotomapa: GUGiK'});map.setLayerZoomRange('ground-orto',15.5,24);lookNow='';applyLook();
     }catch(e){orto=e.name==='AbortError'?'przekroczony czas':e.message}
     clearTimeout(t);
   };
   if(CONFIG.ground.orto&&photo)probe();
 }
 function lookGround(p,on){
+  city?.setGround(on&&photo&&!!map.getLayer('ground-sat'));
   const g=CONFIG.ground.look[p];
   for(const id of ['ground-sat','ground-orto'])if(map.getLayer(id)){
     map.setLayoutProperty(id,'visibility',on&&photo?'visible':'none');
@@ -732,7 +733,7 @@ async function buildNext(){
       cityLayer.scene.remove(prev.group);setTimeout(()=>disposeCity(prev),1500); // zwalniamy później: shadery przechodzą na nowe miasto bez ponownej kompilacji
       const k=Math.cos(data.origin[1]*D)*D*R;next.seen([(cityOrigin[0]-data.origin[0])*k,-(cityOrigin[1]-data.origin[1])*D*R],500);
     }
-    city=next;city.setDetail(quality.value.detail);cityOrigin=data.origin;city.setPhase(preset());city.setLight(lightNow);traffic.setRoads(city.ways);laneFinder=createLaneFinder(city.roads);laneStamp++;
+    city=next;city.setDetail(quality.value.detail);cityOrigin=data.origin;city.setPhase(preset());city.setLight(lightNow);city.setGround(photo&&!!map.getLayer('ground-sat'));traffic.setRoads(city.ways);laneFinder=createLaneFinder(city.roads);laneStamp++;
     city.group.visible=!plain&&!busView&&nearView();
     // cały styl mapy przeładowujemy tylko, gdy coś się w nim faktycznie zmienia (to też zacina)
     if(!prev||prev.complete!==city.complete||city.complete){treesAt=null;lookNow=prev?.complete===city.complete?lookNow:'';applyLook()}

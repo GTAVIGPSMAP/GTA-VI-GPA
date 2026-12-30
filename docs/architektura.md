@@ -77,3 +77,7 @@ Gdy sklep nie ma ulicy w danych („auchan rybnicka”), najpierw szukana jest o
 - `CONFIG.unverified`: `'estimate'` (domyślnie) rysuje budynek bez wysokości jako neutralną bryłę; wysokość z mediany opisanych sąsiadów (100 m, podobna wielkość), inaczej z rodzaju. `'outline'` przywraca niski, ciemny obrys.
 - 2D: powyżej zoomu 17,9 własne miasto i zdjęcie terenu, poniżej 17,6 ciemny plan. Przy oglądaniu mapy palcem miasto wczytuje się tam, gdzie patrzysz.
 - Po wyborze celu kamera leci do pinezki (`previewDest`), pinezkę można przeciągnąć; JEDŹ wraca do auta.
+
+## Parkingi (v35)
+
+Dane mają zwykle tylko obrys całego placu. Gdy podłożem jest zdjęcie lotnicze, siatka `lot` (nawierzchnie parkingów i boisk, alejki, miejsca) jest ukryta (`city.setGround`) i widać prawdziwy układ; bez zdjęcia rysujemy obrys i alejki z danych. W 3D zostają krawężniki, żywopłoty, murki i drzewa z OSM.
