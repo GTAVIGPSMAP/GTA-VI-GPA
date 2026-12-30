@@ -1,6 +1,6 @@
 // Jeden zestaw ikon interfejsu: siatka 24, obrys 1,9, zaokrąglone końce. Strzałki manewrów mają grubość jak na tablicach drogowych.
 const P={
-  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',menu:'<path d="M4 7h16M4 12h16M4 17h10"/>',next:'<path d="m9 5 7 7-7 7"/>',up:'<path d="m6 15 6-6 6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',menu:'<path d="M4 7h16M4 12h16M4 17h10"/>',next:'<path d="m9 5 7 7-7 7"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
   car:'<path d="M3.5 16.5v-3.2l2-.8 2.2-4.3h7.4l3 4.3 2.4.8v3.2h-1.8M8.9 16.5h6.2M3.5 16.5h1.6"/><circle cx="7" cy="16.8" r="1.8"/><circle cx="17" cy="16.8" r="1.8"/><path d="M7 12.4h9.5"/>',
   truck:'<path d="M2.5 16.5v-10h11v10M13.5 9.5h4l3.5 3.7v3.3h-1.7M9 16.5h6.2M2.5 16.5h2"/><circle cx="6.8" cy="17" r="1.9"/><circle cx="17.3" cy="17" r="1.9"/>',
   bike:'<circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="M6 16l3.4-7h5.4L18 16M9.4 9l3.4 7H6M14.8 9l-2 7M8 6.5h2.4M14 6h2.2"/>',

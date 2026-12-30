@@ -43,7 +43,7 @@ export function createLaneFinder(roads){
       const t=Math.max(0,Math.min(1,((x-s.a[0])*dx+(y-s.a[1])*dy)/(l*l))),vx=s.a[0]+dx*t-x,vy=s.a[1]+dy*t-y,d=Math.hypot(vx,vy),rise=(s.r.ha||0)+((s.r.hb||0)-(s.r.ha||0))*t,cost=d+(s.r.service?3:0)+(prev===null?0:Math.abs(rise-prev)*1.5); // na wiadukcie trzymamy się tego samego poziomu
       if(d<9&&(!best||cost<best.cost))best={cost,s,reversed,rise,side:vx*uy-vy*ux};
     }
-    return best&&{shift:best.side+laneOffset(best.s.r,best.reversed,want),lift:best.rise,road:best.s.r};
+    return best&&{side:best.side,reversed:best.reversed,shift:best.side+laneOffset(best.s.r,best.reversed,want),lift:best.rise,road:best.s.r};
   };
 }
 /** Uzupełnia luki najbliższą wartością i wygładza zmiany pasa (okno w próbkach). */

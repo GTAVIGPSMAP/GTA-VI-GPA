@@ -1,15 +1,15 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
-import {icon} from './icons.js?v=52';
+import {icon} from './icons.js?v=53';
 import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './lib/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './lib/adapters/osm.js';
-import {CONFIG} from './config.js?v=52';
+import {CONFIG} from './config.js?v=53';
 import {isOpen} from './lib/poi/openingHours.js';
 import {distance,project} from './lib/geo.js';
-import {offRoadLngLat} from './roadside.js?v=52';
-import {thin} from './drive-ui.js?v=52';
+import {offRoadLngLat} from './roadside.js?v=53';
+import {thin} from './drive-ui.js?v=53';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
-export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
+export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']],['charge','Ładowarki',['ev_charger']]];
 const TRUCK_FILTER=['truck','Parkingi TIR',['truck_parking','rest_area']];
 const WEIGHT={mall:3,rest_area:3,fuel:2.5,fast_food:2,cafe:1.6,restaurant:1.4,grocery:1.2,ev_charger:1,toilet:.4,truck_parking:3.2};
 export const brandOf=p=>p.brandId?BRANDS[p.brandId]:null;
@@ -82,7 +82,7 @@ const mins=s=>Math.max(1,Math.round(s/60))+' min';
 const NAME={fuel:'Stacja paliw',mall:'Galeria handlowa',restaurant:'Restauracja',fast_food:'Fast food',cafe:'Kawiarnia',grocery:'Sklep',ev_charger:'Ładowarka',rest_area:'MOP',truck_parking:'Parking dla ciężarówek',toilet:'Toaleta'};
 
 /* ---------- warstwa na mapie i lista ---------- */
-export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,routed=()=>!!getRoute(),brands=()=>true,ownPoints=async()=>null,addStop,exact,is3d,quiet,driving,isTruck=()=>false}){
+export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,routed=()=>!!getRoute(),brands=()=>true,ownPoints=async()=>null,addStop,exact,is3d,quiet,driving,isTruck=()=>false,extra=()=>''}){
   const $=id=>document.getElementById(id);
   loadLogos(getJson);
   let radarAt=0,radarNow=[];
@@ -123,7 +123,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
     $('poiBody').innerHTML=`<div class="place">${mark(poi)}<div><b>${esc(poi.name)}</b><small>${[NAME[poi.category],open===true?'otwarte':open===false?'zamknięte':'',poi.openingHours&&poi.openingHours.length<34?poi.openingHours:''].filter(Boolean).map(esc).join(' · ')}</small></div></div>
       <div class="facts"><span><b>${fmt(s?s.ahead:distance(here,poi.position))}</b>${s?'po trasie':'w linii prostej'}</span>${s?`<span><b>${mins(s.eta)}</b>dojazd</span><span><b id="extraMin">ok. +${mins(s.detour)}</b>nadkład</span>`:''}${poi.fuels?`<span><b>${poi.fuels.join(' ')}</b>paliwa</span>`:''}</div>
       ${shops.length?`<div class="inside">${shops.slice(0,10).map(p=>`<span>${mark(p)}${esc(brandOf(p)?.name||p.name)}</span>`).join('')}${shops.length>10?`<span>+${shops.length-10}</span>`:''}</div>`:''}
-      <button class="main" data-add-stop>${routed()?'Dodaj przystanek':'Prowadź'}</button>`;
+      ${extra(poi)?`<p class="more">${esc(extra(poi))}</p>`:''}<button class="main" data-add-stop>${routed()?'Dodaj przystanek':'Prowadź'}</button>`;
     $('poi').hidden=false;$('poiBody').querySelector('[data-add-stop]').onclick=()=>{close();addStop(poi.position.slice(),poi.name);draw()};
     if(s)precise(poi).then(v=>{const el=$('extraMin');if(v!==null&&el&&selected===poi.id)el.textContent='+'+mins(v)});
     draw();

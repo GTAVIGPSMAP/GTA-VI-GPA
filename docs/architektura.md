@@ -218,3 +218,19 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Postój: kamera stoi, więc mapy nie przerysowujemy co klatkę. „Oszczędzanie baterii” ogranicza do 30 klatek i trzeci poziom jakości.
 - Bez zasięgu: service worker trzyma bibliotekę Mapbox GL (kod, nie dane), a przy starcie bez sieci mapa dostaje puste tło, na którym rysujemy trasę i własne miasto.
 - Przejazd na żywo: `POST /j` (start, pos, end), `GET /j/<id>`. W bazie jest skrót identyfikatora i klucza, tylko ostatnie położenie, najdłużej 12 h. Mapa na `jazda.html` to publiczne kafle OSM; przy większym ruchu potrzebne własne.
+
+## Korki, przystanki, zapisane trasy, napęd (v53)
+
+| Moduł | Rola |
+|---|---|
+| `jams.js`, `jamroad.js` | korki na mapie 2D, radarze i jezdni 3D (kafle `mapbox-traffic-v1`) |
+| `stops.js` | do 10 przystanków, kolejność i układanie (Mapbox Optimization v1) |
+| `commute.js` | zapisane miejsca, stałe trasy, podpowiedź na ekranie startowym |
+| `energy.js` | paliwo i koszt albo bateria i plan ładowania |
+
+- Dane o ruchu odświeżamy co 4 minuty, Mapbox zmienia je co ok. 8. Na własnej trasie pasów nie rysujemy, bo pokazuje je wstęga.
+- `via` to teraz lista `[{ll,name,charge?}]`; stary zapis sesji z jednym punktem działa.
+- Układanie przystanków nie zna wymiarów ciężarówki, dopiero trasa po nim jest sprawdzana pod kątem zakazów.
+- Podpowiedź liczy się tylko przy otwartej aplikacji. Powiadomienia w tle wymagają wersji natywnej albo serwera push.
+- Ładowarki: OSM, w Śląskiem moc ma ok. 12% wpisów. Lepsze źródło to EIPA (UDT): bezpłatne także komercyjnie, wymaga rejestracji i przetwarzania poza workerem.
+- Ceny: `GET /paliwo` w workerze czyta komunikaty Ministerstwa Energii (CC BY-SA 4.0). To ustawowe maksimum, nie cena konkretnej stacji. Gdy układ strony się zmieni, ceny znikają z aplikacji.
