@@ -24,7 +24,7 @@ jobs:
           V=$(date +%Y-%m-%d)
           for r in $REGIONY; do
             case "$r" in *[!a-z-]*|'') echo "zła nazwa: $r"; exit 1;; esac
-            curl -fsSL --retry 3 -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf"
+            curl -fsSL --connect-timeout 25 --retry 6 --retry-delay 20 --retry-all-errors -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf"
             python3 scripts/osm_kafle.py /tmp/r.osm.pbf --id "$r" --nazwa "$r" --wersja "$V" --out /tmp/kafle
           done
           rm -f /tmp/r.osm.pbf; du -sh /tmp/kafle; df -h /tmp | tail -1
