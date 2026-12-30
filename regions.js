@@ -1,7 +1,7 @@
 // Własne kafle OpenStreetMap (scripts/osm_kafle.py) zamiast publicznego Overpassa, oraz paczki regionów do jazdy bez internetu.
 //   manifest.json: {v:1, wersja, bbox:[...], z:{okolica:14,punkty:11}, okolica:{x:[y...]}, punkty:{x:[y...]}, regiony:[{id,nazwa,bbox,bajty}]}
 //   okolica/<z>/<x>/<y>.json i punkty/...: {e:[[typ,id,tagi,[lon,lat]|[[lon,lat]...]]]}
-import {tilesAround,tileOf} from './buildings/tiles.js?v=60';
+import {tilesAround,tileOf} from './buildings/tiles.js?v=61';
 const DAY=864e5;
 export const unpackTile=j=>(j?.e||[]).map(([t,id,tags,g])=>{
   if(t==='e')return {type:'relation',id,tags,members:g.map(([role,lon,lat])=>({type:'node',role,lon,lat}))};
@@ -15,17 +15,17 @@ export function crop(els,[lon,lat],radius=700){
   return els.filter(e=>{const t=e.tags||{},r=t.highway&&e.type!=='node'||t.building||t.railway?Math.min(600,radius):radius;return near(e.geometry||[e],r)});
 }
 export function createRegions({base,cache,packs=null,fetchJson,edge=true}){
-  let failed=0;
+  let failed=0;const zone=String(base||'').split('/').pop(); // inny zestaw danych = osobna pamięć
   const manifest=async()=>{
     if(!base)return null;const offline=()=>packs?.manifest?.().then(m=>m||null,()=>null)??null; // bez sieci zostaje spis z pobranej paczki
     if(Date.now()<failed)return offline();
-    try{return (await cache.get('reg/spis',()=>fetchJson(base+'/manifest.json',{timeout:6000}),DAY/8)).data}
+    try{return (await cache.get('reg/spis/'+zone,()=>fetchJson(base+'/manifest.json',{timeout:12000}),DAY/8)).data}
     catch(e){failed=Date.now()+(e.status===404?30*6e4:6e4);return offline()}
   };
   const has=(m,layer,[x,y])=>!!m?.[layer]?.[x]?.includes(y);
   async function tile(m,layer,[x,y]){
     const path=`${layer}/${m.z[layer]}/${x}/${y}`,own=await packs?.read?.(m.wersja,path).catch(()=>null);if(own)return own;
-    return (await cache.get(`reg/${m.wersja}/${path}`,()=>fetchJson(`${base}/${path}.json`,{timeout:12000}),60*DAY)).data;
+    return (await cache.get(`reg/${zone}/${m.wersja}/${path}`,()=>fetchJson(`${base}/${path}.json`,{timeout:12000}),60*DAY)).data;
   }
   async function collect(m,layer,want){
     const got=await Promise.allSettled(want.filter(t=>has(m,layer,t)).map(t=>tile(m,layer,t))),ok=got.filter(r=>r.status==='fulfilled'),seen=new Set(),out=[];
