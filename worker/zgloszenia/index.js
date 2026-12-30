@@ -88,15 +88,14 @@ async function fuel(db,now){
   const out={...(best||(old?.pb95?old:{})),checked:now};await db.prepare("INSERT INTO meta (k,v) VALUES ('paliwo',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify(out)).run();return out;
 }
 
-/* ---------- dane mapy z magazynu R2 ---------- */
-// Publiczne dane (OpenStreetMap, GUGiK), spakowane gzipem. Powiązanie MAPA jest opcjonalne.
-const MAP_KEY=/^\/mapa\/((?:ulice|budynki)\/(?:[\w.-]+\/)*[\w-]+\.json)$/;
-async function mapFile(req,env,key,ctx){
-  const cache=globalThis.caches?.default,hit=await cache?.match(req);if(hit)return hit;
-  const o=await env.MAPA.get(key),h={'Access-Control-Allow-Origin':'*','X-Content-Type-Options':'nosniff'};
-  if(!o)return new Response('{}',{status:404,headers:{...h,'Content-Type':'application/json','Cache-Control':'public, max-age=600'}});
-  const res=new Response(o.body,{encodeBody:'manual',headers:{...h,'Content-Type':'application/json; charset=utf-8','Content-Encoding':o.httpMetadata?.contentEncoding||'identity','Cache-Control':`public, max-age=${/manifest\.json$/.test(key)?600:604800}`,ETag:o.httpEtag}});
-  if(cache&&ctx)ctx.waitUntil(cache.put(req,res.clone()));return res;
+/* ---------- zdjęcia z ulicy przy celu ---------- */
+// Mapillary; sekret MAPILLARY to darmowy klucz aplikacji. Bez niego funkcja jest wyłączona.
+export function photosFrom(j){
+  return (j?.data||[]).filter(p=>p.thumb_256_url&&p.thumb_1024_url&&/^\d+$/.test(p.id)&&(p.computed_geometry||p.geometry)?.coordinates).map(p=>({ll:(p.computed_geometry||p.geometry).coordinates.map(v=>+v.toFixed(6)),t:p.captured_at,angle:p.computed_compass_angle??p.compass_angle??null,pano:!!p.is_pano,thumb:p.thumb_256_url,full:p.thumb_1024_url,author:String(p.creator?.username||'autor').slice(0,40),link:'https://www.mapillary.com/app/?pKey='+p.id}));
+}
+async function photos(env,lon,lat){
+  const d=.0011,q=new URLSearchParams({access_token:env.MAPILLARY,fields:'id,thumb_256_url,thumb_1024_url,captured_at,compass_angle,computed_compass_angle,computed_geometry,geometry,is_pano,creator',bbox:[lon-d*1.5,lat-d,lon+d*1.5,lat+d].map(v=>v.toFixed(5)).join(),limit:'60'});
+  const r=await fetch('https://graph.mapillary.com/images?'+q,{cf:{cacheTtl:3600,cacheEverything:true}});if(!r.ok)throw Error('mapillary '+r.status);return photosFrom(await r.json());
 }
 
 /* ---------- panel moderacji ---------- */
@@ -130,8 +129,7 @@ async function admin(req,env,now){
   }
   await remove(db,b.id);return send(200,{ok:true});
 }
-export default {async fetch(req,env,ctx){
-  const map=req.method==='GET'&&MAP_KEY.exec(new URL(req.url).pathname);if(map&&env.MAPA)return mapFile(req,env,map[1],ctx);
+export default {async fetch(req,env){
   if(new URL(req.url).pathname==='/admin')return admin(req,env,Date.now()).catch(e=>{console.error(e.message);return new Response('{"error":"błąd serwera"}',{status:500,headers:{'Content-Type':'application/json; charset=utf-8'}})});
   const origin=req.headers.get('Origin')||'',ok=(env.ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean).includes(origin),cors=ok?{'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'GET,POST'}:{};
   const send=(status,o,extra={})=>new Response(JSON.stringify(o),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...cors,...extra}});
@@ -147,6 +145,8 @@ export default {async fetch(req,env,ctx){
       return send(200,{reports:results.map(({lon,lat,...r})=>({...r,ll:[lon,lat]}))},{'Cache-Control':'public, max-age=20'});
     }
     if(req.method==='GET'&&path==='/paliwo'){const f=await fuel(env.DB,now);return f.pb95?send(200,f,{'Cache-Control':'public, max-age=1800'}):send(404,{error:'brak cen'})}
+    const pic=req.method==='GET'&&/^\/zdjecia\/(\d{1,2}\.\d{4})\/(\d{1,2}\.\d{4})$/.exec(path);
+    if(pic){if(!env.MAPILLARY)return send(503,{error:'zdjęcia wyłączone'});const lon=+pic[1],lat=+pic[2];if(!(lon>14&&lon<24.3&&lat>48.9&&lat<55))return send(200,{photos:[]});return send(200,{photos:await photos(env,lon,lat)},{'Cache-Control':'public, max-age=3600'})}
     const ride=path.match(/^\/j\/([0-9a-f]{32})$/);if(req.method==='GET'&&ride){const r=await rideGet(env.DB,salt,ride[1],now);return r?send(200,r):send(404,{error:'przejazd zakończony'})}
     if(req.method==='POST'&&path==='/j'){let b;try{b=JSON.parse((await req.text()).slice(0,1000))}catch(e){return send(400,{error:'złe dane'})}return send(...await rideSet(env.DB,salt,b,now,()=>allowed(env.DB,'jazda'+(req.headers.get('CF-Connecting-IP')||'?'),salt,now)))}
     if(req.method!=='POST')return send(404,{error:'nie ma takiego adresu'});

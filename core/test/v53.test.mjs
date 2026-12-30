@@ -47,11 +47,6 @@ test('ceny paliw: odczyt komunikatu ministerstwa', () => {
   assert.deepEqual(fuelLinks('<a href="/web/energia/maksymalna-cena-detaliczna-paliw-obowiazujaca-31-grudnia-2026-r">a</a><a href="/web/energia/inne">b</a><a href="https://www.gov.pl/web/energia/minister-energii-podal-maksymalne-ceny-detaliczne-paliw-x">c</a>'), ['/web/energia/maksymalna-cena-detaliczna-paliw-obowiazujaca-31-grudnia-2026-r', '/web/energia/minister-energii-podal-maksymalne-ceny-detaliczne-paliw-x']);
   const now = Date.UTC(2026, 11, 30, 12); assert.equal(E.cleanPrices({ ...a }, now).pb95, 5.93); assert.equal(E.cleanPrices({ ...a }, now + 20 * 864e5), null); assert.equal(E.fuelCost(3, 'lpg', a), null); assert.equal(E.zl(5.9), '5,90 zł');
 });
-test('dane mapy z magazynu: tylko nasze ścieżki, bez powiązania zwykła odmowa', async () => {
-  const seen = [], env = { ORIGINS: 'https://a.pl', MAPA: { get: async (k) => { seen.push(k); return k.endsWith('1.json') ? { body: '{}', httpMetadata: { contentEncoding: 'gzip' }, httpEtag: '"x"' } : null; } } }, g = (p, e = env) => W.fetch(new Request('https://w' + p), e);
-  const r = await g('/mapa/budynki/eubucco-0.2/1/1.json'); assert.equal(r.status, 200); assert.equal(r.headers.get('Content-Encoding'), 'gzip'); assert.equal(r.headers.get('Access-Control-Allow-Origin'), '*'); assert.equal((await g('/mapa/ulice/okolica/14/2/2.json')).status, 404);
-  assert.equal((await g('/mapa/inne/1.json')).status, 403); assert.equal((await g('/mapa/ulice/../sekret.json')).status, 403); assert.equal((await g('/mapa/ulice/1.json', { ORIGINS: '' })).status, 403); assert.equal(seen.length, 2);
-});
 test('budynki: część kafli z nowszego wydania', async () => {
   const { geoportalProvider } = await import('../../buildings/providers/geoportal.js'), { createCache } = await import('../../buildings/cache.js'), { tilesAround } = await import('../../buildings/tiles.js');
   const at = [18.67, 50.29], T = tilesAround(at, 600), all = {}, one = T[0]; for (const [x, y] of T) (all[x] ??= []).push(y); const got = [];
