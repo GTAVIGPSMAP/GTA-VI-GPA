@@ -1,11 +1,11 @@
 // Budynki przygotowane wcześniej z danych GUGiK (scripts/budynki.py). Przeglądarka nigdy nie pyta Geoportalu.
-import {decodeTile,tilesAround} from '../tiles.js?v=57';
-import {getJson} from '../net.js?v=57';
+import {decodeTile,tilesAround} from '../tiles.js?v=58';
+import {getJson} from '../net.js?v=58';
 const DAY=864e5;
 export function geoportalProvider({base,cache,fetchJson=getJson}){
   // spis kafli: {v:1, wersja:'2026-12', kafle:{'17950':[10980,10981]}}; brak kafla = brak danych, bez zapytania
   // nowe:{wersja,kafle}: nowsze dane dla części kafli (scripts/nakladka.py)
-  const manifest=()=>cache.get('gp/spis',async()=>{
+  const manifest=()=>cache.get('gp/spis58/'+base.split('/').pop(),async()=>{
     try{return await fetchJson(base+'/manifest.json',{timeout:6000})}
     catch(e){if(e.status===404)return {v:1,wersja:'brak',kafle:{}};throw e}
   },DAY/8).then(r=>r.data);
