@@ -14,6 +14,9 @@ export function laneInfo(t,{lanes,oneway}){
 export function laneOffset(road,reversed=false,want='through'){
   if(road.service||road.lanes<2)return 0;
   const lw=road.w/road.lanes,count=Math.max(1,(reversed?road.back:road.fwd)||(road.oneway?road.lanes:Math.ceil(road.lanes/2)));
+  if(typeof want==='object'){ // pas znany z opisu skrzyżowania; na węższej drodze przed nim ten sam skraj
+    const left=want.count-1-want.right,k=want.count===count?want.right:left<want.right?count-1-Math.min(left,count-1):Math.min(want.right,count-1);return road.w/2-lw*(k+.5);
+  }
   const turns=reversed?road.turnB:road.turnF;let i=want==='left'?count-1:0; // i liczone od prawej krawędzi
   if(turns&&turns.length===count){
     const ok=a=>want==='left'?a.some(x=>/^(left|sharp_left|reverse)$/.test(x)):want==='right'?a.some(x=>/^(right|sharp_right)$/.test(x)):a.some(x=>/^(through|none|)$/.test(x));
@@ -22,8 +25,8 @@ export function laneOffset(road,reversed=false,want='through'){
   return road.w/2-lw*(i+.5);
 }
 /** Który pas zająć na danym metrze trasy: przed skrętem w lewo lewy, poza tym prawy. */
-export function wantAt(steps,at){
-  const s=steps?.find(q=>q.at>at-4&&q.maneuver.type!=='depart');if(!s||s.at-at>130||/roundabout|rotary|arrive|continue|new name/.test(s.maneuver.type)&&!/^(sharp )?(left|right)$|uturn/.test(s.maneuver.modifier||''))return 'through';
+export function wantAt(steps,at,reach=130){
+  const s=steps?.find(q=>q.at>at-4&&q.maneuver.type!=='depart');if(!s||s.at-at>reach||/roundabout|rotary|arrive|continue|new name/.test(s.maneuver.type)&&!/^(sharp )?(left|right)$|uturn/.test(s.maneuver.modifier||''))return 'through';
   const m=s.maneuver.modifier||'';return /roundabout|rotary|arrive/.test(s.maneuver.type)?'through':/^(sharp )?left$|uturn/.test(m)?'left':/^(sharp )?right$/.test(m)?'right':'through';
 }
 /** Wyszukiwanie jezdni pod trasą. find(punkt, kierunek w stopniach, want) → przesunięcie w prawo od punktu do środka pasa. */

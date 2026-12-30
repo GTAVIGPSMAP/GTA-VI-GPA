@@ -1,28 +1,28 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=68';
-import {offset as offsetOf} from './roadgeom.js?v=68';
-import {laneInfo} from './lanes.js?v=68';
-import {arrowShape,arrowSpots} from './arrows.js?v=68';
-import {parseSign,mountSign} from './signs.js?v=68';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=68';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=68';
-import {CONFIG} from './config.js?v=68';
-import {verifyBuilding} from './buildings/verify.js?v=68';
-import {pitchedRoof,inset} from './roofs.js?v=68';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=68';
-import {osmBuildings} from './buildings/providers/osm.js?v=68';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=69';
+import {offset as offsetOf} from './roadgeom.js?v=69';
+import {laneInfo} from './lanes.js?v=69';
+import {arrowShape,arrowSpots} from './arrows.js?v=69';
+import {parseSign,mountSign} from './signs.js?v=69';
+import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=69';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=69';
+import {CONFIG} from './config.js?v=69';
+import {verifyBuilding} from './buildings/verify.js?v=69';
+import {pitchedRoof,inset} from './roofs.js?v=69';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=69';
+import {osmBuildings} from './buildings/providers/osm.js?v=69';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=68';
-import {splitMesh} from './sectors.js?v=68';
-import {makeTrees,treeHint} from './trees.js?v=68';
-import {LIGHT} from './atmosphere.js?v=68';
-import {createClock} from './clock.js?v=68';
-import {districts} from './districts.js?v=68';
-import * as lm from './landmarks.js?v=68';
-import {churchPlan,isChurch,inscribed} from './church.js?v=68';
-import {brandOf,isShop} from './brands.js?v=68';
-import {makeCars} from './traffic.js?v=68';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=69';
+import {splitMesh} from './sectors.js?v=69';
+import {makeTrees,treeHint} from './trees.js?v=69';
+import {LIGHT} from './atmosphere.js?v=69';
+import {createClock} from './clock.js?v=69';
+import {districtSteps} from './districts.js?v=69';
+import * as lm from './landmarks.js?v=69';
+import {churchPlan,isChurch,inscribed} from './church.js?v=69';
+import {brandOf,isShop} from './brands.js?v=69';
+import {makeCars} from './traffic.js?v=69';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -158,7 +158,19 @@ function sign(group,x,y,z,n,w,h,tex){
   g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide,alphaTest:.5,fog:false,toneMapped:false}));
-  m.frustumCulled=false;group.add(m);
+  m.frustumCulled=false;m.userData.sign=true;group.add(m);
+}
+/** Wszystkie szyldy w jednej teksturze i jednej siatce: jedno wywołanie rysowania zamiast stu. */
+function packSigns(group){
+  const list=group.children.filter(m=>m.userData.sign);if(list.length<2)return null;
+  const uniq=[...new Set(list.map(m=>m.material.map))],COLS=4,CW=256,CH=64,rows=Math.ceil(uniq.length/COLS);let H=64;while(H<rows*CH)H*=2;
+  const c=document.createElement('canvas');c.width=COLS*CW;c.height=H;const x=c.getContext('2d'),slot=new Map();
+  uniq.forEach((t,i)=>{const col=i%COLS,row=i/COLS|0;x.drawImage(t.image,col*CW,row*CH,CW,CH);slot.set(t,[col*CW,row*CH])});
+  const pos=[],uv=[];
+  for(const m of list){const [sx,sy]=slot.get(m.material.map),p=m.geometry.attributes.position,q=m.geometry.attributes.uv;for(const i of [0,1,2,0,2,3]){pos.push(p.getX(i),p.getY(i),p.getZ(i));uv.push((sx+1+q.getX(i)*(CW-2))/c.width,1-(sy+1+(1-q.getY(i))*(CH-2))/H)}group.remove(m);m.geometry.dispose();m.material.dispose()}
+  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map,side:THREE.FrontSide,fog:false,toneMapped:false}));mesh.frustumCulled=false;group.add(mesh);return map;
 }
 
 /* ---------- rodzaj budynku (wygląd elewacji: facade.js) ---------- */
@@ -285,9 +297,8 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   }
   const known=lm.near(origin),M=q=>lm.local([origin[0]+q[0]/kx,origin[1]-q[1]/ky]),at=q=>XZ(...lm.toLL(q)); // miejsca opisane przez kierowcę
   if(known)for(const h of houses){const w=lm.lookFor(M(h.c),h.p.map(M),h.h,h.a);if(!w)continue;h.look=w;h.colour=w.wall;h.brick=false;if(w.levels)h.levels=w.levels;if(h.windows===false)h.windows=true}
-  const hoodAt=performance.now();
-  if(look.facades)for(const [h,d] of districts(houses.map(h=>Object.assign(h,{ok:h.mode!=='unverified_flat'&&!h.look})),q=>[origin[0]+q[0]/kx,origin[1]-q[1]/ky])){h.hood=d.style;if(d.wall&&!h.colour)h.colour=d.wall;if(d.accent)h.accent=d.accent;if(d.style==='cegla'&&!h.colour)h.brick=true;if(h.windows===false&&h.h<=30)h.windows=true}
-  audit.hoodMs=Math.round(performance.now()-hoodAt);yield;
+  if(look.facades)for(const [h,d] of yield* districtSteps(houses.map(h=>Object.assign(h,{ok:h.mode!=='unverified_flat'&&!h.look})),q=>[origin[0]+q[0]/kx,origin[1]-q[1]/ky])){h.hood=d.style;if(d.wall&&!h.colour)h.colour=d.wall;if(d.accent)h.accent=d.accent;if(d.style==='cegla'&&!h.colour)h.brick=true;if(h.windows===false&&h.h<=30)h.windows=true}
+  yield;
   const skyline=new Mesher(false);
   for(const b of prepared?.far||[]){if(++step%40===0)yield;const p=ringOf(b.ring),q=verifyBuilding({...b,type:b.kind,area:p.length>=3?Math.abs(area(p)):0});if(p.length>=3&&q.mode==='verified_high')skyline.prism(p,0,q.h,'#ffffff')}
   const segs=[];
@@ -1408,8 +1419,9 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   const lngLat=r=>r.map(([x,z])=>[origin[0]+x/kx,origin[1]-z/ky]);
   const ll=p=>[origin[0]+p[0]/kx,origin[1]-p[1]/ky];
   // duże siatki dzielimy na kwadraty, żeby karta graficzna nie liczyła miasta za plecami kierowcy
+  const signMap=packSigns(group);yield;
   let pieces=0;for(const m of [...group.children])if(m.isMesh&&!m.isInstancedMesh&&!m.frustumCulled&&!chunks.some(c=>c.mesh===m)){pieces+=splitMesh(m);yield}
-  return {clock,group,nearestBuilding,setCar,setGround,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,ha:s.ha,hb:s.hb,bridge:s.bridge,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),audit,pick,stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
+  return {clock,signMap,group,nearestBuilding,setCar,setGround,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,ha:s.ha,hb:s.hb,bridge:s.bridge,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),audit,pick,stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
 }
 
 /** Miękkie wtopienie w horyzont i płynne wyrastanie nowych obiektów; wspólne uniformy, więc zmiana nie przebudowuje materiałów. */
@@ -1436,7 +1448,7 @@ const LEAF=`float lh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*437
   float leafy(vec3 p){float d=distance(p.xz,hazeEye.xz),k=1.0-smoothstep(35.0,90.0,d);float a=ln(p*2.6),b=ln(p*7.5);if(k>.02&&a*.55+b*.45>mix(1.0,.70,k))discard;return mix(.86,.52+.7*(a*.5+b*.5),k*.9+.1);}
 `;
 export function disposeCity(city){
-  city?.clock?.dispose();
+  city?.clock?.dispose();city?.signMap?.dispose();
   dropOldTextures();
   city?.group.traverse(o=>{if(o.isMesh){ // wspólna tekstura elewacji zostaje
     o.geometry.dispose();o.material.dispose()}});

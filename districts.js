@@ -16,13 +16,15 @@ export const estateOf=([lon,lat])=>[Math.floor(lon/.00364),Math.floor(lat/.00234
  * list: [{p:[[x,z]...], c:[x,z], a, h, type, tags, o:{len,wid,size,u}, ok}] w metrach, toLL: [x,z] → [lon,lat].
  * Zwraca Map(budynek → {style, wall, accent}). ok=false: bez pewnej wysokości, pomijany.
  */
-export function districts(list,toLL){
+export function districts(list,toLL){const g=districtSteps(list,toLL);let r=g.next();while(!r.done)r=g.next();return r.value}
+/** To samo w kawałkach, żeby nie zatrzymać obrazu. */
+export function* districtSteps(list,toLL){
   const out=new Map(),CELL=45,grid=new Map(),key=(x,z)=>Math.floor(x/CELL)+':'+Math.floor(z/CELL),big=list.filter(b=>b.a>=55);
   for(const b of big){const k=key(...b.c);grid.has(k)?grid.get(k).push(b):grid.set(k,[b])}
   const around=(c,r)=>{const n=Math.ceil(r/CELL),i=Math.floor(c[0]/CELL),j=Math.floor(c[1]/CELL),o=[];for(let a=-n;a<=n;a++)for(let e=-n;e<=n;e++)for(const b of grid.get(i+a+':'+(j+e))||[])if(Math.hypot(b.c[0]-c[0],b.c[1]-c[1])<=r)o.push(b);return o};
   const touches=(b,q)=>{for(const v of b.p)for(let i=0;i<q.p.length;i++){const s=q.p[i],t=q.p[(i+1)%q.p.length],dx=t[0]-s[0],dz=t[1]-s[1],k=Math.max(0,Math.min(1,((v[0]-s[0])*dx+(v[1]-s[1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(v[0]-s[0]-dx*k,v[1]-s[1]-dz*k)<1.1)return true}return false};
-  for(const b of big){
-    const o=b.o,t=b.tags||{};const home=HOME.test(b.type||'')&&!t.shop&&!t.amenity&&!t.office&&!t.tourism;
+  let count=0;for(const b of big){
+    if(++count%60===0)yield;const o=b.o,t=b.tags||{};const home=HOME.test(b.type||'')&&!t.shop&&!t.amenity&&!t.office&&!t.tourism;
     if(!b.ok||!o||!home&&!OLD.test(b.type||'')||t.amenity==='place_of_worship'||t['building:material']&&!/brick|plaster|concrete/.test(t['building:material']))continue;
     const year=YEAR(t),long=o.len/o.wid,fill=b.a/o.size,near=around(b.c,95),cover=near.reduce((s,q)=>s+q.a,0)/(Math.PI*95*95);
     const row=near.filter(q=>q!==b&&q.h>5.5&&Math.hypot(q.c[0]-b.c[0],q.c[1]-b.c[1])<(o.len+q.o?.len||60)/2+12&&(touches(b,q)||touches(q,b))).length;

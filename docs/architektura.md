@@ -258,3 +258,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 ## Wersja 68: style okolic
 
 - `districts.js`: z kształtu, wysokości, sąsiedztwa i opisów w OSM wybieramy styl: wielka płyta, nowe osiedle, kamienice, cegła. Barwy osiedla zależą od stałej siatki ok. 260 m, więc nie zmieniają się przy przebudowie okolicy. Kolor i materiał z danych mają pierwszeństwo. To dopasowanie do okolicy, nie wygląd konkretnego domu.
+
+## Wersja 69: skrzyżowania, zapis przejazdu, lżejsza grafika
+
+- `junction.js`: pas z opisu skrzyżowania (Mapbox `lanes`), przy kilku dobrych ten pod następny manewr; zmiana pasa 120–400 m wcześniej zależnie od limitu; „potem” na karcie; kamera wyżej i szerzej przy rondach i trudnych skrzyżowaniach (`CONFIG.camera.drive.junction`).
+- `blackbox.js`: ostatnie 3 przejazdy w IndexedDB `przejazdy`. Przy wysyłaniu wycinamy 300 m wokół startu, celu i końców trasy. Analiza: `node scripts/analiza_jazdy.mjs plik.txt`.
+- Szyldy w jednej teksturze i siatce (`packSigns` w `city.js`): około połowy mniej wywołań rysowania. Dobór stylów okolic działa w kawałkach, żeby nie zatrzymywał obrazu.
