@@ -3,8 +3,8 @@ import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './vice/brands/regist
 import {poisFromOsm,poiQuery,corridorQuery} from './vice/adapters/osm.js';
 import {isOpen} from './vice/poi/openingHours.js';
 import {distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=31';
-import {thin} from './drive-ui.js?v=31';
+import {offRoadLngLat} from './roadside.js?v=32';
+import {thin} from './drive-ui.js?v=32';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];

@@ -24,6 +24,9 @@ export const CONFIG={
     ahead:{car:10,bike:5,walk:5},
     top:{portrait:.24,wide:.34,flat:.16}
   },
+  // podłoże w widoku 3D: zdjęcie lotnicze zamiast płaskich kolorów. orto = ortofotomapa GUGiK, używana, gdy przeglądarka może ją pobrać
+  ground:{photo:true,orto:'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=Raster&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/jpeg',
+    look:{day:{max:.92,sat:-.12},dusk:{max:.62,sat:-.2},night:{max:.2,sat:-.45}}},
   car:{paint:'#8f979f'},     // kolor lakieru
   radar:{zoom:15.2,car:.74,pois:4}, // car: wysokość auta w okienku, pois: ile marek naraz,
   // kolory radaru: granat i grafit, szmaragdowa zieleń, jasne drogi główne; tło półprzezroczyste

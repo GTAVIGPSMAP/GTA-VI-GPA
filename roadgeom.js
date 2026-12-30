@@ -6,7 +6,7 @@ export function clean(pts){const o=[];for(const p of pts)if(!o.length||len(o.at(
 export function offset(pts,d){
   return pts.map((p,i)=>{
     const n=(a,b)=>{const l=len(a,b)||1;return [-(b[1]-a[1])/l,(b[0]-a[0])/l]};
-    const u=i?n(pts[i-1],p):n(p,pts[1]),v=i<pts.length-1?n(p,pts[i+1]):u,k=d/Math.max(.45,1+u[0]*v[0]+u[1]*v[1]);
+    const u=i?n(pts[i-1],p):n(p,pts[1]),v=i<pts.length-1?n(p,pts[i+1]):u,k=(typeof d==='number'?d:d[i])/Math.max(.45,1+u[0]*v[0]+u[1]*v[1]);
     return [p[0]+(u[0]+v[0])*k,p[1]+(u[1]+v[1])*k];
   });
 }
@@ -58,3 +58,15 @@ export function corners({p,arms},want=5){
   });
   return out;
 }
+
+/** Zwężenie na końcach, gdy jezdnia przechodzi w węższą: zwraca łamaną z dodatkowymi punktami i połowę szerokości w każdym z nich. */
+export function tapered(points,half,startHalf=half,endHalf=half,length=16){
+  let pts=clean(points);const cum=measure(pts),total=cum.at(-1),L=Math.min(length,total*.45);
+  if(startHalf>=half&&endHalf>=half||total<2)return {pts,half:pts.map(()=>half),cut:[0,0]};
+  const s=new Set(cum);if(startHalf<half)for(let k=1;k<=6;k++)s.add(L*k/6);if(endHalf<half)for(let k=1;k<=6;k++)s.add(total-L*k/6);
+  const at=[...s].sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>.06),ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+  pts=at.map(v=>slice(pts,v,v,cum)[0]);
+  return {pts,half:at.map(v=>Math.min(startHalf<half?startHalf+(half-startHalf)*ease(v/L):half,endHalf<half?endHalf+(half-endHalf)*ease((total-v)/L):half)),cut:[startHalf<half?L:0,endHalf<half?L:0]};
+}
+/** Wstęga między dwoma odsunięciami podanymi dla każdego punktu. */
+export function between(pts,l,r){const a=offset(pts,l),b=offset(pts,r),out=[];for(let i=1;i<pts.length;i++)out.push([a[i-1],a[i],b[i],b[i-1]]);return out}

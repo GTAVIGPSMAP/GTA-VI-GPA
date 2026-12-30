@@ -52,3 +52,10 @@ STOP: spadek prędkości albo postój w czasie prowadzenia. Cofanie: `createReve
 
 `search.js`: Photon (dane OSM, nazwy sklepów i firm) + geokoder Mapboxa (adresy) + miejsca wczytane w okolicy. Wynik układa zgodność z wpisanym tekstem, potem odległość.
 Gdy sklep nie ma ulicy w danych („auchan rybnicka”), najpierw szukana jest okolica, potem sklep w pobliżu. Mapbox Search Box (rozliczany za zapytanie) tylko po SZUKAJ i gdy reszta nic nie znalazła.
+
+## Pasy i teren (v32)
+
+- `lanes.js`: liczba pasów w kierunku jazdy z tagów OSM (`lanes`, `lanes:forward`, `turn:lanes`), przesunięcie auta i wstęgi na środek właściwego pasa; przed skrętem w lewo lewy pas.
+- `roadgeom.tapered()`: łagodne zwężenie, gdy sąsiednie odcinki mają różną liczbę pasów.
+- Podłoże 3D: zdjęcie satelitarne Mapboxa; ortofotomapa GUGiK, jeśli serwer pozwala przeglądarce ją pobrać (stan w `?debug`). Przycisk „Teren”.
+- Budynki na terenach handlowych i przemysłowych (`landuse`) to pawilony, nie domki.
