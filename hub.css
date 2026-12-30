@@ -143,3 +143,9 @@ body.glass.nav:not(.peek):not(.open) #bottom{background:none;box-shadow:none}bod
 @media (prefers-reduced-motion:reduce){#menu .page{animation:none}#menu [role=switch]::after,#veh .tiny{transition:none}}
 #busGo{display:flex;align-items:center;gap:6px;padding:0 12px}#busGo .ic{width:20px;height:20px}.dep .pin{color:var(--ui-muted)}.dep .pin .ic{width:20px;height:20px}#blips i.many{line-height:14px}
 @media (orientation:portrait){#bottom,body.nav:not(.open) #bottom{max-height:calc(100dvh - 76px);overflow:hidden auto}}
+/* ---------- radar: poziomy prostokąt 1,8 : 1 z równo zaokrąglonymi rogami ---------- */
+body{--radar-w:198px;--radar-h:110px}
+@media (max-width:350px){body{--radar-w:176px;--radar-h:98px}}
+@media (orientation:landscape){body{--radar-w:216px;--radar-h:120px}}
+@media (min-width:900px) and (min-height:600px){body{--radar-w:288px;--radar-h:160px}}
+#mini,#blips,body.three.nav.open :is(#mini,#blips){border-radius:14px}body.three.nav #nav{border-radius:14px 14px 0 0}body.three.nav:not(.open) :is(#mini,#blips){border-radius:0 0 14px 14px}
