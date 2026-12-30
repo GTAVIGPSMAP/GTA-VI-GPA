@@ -87,7 +87,7 @@ db.commit()`]);
   const base = join(dir, 'o'), p = geoportalProvider({ base, cache: createCache({ idb: null }), fetchJson: async (u) => JSON.parse(readFileSync(u, 'utf8')) });
   const { buildings } = await p.load([18.667, 50.22]);
   assert.equal(buildings.length, 2);
-  const one = buildings.find((x) => x.id === 'B-1'), two = buildings.find((x) => x.id === 'B-2');
+  const one = buildings.find((x) => x.id === 'B1'), two = buildings.find((x) => x.id === 'B2');
   assert.deepEqual([one.h, one.levels, one.kind, one.measured], [14.5, 5, 'apartments', true]);
   assert.deepEqual([two.h, two.levels, two.kind, two.measured], [6, 2, 'retail', false]);
   assert.ok(Math.abs(one.ring[0][0] - 18.667) < 2e-5 && Math.abs(one.ring[0][1] - 50.22) < 2e-5, String(one.ring[0]));
