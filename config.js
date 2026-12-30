@@ -18,7 +18,7 @@ export const CONFIG={
     buses:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/',
     photon:'https://photon.komoot.io/api/',
     weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact', // pusty = bez pogody
-    reports:''             // zgłoszenia kierowców: adres worker/reports.js; pusty = zgłoszenia tylko w tym telefonie
+    reports:''             // zgłoszenia kierowców: adres serwera z worker/zgloszenia; pusty = zgłoszenia tylko w tym telefonie
   },
   strictRealData:true,       // rysujemy tylko to, co jest w danych, zero losowych dodatków
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
@@ -56,7 +56,7 @@ export const CONFIG={
   radar:{zoom:15.2,car:.74,pois:4}, // car: wysokość auta w okienku, pois: ile marek naraz,
   // kolory radaru: granat i grafit, szmaragdowa zieleń, jasne drogi główne; tło półprzezroczyste
   radarTheme:{
-    day:{land:'#141b33',landOpacity:.9,road:'#6f7a99',mainRoad:'#f4f6ff',casing:'#070a16',water:'#0f4c75',building:'#232b47',park:'#0f8a6d',route:'#ff4fa8',routeCasing:'#1a0612'},
+    day:{land:'#e3e6e8',landOpacity:.94,road:'#b3bcc6',mainRoad:'#ffffff',casing:'#8d98a4',water:'#a3cbe2',building:'#cdd3d9',park:'#bddbc3',route:'#d81b72',routeCasing:'#ffffff'},
     night:{land:'#0b0f1c',landOpacity:.86,road:'#4a5268',mainRoad:'#aab2c8',casing:'#04060e',water:'#101b33',building:'#151b2c',park:'#10172a',route:'#ff4fa8',routeCasing:'#1a0612'}
   },
   // widok 2D dużej mapy (klucze to ustawienia stylu Mapbox Standard)

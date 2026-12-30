@@ -26,7 +26,7 @@ def layers(kind,t):
             or t.get('barrier') in('guard_rail','fence','kerb','hedge','wall','retaining_wall','noise_barrier') or t.get('landuse') in('retail','commercial','industrial') \
             or 'area:highway' in t or t.get('railway') in('rail','light_rail','tram') and t.get('bridge','no')!='no'
     if near or SHOPS.match(a) or s or named and ('office' in t or 'craft' in t or t.get('tourism')=='hotel' or t.get('leisure')=='fitness_centre'):out.append('okolica')
-    if POI.match(a) or s in('supermarket','convenience','mall') or h in('rest_area','services','speed_camera') or t.get('railway')=='level_crossing' \
+    if POI.match(a) or a in('parking','parking_entrance') and t.get('access') not in('no','private') or s in('supermarket','convenience','mall') or h in('rest_area','services','speed_camera') or t.get('railway')=='level_crossing' \
         or kind!='n' and h and (t.get('hgv') in('no','private','destination','delivery') or any(TRUCK.match(k) for k in t)):out.append('punkty')
     return out
 def tile(lon,lat,z):

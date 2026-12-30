@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
 import * as ev from '../../events.js';
 import { addReport, voteOn, alive, reportEvents, createReports } from '../../reports.js';
 import { addRecent, quickPlaces, summaryText } from '../../saved.js';
 import { roadNote } from '../../weather.js';
-import W from '../../worker/reports.js';
+import W from '../../worker/zgloszenia/index.js';
 import { cumulative } from '../../lib/geo.js';
 const line = Array.from({ length: 101 }, (_, i) => [18.67, 50.2 + i * 0.001]), cum = cumulative(line), M = 111.19;
 const n = (id, lat, tags, lon = 18.67) => ({ type: 'node', id, lon, lat, tags }), mem = (role, lat, lon = 18.6701) => ({ type: 'node', role, lon, lat });
@@ -51,15 +50,17 @@ test('bez serwera zgłoszenie zostaje w telefonie i niczego nie wysyła', async 
   assert.deepEqual(await R.add('jam', [18.67, 50.2], null, 'd'), { ok: true, shared: false }); assert.equal(saved.length, 1); assert.equal(await R.refresh([18.67, 50.2]), false); assert.equal(calls, 0);
 });
 test('serwer zgłoszeń: zapis, odczyt sąsiedniego kwadratu, jeden głos, obce źródło odrzucone', async () => {
-  const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../../worker/reports.sql', import.meta.url), 'utf8'));
+  const db = new DatabaseSync(':memory:');
   const st = (sql, a = []) => ({ bind: (...x) => st(sql, x), all: async () => ({ results: db.prepare(sql).all(...a) }), first: async () => db.prepare(sql).get(...a) ?? null, run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...a).changes) } }) });
-  const env = { ORIGINS: 'https://a.pl', SALT: 's', LIMIT: { limit: async () => ({ success: true }) }, DB: { prepare: (q) => st(q), batch: async (l) => { for (const x of l) await x.run(); } } };
+  const env = { ORIGINS: 'https://a.pl', DB: { prepare: (q) => st(q), batch: async (l) => { for (const x of l) await x.run(); } } };
   const call = async (path, body, origin = 'https://a.pl') => { const r = await W.fetch(new Request('https://w' + path, { method: body ? 'POST' : 'GET', headers: { Origin: origin }, body: body && JSON.stringify(body) }), env); return [r.status, r.status === 204 ? null : await r.json()]; };
   const A = 'a'.repeat(20), B = 'b'.repeat(20), C = 'c'.repeat(20), p = { type: 'accident', lon: 18.6712345, lat: 50.2, heading: 90, device: A };
   assert.equal((await call('/r', p, 'https://zly.pl'))[0], 403); assert.equal((await call('/r', { ...p, lon: 2 }))[0], 400);
   const [s, { id }] = await call('/r', p); assert.equal(s, 201); assert.equal((await call('/r', { ...p, device: B }))[1].merged, true);
   const got = (await call('/r/187/501'))[1].reports; assert.equal(got.length, 1); assert.deepEqual([got[0].yes, got[0].ll], [2, [18.67123, 50.2]]); assert.equal(JSON.stringify(got).includes(A), false);
   assert.equal((await call('/v', { id, still: false, device: A }))[1].counted, false); assert.equal((await call('/v', { id, still: false, device: C }))[1].counted, true);
+  assert.equal((await (await W.fetch(new Request('https://w/'), env)).text()).startsWith('Serwer zgłoszeń działa'), true);
+  let last = 0; for (let i = 0; i < 14; i++) [last] = await call('/r', { ...p, lon: 19 + i / 10, device: C }); assert.equal(last, 429);
   assert.equal(db.prepare('SELECT count(*) c FROM votes WHERE who LIKE ?').get('%' + A + '%').c, 0);
 });
 test('ostatnie cele, podsumowanie i ostrzeżenie pogodowe', () => {

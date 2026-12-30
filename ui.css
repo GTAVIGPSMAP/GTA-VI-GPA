@@ -43,7 +43,7 @@ body.busing #fx{display:none}
 /* ---------- motywy ---------- */
 body{--radar-w:168px;--radar-h:112px;--radar-frame:rgba(255,255,255,.22);--radar-glass:rgba(10,13,19,.28);--radar-cone:#ffffff}
 body[data-theme=day]{--ui-bg:rgba(247,248,250,.86);--ui-bg-2:rgba(16,20,28,.06);--ui-line:rgba(16,20,28,.13);--ui-text:#14181f;--ui-muted:#525c6a;--ui-cyan:#0b7f7a;--ui-warn:#a85f00;--ui-over:#c9141b;--ui-shadow:0 8px 24px rgba(20,28,40,.2);
-  --radar-frame:rgba(16,20,28,.2);--radar-glass:rgba(255,255,255,.3);--radar-cone:#2b6fff}
+  --radar-frame:rgba(16,20,28,.2);--radar-glass:rgba(255,255,255,.3);--radar-cone:#1257a5}
 body[data-theme] :is(#bottom,#nav,#street,.pill,#side button){color:var(--ui-text)}
 body[data-theme] #bottom :is(button:not(.main),#head,b:not(#limit),#kmh){color:var(--ui-text)}
 body[data-theme] #limit{color:#111}
@@ -186,7 +186,7 @@ body[data-blink="1"] #arrow{box-shadow:inset 0 0 0 2px #ff9a20}
 body.nav{--ui-blur:none;--ui-bg:rgba(14,16,20,.93)}
 body.nav[data-theme=day]{--ui-bg:rgba(247,248,250,.95)}
 body.nav #mini{backdrop-filter:none;-webkit-backdrop-filter:none;--radar-glass:rgba(10,13,19,.8)}
-body.nav[data-theme=day] #mini{--radar-glass:rgba(20,27,51,.86)}
+body.nav[data-theme=day] #mini{--radar-glass:rgba(227,230,232,.9)}
 .mapboxgl-ctrl-attrib-button{min-height:24px;height:24px;padding:0;background-repeat:no-repeat;background-position:center}
 
 /* wyniki wyszukiwania: znak sklepu obok nazwy */

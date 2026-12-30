@@ -5,7 +5,7 @@ export const FLAGS={
   route:            [true, true, 'Trasa, głos, pasy, ronda, korki i limity prędkości'],
   radar:            [true, true, 'Radar i widok 2D/3D'],
   alerts:           [true, true, 'Fotoradary, odcinkowe pomiary, wypadki, roboty i ostre zakręty'],
-  truck:            [true, true, 'Tryb ciężarówki: wymiary, masa i omijanie zakazów'],
+  truck:            [true, true, 'Tryb ciężarówki: wymiary, zakazy, przerwy i parkingi'],
   reports:          [true, true, 'Zgłoszenia na drodze i szybsza trasa w czasie jazdy'],
   search:           [true, true, 'Wyszukiwanie adresów i sklepów'],
   parking:          [true, true, 'Zapamiętane miejsce parkowania'],

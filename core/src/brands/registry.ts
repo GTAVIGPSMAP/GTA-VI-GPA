@@ -67,6 +67,7 @@ export const CATEGORY_FALLBACK: Record<PoiCategory, { color: string; icon: strin
   restaurant: { color: '#7A3B2E', icon: '🍴' },
   cafe: { color: '#6B4A35', icon: '☕' },
   rest_area: { color: '#1F5FA8', icon: 'MOP' },
+  truck_parking: { color: '#1F5FA8', icon: 'P' },
 };
 
 export const normalize = (s: string): string =>

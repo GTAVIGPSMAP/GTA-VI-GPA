@@ -1,16 +1,17 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
-import {icon} from './icons.js?v=47';
+import {icon} from './icons.js?v=48';
 import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './lib/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './lib/adapters/osm.js';
-import {CONFIG} from './config.js?v=47';
+import {CONFIG} from './config.js?v=48';
 import {isOpen} from './lib/poi/openingHours.js';
 import {distance,project} from './lib/geo.js';
-import {offRoadLngLat} from './roadside.js?v=47';
-import {thin} from './drive-ui.js?v=47';
+import {offRoadLngLat} from './roadside.js?v=48';
+import {thin} from './drive-ui.js?v=48';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
-const WEIGHT={mall:3,rest_area:3,fuel:2.5,fast_food:2,cafe:1.6,restaurant:1.4,grocery:1.2,ev_charger:1,toilet:.4};
+const TRUCK_FILTER=['truck','Parkingi TIR',['truck_parking','rest_area']];
+const WEIGHT={mall:3,rest_area:3,fuel:2.5,fast_food:2,cafe:1.6,restaurant:1.4,grocery:1.2,ev_charger:1,toilet:.4,truck_parking:3.2};
 export const brandOf=p=>p.brandId?BRANDS[p.brandId]:null;
 /** Szacunek nadkładu: zjazd i powrót plus manewry; dokładny czas dolicza Mapbox dopiero na liście. */
 export const detourGuess=off=>off<60?60:Math.round(off*2.8/11+75);
@@ -64,7 +65,7 @@ export function approaching(pois,here,heading,route,along,within=350){
 const ICON={
   fuel:'M6 20V5h8v15M5 20h10M8 8h4M14 11h2v6a1.5 1.5 0 0 0 3 0V9l-3-3',mall:'M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1',restaurant:'M8 4v16M5 4v5a3 3 0 0 0 6 0V4M16 20V4c-2 1-3 4-3 8h3',
   fast_food:'M5 11a7 5 0 0 1 14 0zM5 14h14M6 17h12a1 1 0 0 1 0 2H6a1 1 0 0 1 0-2',cafe:'M5 9h11v5a5 5 0 0 1-11 0zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 5v2M12 5v2',grocery:'M4 5h2l2 10h9l2-7H7M9 19h.01M16 19h.01',
-  ev_charger:'M13 4 7 13h5l-1 7 6-9h-5z',rest_area:'M6 20V4h7a4 4 0 0 1 0 8H6',toilet:'M8 5h.01M8 8v12M16 5h.01M16 8v12'};
+  ev_charger:'M13 4 7 13h5l-1 7 6-9h-5z',rest_area:'M6 20V4h7a4 4 0 0 1 0 8H6',truck_parking:'M6 20V4h7a4 4 0 0 1 0 8H6',toilet:'M8 5h.01M8 8v12M16 5h.01M16 8v12'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 /* Logotypy: pliki assets/brands/<id>.svg, na które masz prawo, wpisane w assets/brands/index.json.
    Marka bez pliku dostaje monogram, galeria inicjały z nazwy, reszta ikonę kategorii. Nic nie jest pobierane na próbę. */
@@ -78,10 +79,10 @@ export function mark(poi){
 }
 const fmt=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(10,Math.round(m/10)*10)+' m';
 const mins=s=>Math.max(1,Math.round(s/60))+' min';
-const NAME={fuel:'Stacja paliw',mall:'Galeria handlowa',restaurant:'Restauracja',fast_food:'Fast food',cafe:'Kawiarnia',grocery:'Sklep',ev_charger:'Ładowarka',rest_area:'MOP',toilet:'Toaleta'};
+const NAME={fuel:'Stacja paliw',mall:'Galeria handlowa',restaurant:'Restauracja',fast_food:'Fast food',cafe:'Kawiarnia',grocery:'Sklep',ev_charger:'Ładowarka',rest_area:'MOP',truck_parking:'Parking dla ciężarówek',toilet:'Toaleta'};
 
 /* ---------- warstwa na mapie i lista ---------- */
-export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,routed=()=>!!getRoute(),brands=()=>true,ownPoints=async()=>null,addStop,exact,is3d,quiet,driving}){
+export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,routed=()=>!!getRoute(),brands=()=>true,ownPoints=async()=>null,addStop,exact,is3d,quiet,driving,isTruck=()=>false}){
   const $=id=>document.getElementById(id);
   loadLogos(getJson);
   let radarAt=0,radarNow=[];
@@ -89,7 +90,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   try{on=localStorage.getItem('navBrands')!=='0'}catch(e){}
   const label=()=>{$('brands').setAttribute('role','switch');$('brands').setAttribute('aria-checked',on)};label();
   $('brands').onclick=()=>{on=!on;try{localStorage.setItem('navBrands',on?'1':'0')}catch(e){}label();draw()};
-  const all=()=>{const m=new Map();for(const p of [...near,...along])m.set(p.id,p);return [...m.values()]};
+  const all=()=>{const m=new Map();for(const p of [...near,...along])if(p.category!=='truck_parking'||isTruck())m.set(p.id,p);return [...m.values()]};
   // własne kafle, a publiczny Overpass wyłącznie w wersji testowej
   const ask=async(key,q,line,radius)=>{const own=await ownPoints(line,radius);return own?poisFromOsm(own):CONFIG.release?[]:askPublic(key,q)};
   const askPublic=(key,q)=>store.get(key,()=>getJson(CONFIG.services.overpass[0],{method:'POST',timeout:28000,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}),7*864e5).then(r=>poisFromOsm(r.data.elements||[]));
@@ -98,13 +99,13 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
     busy=true;
     try{
       const g=[Math.round(here[0]/.02)*.02,Math.round(here[1]/.013)*.013],k=g.map(v=>v.toFixed(3)).join('/');
-      if(k!==nearKey){near=await ask('poi2/'+k,poiQuery(g),[g],2500);nearKey=k}
+      if(k!==nearKey){near=await ask('poi3/'+k,poiQuery(g),[g],2500);nearKey=k}
       const route=getRoute();
       if(route){ // korytarz w odcinkach po 20 km, następny pobieramy zawczasu
         const part=Math.floor((getAlong()+4000)/20000),id=route.coords.length+':'+Math.round(route.total)+':'+part;
         if(id!==corrKey){
           const a=route.cum.findIndex(c=>c>=part*20000),b=route.cum.findIndex(c=>c>=(part+1.3)*20000),line=route.coords.slice(Math.max(0,a-1),b<0?undefined:b+1);
-          if(line.length>1){const slim=thin(line,90);let h=0;for(const ch of slim.map(p=>p[0].toFixed(3)+p[1].toFixed(3)).join())h=(h*31+ch.charCodeAt(0))>>>0;along=await ask('poi2/trasa/'+h,corridorQuery(slim),slim,1500)}
+          if(line.length>1){const slim=thin(line,90);let h=0;for(const ch of slim.map(p=>p[0].toFixed(3)+p[1].toFixed(3)).join())h=(h*31+ch.charCodeAt(0))>>>0;along=await ask('poi3/trasa/'+h,corridorQuery(slim),slim,1500)}
           corrKey=id;
         }
       }else{along=[];corrKey=''}
@@ -136,9 +137,9 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   }
   /* lista „Po trasie” */
   function list(){
-    const cats=FILTERS.find(f=>f[0]===filter)[2],r=getRoute(),here=getPos();
+    const tabs=isTruck()?[FILTERS[0],TRUCK_FILTER,...FILTERS.slice(1,-1)]:FILTERS;if(!tabs.some(f=>f[0]===filter))filter='all';const cats=tabs.find(f=>f[0]===filter)[2],r=getRoute(),here=getPos();
     const rows=(r?stops():all().filter(p=>WEIGHT[p.category]>=1&&isOpen(p,new Date())!==false).map(poi=>({poi,ahead:distance(here,poi.position)})).filter(x=>x.ahead<3000).sort((a,b)=>a.ahead-b.ahead)).filter(s=>!cats||cats.includes(s.poi.category)).slice(0,12);
-    $('sheet').innerHTML=`<header><b>${r?'Po trasie':'W pobliżu'}</b><button data-x aria-label="Zamknij">${icon('close')}</button></header><nav>${FILTERS.map(([id,n])=>`<button data-f="${id}" class="${id===filter?'on':''}">${n}</button>`).join('')}</nav>
+    $('sheet').innerHTML=`<header><b>${r?'Po trasie':'W pobliżu'}</b><button data-x aria-label="Zamknij">${icon('close')}</button></header><nav>${tabs.map(([id,n])=>`<button data-f="${id}" class="${id===filter?'on':''}">${n}</button>`).join('')}</nav>
       <div class="rows">${rows.map((s,i)=>`<button data-i="${i}">${mark(s.poi)}<div><b>${esc(s.poi.name)}</b><small>${fmt(s.ahead)}${s.eta?' · za '+mins(s.eta):''}</small></div>${s.detour?`<em data-d="${i}">ok. +${mins(s.detour)}</em>`:''}</button>`).join('')||`<p>${busy?'Szukam…':'Nic tu nie znalazłem. Spróbuj innego filtra.'}</p>`}</div>`;
     $('sheet').querySelector('[data-x]').onclick=()=>$('sheet').hidden=true;
     for(const b of $('sheet').querySelectorAll('[data-f]'))b.onclick=()=>{filter=b.dataset.f;list()};
@@ -188,5 +189,6 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   };
   // radar pyta kilka razy na sekundę, a lista zmienia się wolno
   const radar=(n,r)=>{if(Date.now()-radarAt>1000){radarAt=Date.now();radarNow=radarList(n,r)}return radarNow};
-  return {close,radar,refresh:draw,show,all,search:text=>matchBrand(text)};
+  const openList=f=>{filter=f||'all';close();$('sheet').hidden=false;load();list()};
+  return {close,radar,openList,refresh:draw,show,all,search:text=>matchBrand(text)};
 }

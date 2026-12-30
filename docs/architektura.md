@@ -147,7 +147,7 @@ Decyzja zapada tylko w `buildings/verify.js`, wartości są w `CONFIG.heights`.
 | `events.js` | jedna lista zdarzeń, kolejność ważności, zapowiedzi, licznik odcinkowego pomiaru |
 | `reports.js` | zgłoszenia kierowców (telefon, opcjonalnie serwer) |
 | `saved.js` | Dom, Praca, ostatnie cele, podsumowanie jazdy |
-| `worker/reports.js`, `reports.sql`, `wrangler.reports.jsonc` | serwer zgłoszeń, jeszcze niewdrożony |
+| `worker/zgloszenia/` | serwer zgłoszeń z przyciskiem instalacji, jeszcze niewdrożony |
 
 - Źródła: OSM (fotoradary, `type=enforcement`, przejazdy, progi, bramki), Mapbox `legs[].incidents` (wypadki, roboty, zamknięcia), kształt trasy (ostre zakręty przy limicie od 70 km/h), zgłoszenia.
 - Zapowiedź zależy od prędkości (`lead` w sekundach, granice `min`/`max` w `KINDS`).
@@ -155,14 +155,9 @@ Decyzja zapada tylko w `buildings/verify.js`, wartości są w `CONFIG.heights`.
 - Własne kafle OSM nie zawierają jeszcze relacji `enforcement`, więc bez Overpassa odcinkowych pomiarów nie będzie.
 
 ### Uruchomienie serwera zgłoszeń
-W katalogu `worker/`:
-1. `npx wrangler d1 create zgloszenia` i wklejenie `database_id` do `wrangler.reports.jsonc`
-2. `npx wrangler d1 execute zgloszenia --remote --file reports.sql -c wrangler.reports.jsonc`
-3. `npx wrangler secret put SALT -c wrangler.reports.jsonc` (dowolny długi, losowy tekst)
-4. `npx wrangler deploy -c wrangler.reports.jsonc`
-5. adres workera wpisać w `config.js` → `services.reports`
+Przycisk „Deploy to Cloudflare” w `worker/zgloszenia/README.md` zakłada worker i bazę D1. Tabele i sól powstają przy pierwszym zapytaniu. Adres workera wpisać w `config.js` → `services.reports`.
 
-Serwer nie zapisuje adresu IP ani pozycji poza miejscem zgłoszenia; urządzenie widzi jako skrót z solą. Przed publicznym startem potrzebna polityka prywatności i moderacja.
+Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), urządzenie widzi jako skrót z losową solą, nie dostaje tras. Przed publicznym startem potrzebna polityka prywatności i moderacja.
 
 ## Tryb ciężarówki (v44)
 
@@ -187,3 +182,16 @@ Serwer nie zapisuje adresu IP ani pozycji poza miejscem zgłoszenia; urządzenie
 - Kolory mają znaczenie: miętowy = strzałka manewru, zielony = „włączone”, żółty = ostrzeżenie, czerwony = zakaz, magenta = trasa i „Jedź”. Reszta neutralna, osobno dla dnia i nocy.
 - Stany arkusza `#bottom`: start (bez klasy), `planned` (wybrany cel), `nav` (jazda), `open` (rozwinięty). `--bhr` to jego wysokość, od niej liczy się położenie radaru i przycisków.
 - Przełączniki: `sw(id, stan)` ustawia `aria-checked` na wszystkich `[data-sw=id]`; `data-tap="id"` przekazuje dotknięcie do właściwego przycisku. Menu nie otwiera się w czasie jazdy.
+
+## Przerwy, parking przy celu, pierwsze uruchomienie (v48)
+
+| Moduł | Rola |
+|---|---|
+| `haulage.js` | ustawowe zakazy ruchu powyżej 12 t (święta, wigilie świąt, wakacje) i licznik przerw 4 h 30 min |
+| `parking.js` | wybór parkingów przy celu z danych OSM |
+| `welcome.js` | pierwsze uruchomienie; w wersji sklepowej bez kroku z kluczem, gdy build poda `CONFIG.mapboxToken` |
+
+- Licznik jest orientacyjny: 45 min albo 15 + 30 min, 9 h na dobę. Stan w `navDuty`. Liczy, gdy działa aplikacja; przerwę po powrocie poznaje po tym samym miejscu.
+- Kalendarz zakazów liczony jest z reguł, z Wielkanocą i wakacjami. Wyjątków (np. żywność) nie oceniamy. Zmiana rozporządzenia wymaga zmiany `banWindows`.
+- Kategoria `truck_parking`: `amenity=parking` z `hgv=yes|designated`, widoczna tylko w trybie ciężarówki.
+- Kafle OSM: warstwa `punkty` zawiera teraz parkingi i wjazdy. Starsze kafle trzeba zbudować ponownie.
