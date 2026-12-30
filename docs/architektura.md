@@ -234,3 +234,8 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Podpowiedź liczy się tylko przy otwartej aplikacji. Powiadomienia w tle wymagają wersji natywnej albo serwera push.
 - Ładowarki: OSM, w Śląskiem moc ma ok. 12% wpisów. Lepsze źródło to EIPA (UDT): bezpłatne także komercyjnie, wymaga rejestracji i przetwarzania poza workerem.
 - Ceny: `GET /paliwo` w workerze czyta komunikaty Ministerstwa Energii (CC BY-SA 4.0). To ustawowe maksimum, nie cena konkretnej stacji. Gdy układ strony się zmieni, ceny znikają z aplikacji.
+
+## Wersja 63: płynny ruch
+
+- `motion.js`: GPS podaje pozycję raz na sekundę, obraz powstaje do 60 razy. Punkt odniesienia jedzie cały czas z ostatnią prędkością (także hamowaniem i skrętem), a auto goni go z ograniczonym przyspieszeniem i nigdy się nie cofa. Po trasie liczymy odległość wzdłuż linii, bez trasy pozycję na płaszczyźnie. Różnica ponad 90 m to przeskok od razu.
+- `sw.js`: jednolity (pusty) kafel ortofotomapy jest pytany drugi raz, a potem pomijany, żeby nie zasłaniał zdjęcia satelitarnego.

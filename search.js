@@ -2,7 +2,7 @@
 // Czysta logika; sieć jest wstrzykiwana, więc całość da się przetestować.
 import {normalize,matchBrand} from './lib/brands/registry.js';
 import {distance} from './lib/geo.js';
-import {CONFIG} from './config.js?v=62';
+import {CONFIG} from './config.js?v=63';
 const PHOTON=CONFIG.services.photon,PL=[14.07,49,24.2,54.9];
 const SKIP=/^(w|we|na|przy|ul|ulica|ulicy|al|aleja|do|sklep|galeria|centrum|handlowe|ch|pl|polska)$/;
 const KIND={mall:'Galeria handlowa',supermarket:'Supermarket',convenience:'Sklep',department_store:'Dom handlowy',retail:'Handel',fuel:'Stacja paliw',cafe:'Kawiarnia',restaurant:'Restauracja',fast_food:'Fast food',pharmacy:'Apteka',chemist:'Drogeria',
