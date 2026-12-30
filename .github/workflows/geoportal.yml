@@ -1,0 +1,48 @@
+# Uruchamiane tylko ręcznie (Actions → Budynki GUGiK → Run workflow). Publiczne dane GUGiK, wynik: gałąź dane-gugik.
+name: Budynki GUGiK
+on:
+  workflow_dispatch:
+    inputs:
+      powiaty:
+        description: Kody TERYT powiatów po spacji (2405 gliwicki, 2466 Gliwice)
+        default: 2405 2466
+      rok:
+        description: Rok modeli LoD1
+        default: '2024'
+permissions:
+  contents: write
+concurrency: budynki-gugik
+jobs:
+  budynki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pobierz i potnij
+        env:
+          POWIATY: ${{ inputs.powiaty }}
+          ROK: ${{ inputs.rok }}
+          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          set -eu
+          case "$ROK" in 20[0-9][0-9]) ;; *) echo "zły rok"; exit 1;; esac
+          git clone -q --depth 1 -b dane-gugik "$REPO" /tmp/kafle 2>/dev/null || mkdir -p /tmp/kafle
+          rm -rf /tmp/kafle/.git
+          D=https://opendata.geoportal.gov.pl; bad=""
+          get() { curl -fsSL --retry 4 --retry-delay 10 --max-time 1500 -o "$2" "$1"; }
+          for p in $POWIATY; do
+            case "$p" in [0-9][0-9][0-9][0-9]) ;; *) echo "zły kod: $p"; exit 1;; esac
+            w=${p%??}; echo "== $p"
+            if ! get "$D/InneDane/Budynki3D/LOD1/$ROK/$w/$p.zip" /tmp/lod.zip; then echo "brak LoD1 dla $p"; bad="$bad $p"; continue; fi
+            bdot=""; if get "$D/bdot10k/schemat2021/GPKG/$w/${p}_GPKG.zip" /tmp/bdot.zip; then bdot="--bdot /tmp/bdot.zip"; else echo "brak BDOT10k dla $p"; fi
+            ls -la /tmp/*.zip; unzip -l /tmp/lod.zip | tail -4; [ -z "$bdot" ] || unzip -l /tmp/bdot.zip | grep -i bubd || true
+            python3 scripts/budynki.py --lod1 /tmp/lod.zip $bdot --wersja "$ROK" --srodek 19.2,50.3 --out /tmp/kafle || bad="$bad $p"
+            rm -f /tmp/*.zip
+          done
+          du -sh /tmp/kafle; test -s /tmp/kafle/manifest.json; echo "nieudane:$bad"
+      - name: Wyślij na gałąź dane-gugik
+        run: |
+          cd /tmp/kafle
+          git init -q -b dane-gugik && git add -A
+          git -c user.name=gugik-bot -c user.email=gugik-bot@users.noreply.github.com commit -qm "Budynki GUGiK [skip ci]"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dane-gugik
