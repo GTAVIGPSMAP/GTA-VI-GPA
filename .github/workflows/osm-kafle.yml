@@ -1,33 +1,38 @@
-# Uruchamiane tylko ręcznie (Actions → Kafle OSM → Run workflow). Wynik: gałąź dane-osm.
+# Uruchamiane tylko ręcznie (Actions → Kafle OSM → Run workflow). Wynik: gałąź dane-osm, budowana od nowa ze wszystkich podanych województw.
 name: Kafle OSM
 on:
   workflow_dispatch:
     inputs:
-      region:
-        description: Województwo (nazwa pliku Geofabrik)
-        type: choice
-        default: slaskie
-        options: [dolnoslaskie, kujawsko-pomorskie, lodzkie, lubelskie, lubuskie, malopolskie, mazowieckie, opolskie, podkarpackie, podlaskie, pomorskie, slaskie, swietokrzyskie, warminsko-mazurskie, wielkopolskie, zachodniopomorskie]
+      regiony:
+        description: Województwa po spacji (nazwy plików Geofabrik)
+        default: slaskie malopolskie opolskie
 permissions:
   contents: write
+concurrency: kafle-osm
 jobs:
   kafle:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
-      - name: Potnij wyciąg na kafle
+      - name: Potnij wyciągi na kafle
         env:
-          REGION: ${{ inputs.region }}
+          REGIONY: ${{ inputs.regiony }}
         run: |
+          set -eu
           pip install -q osmium
-          curl -fsSL -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/${REGION}-latest.osm.pbf"
-          python3 scripts/osm_kafle.py /tmp/r.osm.pbf --id "$REGION" --nazwa "$REGION" --wersja "$(date +%Y-%m-%d)" --out /tmp/kafle
-          du -sh /tmp/kafle
+          V=$(date +%Y-%m-%d)
+          for r in $REGIONY; do
+            case "$r" in *[!a-z-]*|'') echo "zła nazwa: $r"; exit 1;; esac
+            curl -fsSL --retry 3 -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf"
+            python3 scripts/osm_kafle.py /tmp/r.osm.pbf --id "$r" --nazwa "$r" --wersja "$V" --out /tmp/kafle
+          done
+          rm -f /tmp/r.osm.pbf; du -sh /tmp/kafle; df -h /tmp | tail -1
       - name: Wyślij na gałąź dane-osm
         run: |
           cd /tmp/kafle
           git init -q -b dane-osm
           git add -A
           git -c user.name=osm-bot -c user.email=osm-bot@users.noreply.github.com commit -qm "Kafle OSM [skip ci]"
+          du -sh .git
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dane-osm
