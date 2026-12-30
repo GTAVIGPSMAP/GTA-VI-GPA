@@ -254,3 +254,7 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 ## Wersja 66: zegar na wieży
 
 - `clock.js`: tarcza z rzymskimi cyframi pokazuje czas w Polsce (Europe/Warsaw), rysowana od nowa raz na minutę. O zmierzchu i w nocy świeci na pomarańczowo.
+
+## Wersja 68: style okolic
+
+- `districts.js`: z kształtu, wysokości, sąsiedztwa i opisów w OSM wybieramy styl: wielka płyta, nowe osiedle, kamienice, cegła. Barwy osiedla zależą od stałej siatki ok. 260 m, więc nie zmieniają się przy przebudowie okolicy. Kolor i materiał z danych mają pierwszeństwo. To dopasowanie do okolicy, nie wygląd konkretnego domu.

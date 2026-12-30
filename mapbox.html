@@ -148,8 +148,8 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=67">
-<link rel="stylesheet" href="./hub.css?v=67">
+<link rel="stylesheet" href="./ui.css?v=68">
+<link rel="stylesheet" href="./hub.css?v=68">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three-0.159.0.module.min.js"}}</script>
 </head>
@@ -237,73 +237,73 @@ addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src
 try{window.navDebug=new URLSearchParams(location.search).has('debug')||localStorage.getItem('navDebug')==='1'}catch(e){window.navDebug=new URLSearchParams(location.search).has('debug')}
 if(window.navDebug){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 67\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 68\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {icon,turnIcon,paint,has} from './icons.js?v=67';
-import {CONFIG} from './config.js?v=67';
-import {radarMarker,paintRadar} from './radar.js?v=67';
-import {streetName} from './street.js?v=67';
-import * as ui from './drive-ui.js?v=67';
-import {cameraTarget,createSpring,blendView} from './camera.js?v=67';
-import {nearTurn} from './hud.js?v=67';
-import * as ev from './events.js?v=67';
-import {createGuide,polishVoices} from './voice.js?v=67';
-import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=67';
-import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=67';
+import {icon,turnIcon,paint,has} from './icons.js?v=68';
+import {CONFIG} from './config.js?v=68';
+import {radarMarker,paintRadar} from './radar.js?v=68';
+import {streetName} from './street.js?v=68';
+import * as ui from './drive-ui.js?v=68';
+import {cameraTarget,createSpring,blendView} from './camera.js?v=68';
+import {nearTurn} from './hud.js?v=68';
+import * as ev from './events.js?v=68';
+import {createGuide,polishVoices} from './voice.js?v=68';
+import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=68';
+import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=68';
 import {limitAt as limitOn} from './lib/drive/speed.js';
 import {worthSwitching} from './lib/routing/alternatives.js';
 import {createTripRecorder} from './lib/comfort/tripSummary.js';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=67';
-import {createCache} from './buildings/cache.js?v=67';
-import {getJson,guard} from './buildings/net.js?v=67';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=67';
-import {lighting} from './atmosphere.js?v=67';
-import {makeRibbon} from './ribbon.js?v=67';
-import {makeTraffic} from './traffic.js?v=67';
-import {createGpsFilter,parallel} from './gps.js?v=67';
-import {roundaboutSvg} from './roadside.js?v=67';
-import {initBus} from './bus.js?v=67';
-import {makeCar,carEnv} from './car.js?v=67';
-import {makeLorry} from './lorry.js?v=67';
-import * as tr from './truck.js?v=67';
-import {createLive,linkOf} from './live.js?v=67';
-import * as dep from './depart.js?v=67';
-import {createTripStore,isOffline,along as alongLine,backText} from './offline.js?v=67';
-import * as jm from './jams.js?v=67';
-import {makeJamRoad} from './jamroad.js?v=67';
-import * as st from './stops.js?v=67';
-import * as cm from './commute.js?v=67';
-import * as en from './energy.js?v=67';
-import {createPhotos,photoDate} from './photos.js?v=67';
-import * as hl from './haulage.js?v=67';
-import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=67';
-import {runWelcome,stepsFor} from './welcome.js?v=67';
-import {createAreaClient} from './area-client.js?v=67';
-import {createQuality} from './quality.js?v=67';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=68';
+import {createCache} from './buildings/cache.js?v=68';
+import {getJson,guard} from './buildings/net.js?v=68';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=68';
+import {lighting} from './atmosphere.js?v=68';
+import {makeRibbon} from './ribbon.js?v=68';
+import {makeTraffic} from './traffic.js?v=68';
+import {createGpsFilter,parallel} from './gps.js?v=68';
+import {roundaboutSvg} from './roadside.js?v=68';
+import {initBus} from './bus.js?v=68';
+import {makeCar,carEnv} from './car.js?v=68';
+import {makeLorry} from './lorry.js?v=68';
+import * as tr from './truck.js?v=68';
+import {createLive,linkOf} from './live.js?v=68';
+import * as dep from './depart.js?v=68';
+import {createTripStore,isOffline,along as alongLine,backText} from './offline.js?v=68';
+import * as jm from './jams.js?v=68';
+import {makeJamRoad} from './jamroad.js?v=68';
+import * as st from './stops.js?v=68';
+import * as cm from './commute.js?v=68';
+import * as en from './energy.js?v=68';
+import {createPhotos,photoDate} from './photos.js?v=68';
+import * as hl from './haulage.js?v=68';
+import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=68';
+import {runWelcome,stepsFor} from './welcome.js?v=68';
+import {createAreaClient} from './area-client.js?v=68';
+import {createQuality} from './quality.js?v=68';
 import {matchBrand} from './lib/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=67';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=67';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=67';
-import {makeSky} from './sky.js?v=67';
-import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=67';
-import {createOffRoute,createRejoin,movingParams,laneWidth} from './offroute.js?v=67';
-import {createGlide} from './motion.js?v=67';
-import {createSignal,makeSession,readSession,createTaps} from './lifecycle.js?v=67';
-import {friendly} from './guard.js?v=67';
-import {flagsFor,cityLook} from './features.js?v=67';
-import {createEntitlements} from './entitlements.js?v=67';
-import {createRegions,createPacks,packDb} from './regions.js?v=67';
-import {initPro} from './pro-ui.js?v=67';
-import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=67';
-import {createSearch} from './search.js?v=67';
-import {initPlaces,declutter,mark} from './places.js?v=67';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=67';
-import {createTrail,createParkWatch} from './trail.js?v=67';
-import {initLimit,speedLimitsFromLegs} from './limit.js?v=67';
+import {raiseCamera} from './bridges.js?v=68';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=68';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=68';
+import {makeSky} from './sky.js?v=68';
+import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=68';
+import {createOffRoute,createRejoin,movingParams,laneWidth} from './offroute.js?v=68';
+import {createGlide} from './motion.js?v=68';
+import {createSignal,makeSession,readSession,createTaps} from './lifecycle.js?v=68';
+import {friendly} from './guard.js?v=68';
+import {flagsFor,cityLook} from './features.js?v=68';
+import {createEntitlements} from './entitlements.js?v=68';
+import {createRegions,createPacks,packDb} from './regions.js?v=68';
+import {initPro} from './pro-ui.js?v=68';
+import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=68';
+import {createSearch} from './search.js?v=68';
+import {initPlaces,declutter,mark} from './places.js?v=68';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=68';
+import {createTrail,createParkWatch} from './trail.js?v=68';
+import {initLimit,speedLimitsFromLegs} from './limit.js?v=68';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -1228,7 +1228,7 @@ function showPin(){
 function previewDest(){
   if(!dest||driving)return;
   follow=false;showPin();
-  map.flyTo({center:dest,zoom:18.3,pitch:52,bearing:0,duration:hav(pos,dest)>50000?2600:1800,padding:{top:80,bottom:$('bottom').offsetHeight+30,left:0,right:0}});
+  map.flyTo({center:dest,zoom:16.7,pitch:45,bearing:0,duration:hav(pos,dest)>50000?2600:1800,padding:{top:80,bottom:$('bottom').offsetHeight+30,left:0,right:0}});
   if(route)say('Pinezka stoi źle? Przeciągnij ją palcem',true);
 }
 async function replan(){
@@ -1623,7 +1623,7 @@ $('veh').onclick=()=>{const on=document.body.classList.toggle('vehs');$('veh').s
 for(const b of document.querySelectorAll('[data-tap]'))b.onclick=()=>{const to=b.dataset.tap;if(b.id!=='quietRow')showMenu(false);$(to).click()};
 $('menuOpen').onclick=()=>showMenu(true);$('menuClose').onclick=()=>showMenu(false);
 $('setHome').onclick=()=>{showMenu(false);askSlot('home')};$('setWork').onclick=()=>{showMenu(false);askSlot('work')};
-addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);$('photos').hidden=true}});$('ver').textContent=CONFIG.app.name+', wersja 67';
+addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);$('photos').hidden=true}});$('ver').textContent=CONFIG.app.name+', wersja 68';
 $('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
 $('clear').onclick=()=>{stop();walkOn=null;$('truckNote').hidden=true;truckAvoid=[];$('share').hidden=true;route=null;dest=null;showPin();follow=true;via=[];routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='Szukaj';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent=CONFIG.app.name;$('title').textContent=$('sub').textContent='';document.body.classList.remove('vehs');document.body.classList.remove('open')};

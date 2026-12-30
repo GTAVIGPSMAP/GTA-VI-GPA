@@ -13,6 +13,8 @@ export const STYLES={
   kamienica:{walls:['#c4a07a','#b08780','#a89a88','#9ca3a6','#cbb89a','#b7a27f'],trims:['#eadfca','#d8cdbb'],bay:2.8,floor:3.4,ground:3.9,top:1,lit:.32,roofs:['#74433a','#4f4a4a']},
   hala:{walls:['#cfc8c4','#b9bfc9','#d6c2ae','#aeb6b9'],trims:['#7d8790','#4f6d8a'],bay:5,floor:4,ground:4.2,top:.8,lit:.12,roofs:['#66686a']},
   szpital:{walls:['#f1efeb'],trims:['#9fb8c9'],bay:3,floor:3.2,ground:3.4,top:.9,lit:.6,roofs:['#a4a5a6']},
+  plyta:{walls:['#e2dccb','#d9d8d4'],trims:['#c98d4e'],bay:3,floor:2.8,ground:2.8,top:.7,lit:.36,roofs:['#4d4a48','#565350']}, // wielka płyta: złącza płyt, loggie w barwie osiedla
+  nowe:{walls:['#e9e7e2','#dedbd4'],trims:['#4a4d50'],bay:3.6,floor:3,ground:3.3,top:.6,lit:.4,roofs:['#5a5c5e']}, // nowe osiedle: duże okna, szklane balkony, ciemny parter
   kolonia:{walls:['#cfc7b6','#b9b4ae'],trims:['#f4f2ec'],bay:3,floor:2.9,ground:3.1,top:.3,lit:.32,roofs:['#a4523c','#8c4738','#b25c40','#7d4538']}, // osiedle robotnicze: okna ze szprosami, na parterze okiennice
   market:{walls:['#d9d8d4'],trims:['#6f767d'],bay:5,floor:4.2,ground:3.7,top:.6,lit:.25,roofs:['#77797b']}, // market albo galeria: gładkie płyty, bez bram magazynowych
 };
@@ -77,6 +79,19 @@ function draw(){
     }else for(let i=0;i<BAYS;i++){
       const l=i*PX;
       if(name==='market'){if(part&&i%2)window_(l+12,36,104,44,{panes:4});continue}
+      if(name==='plyta'){
+        R(WALL(.7),l,0,2,H);R(WALL(1.08),l+2,0,1,H);if(part)R(WALL(.72),l,H-2,PX,2);
+        if(!part&&i===2){door(l+38,30,52);R(TRIM(.8),l+26,20,76,7);continue}
+        if(part&&i%2===1){R(WALL(.42),l+6,8,116,H-10);window_(l+12,24,52,60);R(TRIM(.3),l+78,22,34,H-24);R(GLASS(.6),l+82,27,26,70);R(TRIM(1.08),l+4,84,120,36);R(TRIM(.72),l+4,84,120,4);R(TRIM(.85),l+4,117,120,3)}
+        else window_(l+30,30,70,56,{panes:3});
+        continue;
+      }
+      if(name==='nowe'){
+        if(!part){R(TRIM(1),l,0,PX,H);if(i===1){R(GLASS(.7),l+30,18,68,H-34);R(TRIM(.5),l+63,18,3,H-34)}else{R(GLASS(.55),l+18,34,92,58);R(TRIM(.5),l+63,34,3,58)}continue}
+        if(i%2===0){window_(l+24,18,80,92,{panes:2});R(GLASS(.95),l+10,78,108,36);R(TRIM(.7),l+8,76,112,3);R(TRIM(.8),l+8,114,112,7)}
+        else{window_(l+44,24,40,72,{panes:1});if(i===3)R(TRIM(1.1),l+92,24,28,72)}
+        continue;
+      }
       if(name==='hala'){part?window_(l+18,26,92,30,{panes:4}):i===1?(R(TRIM(.7),l+14,24,100,104),[...Array(9)].forEach((_,k)=>R(TRIM(.55),l+14,24+k*12,100,2))):window_(l+18,30,92,34,{panes:4});continue}
       if(part===0&&i===2&&/kamienica|blok|szpital/.test(name)){door(l+36,22,56);if(name==='blok')R(TRIM(.7),l+20,10,88,9);continue}
       if(name==='blok'){
