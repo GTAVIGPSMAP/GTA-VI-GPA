@@ -5,7 +5,7 @@ import * as S from '../../stops.js';
 import * as C from '../../commute.js';
 import * as E from '../../energy.js';
 import { readSession, makeSession } from '../../lifecycle.js';
-import { fuelFrom, fuelLinks } from '../../worker/zgloszenia/index.js';
+import W, { fuelFrom, fuelLinks } from '../../worker/zgloszenia/index.js';
 const hav = (a, b) => Math.hypot((a[0] - b[0]) * 71000, (a[1] - b[1]) * 111000);
 test('korki: wybór odcinków w pobliżu, najgorsze pierwsze, bez płynnych', () => {
   const L = (c, p) => ({ properties: p, geometry: { type: 'LineString', coordinates: c } }), at = [18.67, 50.21], f = [L([[18.67, 50.21], [18.67, 50.212]], { congestion: 'moderate' }), L([[18.671, 50.21], [18.671, 50.24]], { congestion: 'severe' }), L([[18.67, 50.21], [18.68, 50.21]], { congestion: 'low' }), L([[19, 50], [19, 50.1]], { congestion: 'heavy' }), L([[18.67, 50.21], [18.67, 50.212]], { congestion: 'moderate' })];
@@ -46,4 +46,9 @@ test('ceny paliw: odczyt komunikatu ministerstwa', () => {
   assert.equal(fuelFrom(page('Minister Energii podał maksymalne ceny detaliczne paliw obowiązujące 23 grudnia 2026 r.', 'Benzyna 95&nbsp;&ndash; 5,92 zł/l, benzyna 98 – 6,55 zł/l, olej nap&oacute;dowy olej napędowy – 6,91.')).on, 6.91); assert.equal(fuelFrom(page('Inna wiadomość', 'Benzyna 95 – 5,93 zł/l')), null);
   assert.deepEqual(fuelLinks('<a href="/web/energia/maksymalna-cena-detaliczna-paliw-obowiazujaca-31-grudnia-2026-r">a</a><a href="/web/energia/inne">b</a><a href="https://www.gov.pl/web/energia/minister-energii-podal-maksymalne-ceny-detaliczne-paliw-x">c</a>'), ['/web/energia/maksymalna-cena-detaliczna-paliw-obowiazujaca-31-grudnia-2026-r', '/web/energia/minister-energii-podal-maksymalne-ceny-detaliczne-paliw-x']);
   const now = Date.UTC(2026, 11, 30, 12); assert.equal(E.cleanPrices({ ...a }, now).pb95, 5.93); assert.equal(E.cleanPrices({ ...a }, now + 20 * 864e5), null); assert.equal(E.fuelCost(3, 'lpg', a), null); assert.equal(E.zl(5.9), '5,90 zł');
+});
+test('dane mapy z magazynu: tylko nasze ścieżki, bez powiązania zwykła odmowa', async () => {
+  const seen = [], env = { ORIGINS: 'https://a.pl', MAPA: { get: async (k) => { seen.push(k); return k.endsWith('1.json') ? { body: '{}', httpMetadata: { contentEncoding: 'gzip' }, httpEtag: '"x"' } : null; } } }, g = (p, e = env) => W.fetch(new Request('https://w' + p), e);
+  const r = await g('/mapa/budynki/eubucco-0.2/1/1.json'); assert.equal(r.status, 200); assert.equal(r.headers.get('Content-Encoding'), 'gzip'); assert.equal(r.headers.get('Access-Control-Allow-Origin'), '*'); assert.equal((await g('/mapa/ulice/okolica/14/2/2.json')).status, 404);
+  assert.equal((await g('/mapa/inne/1.json')).status, 403); assert.equal((await g('/mapa/ulice/../sekret.json')).status, 403); assert.equal((await g('/mapa/ulice/1.json', { ORIGINS: '' })).status, 403); assert.equal(seen.length, 2);
 });

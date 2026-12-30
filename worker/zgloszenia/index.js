@@ -88,6 +88,17 @@ async function fuel(db,now){
   const out={...(best||(old?.pb95?old:{})),checked:now};await db.prepare("INSERT INTO meta (k,v) VALUES ('paliwo',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify(out)).run();return out;
 }
 
+/* ---------- dane mapy z magazynu R2 ---------- */
+// Publiczne dane (OpenStreetMap, GUGiK), spakowane gzipem. Powiązanie MAPA jest opcjonalne.
+const MAP_KEY=/^\/mapa\/((?:ulice|budynki)\/(?:[\w.-]+\/)*[\w-]+\.json)$/;
+async function mapFile(req,env,key,ctx){
+  const cache=globalThis.caches?.default,hit=await cache?.match(req);if(hit)return hit;
+  const o=await env.MAPA.get(key),h={'Access-Control-Allow-Origin':'*','X-Content-Type-Options':'nosniff'};
+  if(!o)return new Response('{}',{status:404,headers:{...h,'Content-Type':'application/json','Cache-Control':'public, max-age=600'}});
+  const res=new Response(o.body,{encodeBody:'manual',headers:{...h,'Content-Type':'application/json; charset=utf-8','Content-Encoding':o.httpMetadata?.contentEncoding||'identity','Cache-Control':`public, max-age=${/manifest\.json$/.test(key)?600:604800}`,ETag:o.httpEtag}});
+  if(cache&&ctx)ctx.waitUntil(cache.put(req,res.clone()));return res;
+}
+
 /* ---------- panel moderacji ---------- */
 const PANEL=`<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Zgłoszenia</title>
 <style>:root{color-scheme:light dark}body{font:16px/1.45 system-ui;margin:0 auto;max-width:640px;padding:20px 16px 60px}input,button{font:inherit;min-height:46px;border-radius:10px;border:1px solid #8a94a0;padding:0 14px}input{width:100%;box-sizing:border-box;margin:10px 0}button{cursor:pointer}article{border-top:1px solid #8a94a066;padding:14px 0}article div{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}a{color:inherit}small{opacity:.75;display:block}</style>
@@ -119,7 +130,8 @@ async function admin(req,env,now){
   }
   await remove(db,b.id);return send(200,{ok:true});
 }
-export default {async fetch(req,env){
+export default {async fetch(req,env,ctx){
+  const map=req.method==='GET'&&MAP_KEY.exec(new URL(req.url).pathname);if(map&&env.MAPA)return mapFile(req,env,map[1],ctx);
   if(new URL(req.url).pathname==='/admin')return admin(req,env,Date.now()).catch(e=>{console.error(e.message);return new Response('{"error":"błąd serwera"}',{status:500,headers:{'Content-Type':'application/json; charset=utf-8'}})});
   const origin=req.headers.get('Origin')||'',ok=(env.ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean).includes(origin),cors=ok?{'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'GET,POST'}:{};
   const send=(status,o,extra={})=>new Response(JSON.stringify(o),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...cors,...extra}});
