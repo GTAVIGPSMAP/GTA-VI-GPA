@@ -19,7 +19,7 @@ export function missing(kind,tags={}){
 export const osmLink=ref=>/^(node|way|relation)\/\d+$/.test(ref||'')?'https://www.openstreetmap.org/'+ref:null;
 export const report=o=>({rodzaj:o.kind,obiekt:o.ref||o.id||'bez numeru',zrodlo:o.src,...(o.info||{}),tagi:o.tags||{},brakuje:missing(o.kind,o.tags)});
 export const describe=a=>a?[
-  `wysokość budynków: OSM ${a.heights.osm}, Overture ${a.heights.overture}, BDOT/Geoportal ${a.heights.geoportal}, lidar (NMPT) ${a.heights.lidar}, Mapbox ${a.heights.mapbox}; bez danych (obrys) ${a.fallback}`,
+  `wysokość budynków: OSM ${a.heights.osm}, Overture ${a.heights.overture}, BDOT/Geoportal ${a.heights.geoportal}, lidar (NMPT) ${a.heights.lidar}, Mapbox ${a.heights.mapbox}; bez wysokości w danych ${a.fallback} (szacunek z sąsiadów ${a.guess.near}, z rodzaju ${a.guess.kind})`,
   `parkingi z danych ${a.parkings}, miejsca ${a.spaces}; ulice z tagiem lanes ${a.lanesTagged}, z domyślną liczbą pasów ${a.lanesDefault}`,
   `mosty i wiadukty: wykryte ${a.bridges.found}, narysowane ${a.bridges.drawn}, kolejowe ${a.bridges.rail}; usunięte spod mostów: budynki ${a.under.buildings}, latarnie ${a.under.lamps}, drzewa ${a.under.trees}`
 ].join('\n'):'audyt: miasto jeszcze niegotowe';

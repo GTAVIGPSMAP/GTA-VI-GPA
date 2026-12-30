@@ -71,3 +71,9 @@ Gdy sklep nie ma ulicy w danych („auchan rybnicka”), najpierw szukana jest o
 `bridges.js`: niweleta z `bridge`, `layer`, `level`. Dane nie podają wysokości mostów, więc: 6,2 m na poziom nad drogą lub torem, 2,4 m, gdy dołem nic nie biegnie. Najazd = wysokość × 18, liczony po sieci dróg; droga pod mostem jest przypięta do ziemi. Auto, wstęga i kamera (`raiseCamera`) korzystają z tej samej wysokości.
 
 `audit.js` + `?debug`: liczniki źródeł, a po dotknięciu obiektu lista brakujących tagów i JSON do skopiowania.
+
+## Szacowane budynki, 2D z bliska, podgląd celu (v34)
+
+- `CONFIG.unverified`: `'estimate'` (domyślnie) rysuje budynek bez wysokości jako neutralną bryłę; wysokość z mediany opisanych sąsiadów (100 m, podobna wielkość), inaczej z rodzaju. `'outline'` przywraca niski, ciemny obrys.
+- 2D: powyżej zoomu 17,9 własne miasto i zdjęcie terenu, poniżej 17,6 ciemny plan. Przy oglądaniu mapy palcem miasto wczytuje się tam, gdzie patrzysz.
+- Po wyborze celu kamera leci do pinezki (`previewDest`), pinezkę można przeciągnąć; JEDŹ wraca do auta.

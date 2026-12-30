@@ -1,9 +1,9 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=33';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=33';
-import {getJson} from './buildings/net.js?v=33';
-import {CONFIG} from './config.js?v=33';
+import {createCache} from './buildings/cache.js?v=34';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=34';
+import {getJson} from './buildings/net.js?v=34';
+import {CONFIG} from './config.js?v=34';
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
@@ -30,6 +30,6 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
     },CONFIG.buildings.osmDays*864e5);
     if(only){await buildings.load(origin,{elements:[],radius:600});return {fresh:from==='sieć'}} // samo zapełnienie cache
     const elements=JSON.parse(data).elements||[],r=await buildings.load(origin,{elements,radius:600}),{near,far}=crop(r.buildings,origin);
-    return {elements:near.length?slimElements(elements):elements,prepared:{buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,count:near.length,osmFrom:from}};
+    return {elements:near.length?slimElements(elements):elements,prepared:{buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,count:near.length,osmFrom:from,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
   };
 }

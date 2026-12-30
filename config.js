@@ -1,6 +1,7 @@
 // Flagi i parametry w jednym miejscu. Zmiana tutaj nie wymaga grzebania w mapbox.html.
 export const CONFIG={
-  strictRealData:true,       // rysujemy tylko to, co jest w danych; budynek bez wysokości to niski obrys, zero losowych dodatków
+  unverified:'estimate',     // budynek bez wysokości w danych: 'estimate' = neutralna bryła z szacunku (sąsiedzi, rodzaj), 'outline' = niski ciemny obrys
+  strictRealData:true,       // rysujemy tylko to, co jest w danych, zero losowych dodatków
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć
   // budynki: gotowe kafle z danych GUGiK (GitHub Pages albo dowolny adres z CORS, np. Cloudflare R2)
