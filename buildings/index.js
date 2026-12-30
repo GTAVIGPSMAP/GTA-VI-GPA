@@ -1,9 +1,9 @@
 // Wybór źródła budynków. Wołane raz na nową okolicę, nigdy z pętli rysowania ani z odczytu GPS.
-import {geoportalProvider} from './providers/geoportal.js?v=45';
-import {overtureProvider} from './providers/overture.js?v=45';
-import {osmProvider} from './providers/osm.js?v=45';
-import {mapboxProvider} from './providers/mapbox.js?v=45';
-import {mergeBuildings} from './merge.js?v=45';
+import {geoportalProvider} from './providers/geoportal.js?v=46';
+import {overtureProvider} from './providers/overture.js?v=46';
+import {osmProvider} from './providers/osm.js?v=46';
+import {mapboxProvider} from './providers/mapbox.js?v=46';
+import {mergeBuildings} from './merge.js?v=46';
 export const SOURCES=['geoportal','overture','osm','mapbox'];
 export const sourceFromUrl=search=>{const v=new URLSearchParams(search).get('bsrc');return SOURCES.includes(v)?v:'auto'};
 const late=(p,ms)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no(Error('za długo')),ms)})]).finally(()=>clearTimeout(t))};

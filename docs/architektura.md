@@ -184,6 +184,6 @@ Serwer nie zapisuje adresu IP ani pozycji poza miejscem zgłoszenia; urządzenie
 ## Interfejs (v45)
 
 - `hub.css` (po `ui.css`) trzyma kolory, krój i układ; `icons.js` ikony i strzałki manewrów; `assets/fonts` krój Fira Sans (OFL, 3 × 22 kB, tylko potrzebne znaki).
-- Kolory mają znaczenie: zielony = tablica manewru i „włączone”, żółty = ostrzeżenie, czerwony = zakaz, magenta = trasa i „Jedź”. Reszta neutralna, osobno dla dnia i nocy.
+- Kolory mają znaczenie: miętowy = strzałka manewru, zielony = „włączone”, żółty = ostrzeżenie, czerwony = zakaz, magenta = trasa i „Jedź”. Reszta neutralna, osobno dla dnia i nocy.
 - Stany arkusza `#bottom`: start (bez klasy), `planned` (wybrany cel), `nav` (jazda), `open` (rozwinięty). `--bhr` to jego wysokość, od niej liczy się położenie radaru i przycisków.
 - Przełączniki: `sw(id, stan)` ustawia `aria-checked` na wszystkich `[data-sw=id]`; `data-tap="id"` przekazuje dotknięcie do właściwego przycisku. Menu nie otwiera się w czasie jazdy.

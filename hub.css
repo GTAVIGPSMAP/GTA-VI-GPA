@@ -1,5 +1,5 @@
 /* Wygląd aplikacji (wczytywany po ui.css). Zasada: kolory mają znaczenie jak na drodze.
-   zielony = tablica kierunkowa (manewr) i „włączone”, żółty = ostrzeżenie, czerwony = zakaz, magenta = Twoja trasa i „Jedź”. Reszta jest neutralna. */
+   zielony = włączone, żółty = ostrzeżenie, czerwony = zakaz, magenta = Twoja trasa i „Jedź”. Reszta jest neutralna. */
 @font-face{font-family:"Fira Sans";font-weight:500;font-display:swap;src:url(./assets/fonts/fira-sans-medium.woff) format("woff")}
 @font-face{font-family:"Fira Sans";font-weight:600;font-display:swap;src:url(./assets/fonts/fira-sans-semibold.woff) format("woff")}
 @font-face{font-family:"Fira Sans";font-weight:700 900;font-display:swap;src:url(./assets/fonts/fira-sans-bold.woff) format("woff")}
@@ -76,18 +76,23 @@ body.searching #top{left:0;right:0;top:0;bottom:0;z-index:8;background:var(--ui-
 #searchRow{gap:8px;flex:none}#q{height:54px;padding:0 4px;border:0;border-bottom:2px solid var(--ui-text);border-radius:0;background:none;font-size:20px;font-weight:500}#searchRow button{width:48px;height:54px;padding:0;display:grid;place-items:center;background:none}#close .ic{transform:rotate(180deg)}
 #results{flex:1;max-height:none;margin-top:8px;padding-bottom:calc(20px + var(--safe))}
 #results button{margin:0;min-height:62px;gap:14px;padding:9px 2px;border:0;border-bottom:1px solid var(--ui-line);border-radius:0;background:none}#results strong{font-size:16px;font-weight:600}#results small{margin-top:2px;font-size:13.5px;opacity:1;color:var(--ui-muted)}#results .mark{order:-1;width:38px;height:38px;border-radius:10px}#results .quick .edit{min-height:62px;color:var(--ui-muted);font-size:14px}.quick .ic{color:var(--ui-muted)}#results .quick button>span{flex:1}
-/* ---------- karta manewru: zielona tablica kierunkowa ---------- */
-body.nav #nav,body.three.nav #nav,body.nav[data-theme] #nav{position:relative;background:var(--sign);color:#fff;border:0;box-shadow:var(--ui-shadow)}
-body.three.nav #nav{position:fixed;padding:12px 12px 11px;border-radius:14px 14px 0 0;bottom:calc(var(--bhr) + 12px + var(--radar-h))}
-#nav::after{content:"";position:absolute;inset:4px;border:2px solid #fff;border-radius:10px;pointer-events:none}body.three.nav #nav::after{border-bottom:0;border-radius:10px 10px 0 0;bottom:0}
-body.nav:not(.three) #nav{padding:14px 18px 14px 14px;border-radius:14px;max-width:min(330px,calc(100vw - 84px))}
-body.nav:not(.three) #top{left:calc(12px + env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;align-items:start}body.nav:not(.three) #nav{grid-row:1/span 2;justify-self:start;width:min(300px,100%)}body.nav:not(.three) #bar{grid-column:2}body.nav:not(.three) #tools{grid-column:2;flex-direction:column;margin:0}#dist{white-space:nowrap}body.nav:not(.three) #status{top:auto!important;bottom:calc(var(--bhr) + 14px)}
-#nav #arrow,body.three.nav #arrow{width:40px;height:40px;background:none;border:0;color:#fff}body[data-stage=now] #nav #arrow{background:#fff;color:var(--sign);border-radius:8px;padding:4px}body[data-blink="1"] #nav #arrow{box-shadow:0 0 0 3px #ff9a20;border-radius:8px}
-#nav #dist,body[data-stage=now] #nav #dist,body.three.nav #dist{color:#fff;font-size:24px;font-weight:700}#nav #instr{color:#fff;font-size:14px;font-weight:500;line-height:1.2}
+/* ---------- karta manewru nad radarem: opis i odległość po lewej, kwadrat ze strzałką po prawej ---------- */
+:root{--card:#333c4d;--turn:#62d6b8}body[data-theme=night]{--card:#262d3a}
+body.nav #nav,body.three.nav #nav,body.nav[data-theme] #nav{position:relative;gap:0;padding:0;overflow:hidden;align-items:stretch;background:var(--card);color:#fff;border:0;box-shadow:var(--ui-shadow)}
+body.three.nav #nav{position:fixed;border-radius:12px 12px 0 0;bottom:calc(var(--bhr) + 12px + var(--radar-h))}
+#nav #what,body.three.nav #what{order:0;flex:1;min-width:0;min-height:56px;display:flex;flex-direction:column;justify-content:center;padding:7px 8px 8px 11px}
+#nav #arrow,body.three.nav #arrow{order:1;width:52px;height:auto;min-height:56px;padding:9px;display:grid;place-items:center;border:0;border-radius:0;background:var(--turn);color:#142420}#nav #arrow svg{width:34px;height:34px}
+#nav #instr,body[data-stage=cruise]:not(.peek) #nav #instr{max-height:none;opacity:1;margin:0;color:#fff;font-size:14.5px;font-weight:600;line-height:1.15}
+#nav #dist,body[data-stage=now] #nav #dist,body.three.nav #dist{margin-top:2px;color:#fff;font-size:20px;font-weight:700;line-height:1.1;transform-origin:left center}
+#road{max-height:0;opacity:0;overflow:hidden;font-size:12.5px;font-weight:500;line-height:1.25;color:#cdd4df;white-space:nowrap;text-overflow:ellipsis;transition:max-height .3s,opacity .3s}body:is([data-stage=prepare],[data-stage=now],.peek) #road:not(:empty){max-height:20px;opacity:1;margin-top:2px}
+#nav :is(#lanes,#section,#alert){order:2;flex-basis:auto;width:calc(100% - 12px);margin:0 6px}body[data-stage] #nav :is(#section,#alert:not(:empty)),body:is([data-stage=prepare],[data-stage=now]) #nav #lanes:not(:empty){margin-bottom:6px}
+body[data-stage=now] #nav #arrow{background:#fff}body[data-blink="1"] #nav #arrow{box-shadow:inset 0 0 0 3px #ff9a20}
+body.nav:not(.three) #nav{border-radius:12px}
+body.nav:not(.three) #top{left:calc(12px + env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;align-items:start}body.nav:not(.three) #nav{grid-row:1/span 2;justify-self:start;width:min(260px,100%);max-width:none}body.nav:not(.three) #bar{grid-column:2}body.nav:not(.three) #tools{grid-column:2;flex-direction:column;margin:0}#dist{white-space:nowrap}body.nav:not(.three) #status{top:auto!important;bottom:calc(var(--bhr) + 14px)}
 #hud{left:calc(12px + env(safe-area-inset-left));bottom:calc(var(--bhr) + 12px)!important}body.three.nav #nav{left:calc(12px + env(safe-area-inset-left))}
-#mini{border:2px solid #fff;border-radius:14px;box-shadow:var(--ui-shadow)}body.three.nav #mini,body.three.nav #blips{border-radius:0 0 14px 14px}body.three.nav.open :is(#mini,#blips){border-radius:14px}
+#mini{border:1px solid rgba(255,255,255,.55);border-radius:12px;box-shadow:var(--ui-shadow)}body.three.nav #mini,body.three.nav #blips{border-radius:0 0 12px 12px}body.three.nav #mini{border-top:0}body.three.nav.open :is(#mini,#blips){border-radius:12px}
 #blips i .ic{width:11px;height:11px;margin:1px;stroke-width:3}#blips i{width:17px;height:17px}
-#nav .lane{background:rgba(255,255,255,.14);stroke:#fff;border-radius:6px;opacity:.55}#nav .lane.use{background:#fff;opacity:1;box-shadow:none}#nav .lane.use g{stroke:#9bb8ab}#nav .lane.use g.on{stroke:var(--sign)}
+#nav .lane{background:rgba(255,255,255,.14);stroke:#fff;border-radius:6px;opacity:.55}#nav .lane.use{background:#fff;opacity:1;box-shadow:none}#nav .lane.use g{stroke:#a9b2bf}#nav .lane.use g.on{stroke:#142420}
 #nav #alert{color:#171b20;background:var(--yellow);border:0;border-radius:6px;font-size:13px;font-weight:600;line-height:1.25}body[data-stage] #nav #alert:not(:empty){max-height:52px;padding:6px 9px}
 #nav #alert:is([data-kind=ban],[data-kind=closure],[data-kind=accident]){background:#fff;color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}#nav #alert[data-kind=police]{background:var(--blue);color:#fff}
 #nav #section{background:#fff;color:#59636e;font-size:12.5px;border-radius:6px}#nav #section :is(b,em){color:#171b20}#nav #section[data-over="1"]{background:var(--red);color:#fff}#nav #section[data-over="1"] :is(b,em){color:#fff}

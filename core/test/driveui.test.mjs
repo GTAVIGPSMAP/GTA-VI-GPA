@@ -65,3 +65,8 @@ test('dach: prostokąt i L z koszem, nieregularny wielospadowy, wklęsły bez da
 test('attyka: obrys wsunięty do środka o zadaną odległość', () => {
   assert.deepEqual(inset([[0, 0], [10, 0], [10, 10], [0, 10]], 1), [[1, 1], [9, 1], [9, 9], [1, 9]]);
 });
+
+test('krótki opis manewru mieści się na karcie nad radarem', () => {
+  const s = (type, modifier, exit) => ui.shortTurn({ type, modifier, exit });
+  assert.deepEqual([s('turn', 'right'), s('turn', 'sharp left'), s('roundabout', 'right', 2), s('arrive'), s('off ramp', 'slight right'), s('fork', 'left'), s('continue', 'straight'), s('turn', 'uturn')], ['Skręć w prawo', 'Ostro w lewo', 'Rondo, 2. zjazd', 'Cel podróży', 'Zjedź w prawo', 'Trzymaj się lewej', 'Jedź prosto', 'Zawróć']);
+});

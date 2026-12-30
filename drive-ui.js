@@ -155,3 +155,15 @@ export function remaining({steps,total,duration},at){
   }
   return sec*duration/sum;
 }
+
+/* ---------- krótki opis manewru na kartę nad radarem ---------- */
+export function shortTurn({type='',modifier='',exit=0}){
+  if(type==='arrive')return 'Cel podróży';
+  if(/round|rotary/.test(type))return exit?`Rondo, ${exit}. zjazd`:'Rondo';
+  if(modifier==='uturn')return 'Zawróć';
+  const side=/left/.test(modifier)?'w lewo':/right/.test(modifier)?'w prawo':'';
+  if(!side)return 'Jedź prosto';
+  if(type==='merge')return 'Włącz się '+side;
+  if(/ramp/.test(type)||type==='fork'||/slight/.test(modifier))return type==='off ramp'?'Zjedź '+side:'Trzymaj się '+(side==='w lewo'?'lewej':'prawej');
+  return (/sharp/.test(modifier)?'Ostro ':'Skręć ')+side;
+}
