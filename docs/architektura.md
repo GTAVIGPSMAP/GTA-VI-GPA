@@ -147,7 +147,7 @@ Decyzja zapada tylko w `buildings/verify.js`, wartości są w `CONFIG.heights`.
 | `events.js` | jedna lista zdarzeń, kolejność ważności, zapowiedzi, licznik odcinkowego pomiaru |
 | `reports.js` | zgłoszenia kierowców (telefon, opcjonalnie serwer) |
 | `saved.js` | Dom, Praca, ostatnie cele, podsumowanie jazdy |
-| `worker/zgloszenia/` | serwer zgłoszeń z przyciskiem instalacji, jeszcze niewdrożony |
+| `worker/zgloszenia/` | serwer zgłoszeń z przyciskiem instalacji, uruchomiony 30.12.2026 (kopia w repo `zgloszenia`) |
 
 - Źródła: OSM (fotoradary, `type=enforcement`, przejazdy, progi, bramki), Mapbox `legs[].incidents` (wypadki, roboty, zamknięcia), kształt trasy (ostre zakręty przy limicie od 70 km/h), zgłoszenia.
 - Zapowiedź zależy od prędkości (`lead` w sekundach, granice `min`/`max` w `KINDS`).

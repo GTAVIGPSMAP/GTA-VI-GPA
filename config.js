@@ -18,7 +18,7 @@ export const CONFIG={
     buses:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/',
     photon:'https://photon.komoot.io/api/',
     weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact', // pusty = bez pogody
-    reports:''             // zgłoszenia kierowców: adres serwera z worker/zgloszenia; pusty = zgłoszenia tylko w tym telefonie
+    reports:'https://zgloszenia.pwiciel98.workers.dev' // zgłoszenia kierowców: serwer z worker/zgloszenia; pusty = zgłoszenia tylko w tym telefonie
   },
   strictRealData:true,       // rysujemy tylko to, co jest w danych, zero losowych dodatków
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach

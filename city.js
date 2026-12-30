@@ -1,23 +1,23 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=48';
-import {offset as offsetOf} from './roadgeom.js?v=48';
-import {laneInfo} from './lanes.js?v=48';
-import {arrowShape,arrowSpots} from './arrows.js?v=48';
-import {parseSign,mountSign} from './signs.js?v=48';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=48';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=48';
-import {CONFIG} from './config.js?v=48';
-import {verifyBuilding} from './buildings/verify.js?v=48';
-import {pitchedRoof,inset} from './roofs.js?v=48';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=48';
-import {osmBuildings} from './buildings/providers/osm.js?v=48';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=49';
+import {offset as offsetOf} from './roadgeom.js?v=49';
+import {laneInfo} from './lanes.js?v=49';
+import {arrowShape,arrowSpots} from './arrows.js?v=49';
+import {parseSign,mountSign} from './signs.js?v=49';
+import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=49';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=49';
+import {CONFIG} from './config.js?v=49';
+import {verifyBuilding} from './buildings/verify.js?v=49';
+import {pitchedRoof,inset} from './roofs.js?v=49';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=49';
+import {osmBuildings} from './buildings/providers/osm.js?v=49';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=48';
-import {makeTrees,treeHint} from './trees.js?v=48';
-import {LIGHT} from './atmosphere.js?v=48';
-import {brandOf,isShop} from './brands.js?v=48';
-import {makeCars} from './traffic.js?v=48';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=49';
+import {makeTrees,treeHint} from './trees.js?v=49';
+import {LIGHT} from './atmosphere.js?v=49';
+import {brandOf,isShop} from './brands.js?v=49';
+import {makeCars} from './traffic.js?v=49';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
