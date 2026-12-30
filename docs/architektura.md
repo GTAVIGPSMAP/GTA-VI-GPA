@@ -180,3 +180,10 @@ Serwer nie zapisuje adresu IP ani pozycji poza miejscem zgłoszenia; urządzenie
 - Limity powyżej 3,5 t: droga z limitem od 100 km/h → 80, pozostałe → najwyżej 70. Dwujezdniowa z limitem do 90 dostaje 70, choć przepisy pozwalają na 80, bo z danych trasy nie widać liczby jezdni.
 - Nieobsługiwane: ADR i tunele, czasowe zakazy ruchu, czas pracy kierowcy, promienie skrętu.
 - Własne kafle OSM (`scripts/osm_kafle.py`) niosą te znaki w warstwie `punkty`.
+
+## Interfejs (v45)
+
+- `hub.css` (po `ui.css`) trzyma kolory, krój i układ; `icons.js` ikony i strzałki manewrów; `assets/fonts` krój Fira Sans (OFL, 3 × 22 kB, tylko potrzebne znaki).
+- Kolory mają znaczenie: zielony = tablica manewru i „włączone”, żółty = ostrzeżenie, czerwony = zakaz, magenta = trasa i „Jedź”. Reszta neutralna, osobno dla dnia i nocy.
+- Stany arkusza `#bottom`: start (bez klasy), `planned` (wybrany cel), `nav` (jazda), `open` (rozwinięty). `--bhr` to jego wysokość, od niej liczy się położenie radaru i przycisków.
+- Przełączniki: `sw(id, stan)` ustawia `aria-checked` na wszystkich `[data-sw=id]`; `data-tap="id"` przekazuje dotknięcie do właściwego przycisku. Menu nie otwiera się w czasie jazdy.

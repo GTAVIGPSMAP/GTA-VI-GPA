@@ -148,26 +148,23 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=44">
+<link rel="stylesheet" href="./ui.css?v=45">
+<link rel="stylesheet" href="./hub.css?v=45">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three-0.159.0.module.min.js"}}</script>
 </head>
 <body>
 <div id="map"></div>
 <div id="top">
-  <div id="bar">
-    <button id="open" class="pill">🔍 <span>Dokąd?</span></button>
-    <button id="busCam" class="pill" aria-label="Autobusy">🚌 Autobusy</button>
-    <button id="cam" class="pill" aria-label="Widok 2D lub 3D">🗺 Widok <span id="camLabel">2D</span></button>
-  </div>
+  <div id="bar"><button id="cam" class="ctl" aria-label="Przełącz widok 2D i 3D"><span id="camLabel">2D</span></button></div>
   <div id="panel" class="box">
-    <div id="searchRow"><input id="q" placeholder="Adres, sklep, galeria…" autocomplete="off" enterkeyhint="search"><button id="find" class="main">SZUKAJ</button><button id="close" aria-label="Zamknij">✕</button></div>
+    <div id="searchRow"><button id="close" aria-label="Zamknij wyszukiwanie"><i data-i="next"></i></button><input id="q" placeholder="Adres, sklep, galeria…" autocomplete="off" enterkeyhint="search"><button id="find" aria-label="Szukaj"><i data-i="search"></i></button></div>
     <div id="results"></div>
   </div>
-  <div id="tools"><button id="quiet" aria-label="Tryb cichy"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></button><button id="report" aria-label="Zgłoś i zobacz zdarzenia na trasie"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></svg></button><button id="stops" aria-label="Postoje po trasie"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><path d="M12 8v5M9.5 10.5h5"/></svg></button></div>
-  <div id="nav" class="box"><div id="arrow">↑</div><div id="what"><div id="dist">—</div><div id="instr"></div></div><div id="lanes" aria-label="Pasy ruchu"></div><div id="section" hidden></div><div id="alert"></div></div>
+  <div id="tools"><button id="quiet" class="ctl" aria-label="Tryb cichy" data-sw="quiet"><i data-i="moon"></i></button><button id="report" class="ctl" aria-label="Zgłoś i zobacz zdarzenia na trasie"><i data-i="report"></i></button><button id="stops" class="ctl" aria-label="Postoje po trasie"><i data-i="stops"></i></button></div>
+  <div id="nav" class="box"><div id="arrow"></div><div id="what"><div id="dist">—</div><div id="instr"></div></div><div id="lanes" aria-label="Pasy ruchu"></div><div id="section" hidden></div><div id="alert"></div></div>
 </div>
-<div id="side"><button id="gps" aria-label="Wróć do auta">◎</button></div>
+<div id="side"><button id="gps" class="ctl" aria-label="Wróć do auta"><i data-i="locate"></i></button></div>
 <button id="near" class="box" hidden></button>
 <div id="sheet" class="box" hidden></div>
 <div id="events" class="box" hidden></div>
@@ -175,35 +172,52 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
 <div id="offer" class="box" role="status" hidden></div>
 <div id="street" hidden></div>
 <div id="hud">
-  <div id="card"><div id="cardText"><b id="cardInstr">Jedź prosto</b><span id="cardDist">0 m</span></div><div id="cardArrow">↑</div></div>
+  <div id="card"><div id="cardText"><b id="cardInstr">Jedź prosto</b><span id="cardDist">0 m</span></div><div id="cardArrow"></div></div>
   <div id="mini"></div><div id="blips" aria-hidden="true"></div>
 </div>
 <div id="bus" class="box">
-  <div id="busHead"><b id="busTitle">Odjazdy</b><button id="busGo" hidden>🚶 Prowadź</button><button id="busOff">Wyłącz</button><button id="busClose" aria-label="Zamknij">✕</button></div>
+  <div id="busHead"><b id="busTitle">Odjazdy</b><button id="busGo" hidden><i data-i="walk"></i>Prowadź</button><button id="busOff">Wyłącz</button><button id="busClose" aria-label="Zamknij"><i data-i="close"></i></button></div>
   <div id="busFind"><input id="busQ" placeholder="Przystanek" autocomplete="off" enterkeyhint="search"><input id="busL" placeholder="Linia, np. 47" autocomplete="off" enterkeyhint="search"></div>
   <div id="busStops"></div>
   <div id="busDeps"></div>
   <small>Dane: ZTM GZM (CC BY 4.0), Koleje Śląskie, ZTP Kraków</small>
 </div>
-<div id="ride" class="box" hidden><div id="rideText"><b id="rideTitle"></b><span id="rideInfo"></span><span id="rideNext"></span></div><button id="rideEnd" aria-label="Zamknij">✕</button></div>
+<div id="ride" class="box" hidden><div id="rideText"><b id="rideTitle"></b><span id="rideInfo"></span><span id="rideNext"></span></div><button id="rideEnd" aria-label="Zamknij"><i data-i="close"></i></button></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="status">Ładowanie…</div>
 <div id="bottom" class="box">
-  <div id="head" role="button" aria-label="Więcej opcji"><i></i><span id="destName">Nawigacja 3D</span><b id="chev">⌃</b></div>
-  <div id="modes"><button data-m="car"><i>🚗</i>Auto</button><button data-m="truck"><i>🚛</i>Ciężarówka</button><button data-m="bike"><i>🚲</i>Rower</button><button data-m="walk"><i>🚶</i>Pieszo</button></div>
-  <button id="truckEdit" hidden></button>
-  <div id="row">
-    <b id="limit" aria-label="Ograniczenie prędkości" hidden></b>
-    <div id="speed"><span id="kmh">0</span><small>KM/H</small></div>
-    <div id="info"><b id="title">Wybierz cel</b><span id="sub">Dotknij SZUKAJ</span></div>
-    <button id="go" class="main">SZUKAJ</button>
+  <div id="head" role="button" aria-label="Więcej opcji"><u></u><div><b id="destName">Nawigacja 3D</b><small id="destSub"></small></div><button id="clear" disabled aria-label="Usuń trasę"><i data-i="close"></i></button></div>
+  <div id="home">
+    <div id="ask"><button id="open"><i data-i="search"></i><span>Dokąd jedziemy?</span></button><button id="veh" aria-label="Zmień pojazd" aria-expanded="false"></button></div>
+    <div id="modes" role="group" aria-label="Pojazd"><button data-m="car"><i data-i="car"></i>Auto</button><button data-m="truck"><i data-i="truck"></i>Ciężarówka</button><button data-m="bike"><i data-i="bike"></i>Rower</button><button data-m="walk"><i data-i="walk"></i>Pieszo</button></div>
+    <div id="chips"></div>
   </div>
   <div id="picks"></div>
   <div id="truckNote" hidden></div>
-  <div id="opts"><button data-x="toll">Bez opłat</button><button data-x="motorway">Bez autostrad</button><button data-x="ferry">Bez promów</button></div>
-  <div id="extra"><button id="proOpen">★ Wersja PRO</button><button id="test" disabled>▶ Test trasy</button><button id="houses"></button><button id="photo"></button><button id="glass"></button><button id="voice">🔇 Lektor</button><button id="beep"></button><button id="brands"></button><button id="ai"></button><button id="share" hidden>↗ Wyślij godzinę dojazdu</button><button id="parked" hidden>Wróć do auta</button><button id="clear" disabled>✕ Usuń trasę</button></div>
+  <div id="opts" role="group" aria-label="Omijaj"><button data-x="toll">Bez opłat</button><button data-x="motorway">Bez autostrad</button><button data-x="ferry">Bez promów</button></div>
+  <div id="row">
+    <b id="limit" aria-label="Ograniczenie prędkości" hidden></b>
+    <div id="speed"><span id="kmh">0</span><small>km/h</small></div>
+    <div id="info"><b id="title"></b><span id="sub"></span></div>
+    <button id="test" disabled aria-label="Podgląd trasy"><i data-i="play"></i></button>
+    <button id="go" class="main">Szukaj</button>
+  </div>
+  <div id="quick"><button data-tap="voice" data-sw="voice"><i data-i="volume"></i>Lektor</button><button data-tap="stops"><i data-i="stops"></i>Postój</button><button data-tap="glass" data-sw="glass"><i data-i="glass"></i>Czysta szyba</button><button id="share" hidden><i data-i="share"></i>Wyślij czas</button></div>
+  <nav id="dock" aria-label="Główne"><button id="busCam"><i data-i="bus"></i>Autobusy</button><button data-tap="stops"><i data-i="shop"></i>W pobliżu</button><button data-tap="report"><i data-i="report"></i>Zgłoś</button><button id="menuOpen"><i data-i="menu"></i>Menu</button></nav>
 </div>
-<div id="poi" hidden><div id="poiBody"></div><button id="poiClose" aria-label="Zamknij kartę">✕</button></div>
+<div id="menu" hidden role="dialog" aria-label="Menu"><div class="page">
+  <header><b>Menu</b><button id="menuClose" aria-label="Zamknij menu"><i data-i="close"></i></button></header>
+  <button id="proOpen" class="lead"><i data-i="star"></i><span><b id="proName">Wersja PRO</b><small id="proSub"></small></span><i data-i="next"></i></button>
+  <h2>Miejsca i pojazd</h2>
+  <div class="set"><button id="setHome"><i data-i="home"></i><span>Dom<small></small></span><i data-i="next"></i></button><button id="setWork"><i data-i="work"></i><span>Praca<small></small></span><i data-i="next"></i></button><button id="parked" hidden><i data-i="parking"></i><span>Zaparkowane auto<small></small></span><i data-i="next"></i></button><button id="truckEdit"><i data-i="truck"></i><span>Wymiary ciężarówki<small></small></span><i data-i="next"></i></button></div>
+  <h2>W czasie jazdy</h2>
+  <div class="set"><button id="voice" data-sw="voice"><i data-i="volume"></i><span>Lektor<small>Czyta manewry i ostrzeżenia</small></span></button><button id="beep" data-sw="beep"><i data-i="bell"></i><span>Dźwięk limitu<small>Sygnał, gdy jedziesz za szybko</small></span></button><button id="glass" data-sw="glass"><i data-i="glass"></i><span>Czysta szyba<small>Tylko trasa, manewr i prędkość</small></span></button><button data-tap="quiet" data-sw="quiet" id="quietRow"><i data-i="moon"></i><span>Tryb cichy<small>Bez miejsc i nazw ulic</small></span></button></div>
+  <h2>Mapa</h2>
+  <div class="set"><button id="photo" data-sw="photo"><i data-i="photo"></i><span>Zdjęcie terenu<small>Prawdziwe podłoże zamiast rysunku</small></span></button><button id="houses" data-sw="houses"><i data-i="building"></i><span>Szczegółowe budynki<small>Elewacje i dachy</small></span></button><button id="brands" data-sw="brands"><i data-i="shop"></i><span>Sklepy i stacje<small>Znaki marek na mapie i radarze</small></span></button><button id="ai" data-sw="ai"><i data-i="traffic"></i><span>Ruch symulowany<small>Wersja testowa, to nie są prawdziwe auta</small></span></button></div>
+  <h2>Informacje</h2>
+  <p>Mapa i trasy: Mapbox. Dane: autorzy OpenStreetMap, Overture Maps. Pogoda: MET Norway. Rozkłady: ZTM GZM, Koleje Śląskie, ZTP Kraków. Przepisy i znaki na drodze mają pierwszeństwo przed nawigacją.</p><p id="ver"></p>
+</div></div>
+<div id="poi" hidden><div id="poiBody"></div><button id="poiClose" aria-label="Zamknij kartę"><i data-i="close"></i></button></div>
 <button id="resume" class="main" hidden></button>
 <div id="credit"></div>
 
@@ -216,60 +230,64 @@ addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src
 try{window.navDebug=new URLSearchParams(location.search).has('debug')||localStorage.getItem('navDebug')==='1'}catch(e){window.navDebug=new URLSearchParams(location.search).has('debug')}
 if(window.navDebug){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 44\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 45\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=44';
-import {radarMarker,paintRadar} from './radar.js?v=44';
-import {streetName} from './street.js?v=44';
-import * as ui from './drive-ui.js?v=44';
-import {cameraTarget,createSpring,blendView} from './camera.js?v=44';
-import {nearTurn} from './hud.js?v=44';
-import * as ev from './events.js?v=44';
-import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=44';
-import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=44';
+import {icon,turnIcon,paint,has} from './icons.js?v=45';
+import {CONFIG} from './config.js?v=45';
+import {radarMarker,paintRadar} from './radar.js?v=45';
+import {streetName} from './street.js?v=45';
+import * as ui from './drive-ui.js?v=45';
+import {cameraTarget,createSpring,blendView} from './camera.js?v=45';
+import {nearTurn} from './hud.js?v=45';
+import * as ev from './events.js?v=45';
+import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=45';
+import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=45';
 import {limitAt as limitOn} from './lib/drive/speed.js';
 import {worthSwitching} from './lib/routing/alternatives.js';
 import {createTripRecorder} from './lib/comfort/tripSummary.js';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=44';
-import {createCache} from './buildings/cache.js?v=44';
-import {getJson,guard} from './buildings/net.js?v=44';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=44';
-import {lighting} from './atmosphere.js?v=44';
-import {makeRibbon} from './ribbon.js?v=44';
-import {makeTraffic} from './traffic.js?v=44';
-import {createGpsFilter,parallel} from './gps.js?v=44';
-import {roundaboutSvg} from './roadside.js?v=44';
-import {initBus} from './bus.js?v=44';
-import {makeCar,carEnv} from './car.js?v=44';
-import {makeLorry} from './lorry.js?v=44';
-import * as tr from './truck.js?v=44';
-import {createAreaClient} from './area-client.js?v=44';
-import {createQuality} from './quality.js?v=44';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=45';
+import {createCache} from './buildings/cache.js?v=45';
+import {getJson,guard} from './buildings/net.js?v=45';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=45';
+import {lighting} from './atmosphere.js?v=45';
+import {makeRibbon} from './ribbon.js?v=45';
+import {makeTraffic} from './traffic.js?v=45';
+import {createGpsFilter,parallel} from './gps.js?v=45';
+import {roundaboutSvg} from './roadside.js?v=45';
+import {initBus} from './bus.js?v=45';
+import {makeCar,carEnv} from './car.js?v=45';
+import {makeLorry} from './lorry.js?v=45';
+import * as tr from './truck.js?v=45';
+import {createAreaClient} from './area-client.js?v=45';
+import {createQuality} from './quality.js?v=45';
 import {matchBrand} from './lib/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=44';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=44';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=44';
-import {makeSky} from './sky.js?v=44';
-import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=44';
-import {createSignal,deadReckon,makeSession,readSession,createTaps} from './lifecycle.js?v=44';
-import {friendly} from './guard.js?v=44';
-import {flagsFor,cityLook} from './features.js?v=44';
-import {createEntitlements} from './entitlements.js?v=44';
-import {createRegions,createPacks,packDb} from './regions.js?v=44';
-import {initPro} from './pro-ui.js?v=44';
-import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=44';
-import {createSearch} from './search.js?v=44';
-import {initPlaces,declutter,mark} from './places.js?v=44';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=44';
-import {createTrail,createParkWatch} from './trail.js?v=44';
-import {initLimit,speedLimitsFromLegs} from './limit.js?v=44';
+import {raiseCamera} from './bridges.js?v=45';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=45';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=45';
+import {makeSky} from './sky.js?v=45';
+import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=45';
+import {createSignal,deadReckon,makeSession,readSession,createTaps} from './lifecycle.js?v=45';
+import {friendly} from './guard.js?v=45';
+import {flagsFor,cityLook} from './features.js?v=45';
+import {createEntitlements} from './entitlements.js?v=45';
+import {createRegions,createPacks,packDb} from './regions.js?v=45';
+import {initPro} from './pro-ui.js?v=45';
+import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=45';
+import {createSearch} from './search.js?v=45';
+import {initPlaces,declutter,mark} from './places.js?v=45';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=45';
+import {createTrail,createParkWatch} from './trail.js?v=45';
+import {initLimit,speedLimitsFromLegs} from './limit.js?v=45';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
+const kept=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+paint();
+const sw=(id,on)=>{for(const e of document.querySelectorAll(`[data-sw=${id}]`)){e.setAttribute('role','switch');e.setAttribute('aria-checked',!!on)}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const D=Math.PI/180,R=6378137;
 // tokenu nie ma w kodzie: wpisujesz go raz, zostaje tylko w tej przeglądarce
@@ -349,7 +367,7 @@ map.on('error',e=>{console.error(e.error||e);if(/^ground-/.test(e.sourceId||''))
 const PLAIN={day:'#f4e4de',dusk:'#b595c4',night:'#6f63a6'};
 let plain=false;
 try{plain=localStorage.getItem('navHouses2')==='plain'}catch(e){}
-const housesLabel=()=>$('houses').textContent=plain?'Budynki: gładkie':'Budynki: kolorowe';
+const housesLabel=()=>sw('houses',!plain);
 // Kafel Mapboxa podaje wysokość bez źródła, więc zanim wczyta się własne miasto, widać tylko niskie, szare bryły.
 const FLAT={day:'#85888b',dusk:'#6d696c',night:'#33363c'};
 function addBuildings(){
@@ -364,7 +382,7 @@ function addBuildings(){
 let photoSeen=false;const tileBad={};
 let photoWish=CONFIG.ground.photo,photo=false,orto='nie sprawdzono';
 try{const v=localStorage.getItem('navPhoto');if(v)photoWish=v==='1'}catch(e){}photo=photoWish&&feat.photo;
-const photoLabel=()=>$('photo').textContent='Teren: '+(photo?'zdjęcie':'rysunek');
+const photoLabel=()=>sw('photo',photo);
 photoLabel();$('photo').onclick=()=>{if(!feat.photo){pro.open();return}photoWish=photo=!photo;try{localStorage.setItem('navPhoto',photo?'1':'0')}catch(e){}photoLabel();if(photo&&!map.getSource('ground-orto'))addGround();lookNow='';applyLook();map.triggerRepaint()};
 function addGround(){
   const add=(id,source)=>{
@@ -685,7 +703,7 @@ const skyLayer={id:'nav-sky',type:'custom',renderingMode:'3d',slot:'middle',
 const traffic=makeTraffic(CONFIG.traffic.max,CONFIG.traffic.routeGap);
 let cars=CONFIG.trafficEnabled;
 try{const v=localStorage.getItem('navTrafficBeta');if(v)cars=v==='1'}catch(e){}
-const carsLabel=()=>$('ai').textContent='Ruch symulowany (beta): '+(cars?'wł.':'wył.');
+const carsLabel=()=>sw('ai',cars);
 carsLabel();$('ai').onclick=()=>{cars=!cars;try{localStorage.setItem('navTrafficBeta',cars?'1':'0')}catch(e){}carsLabel();map.triggerRepaint()};
 // ok. 30 klatek na sekundę, tylko gdy widać animacje i karta jest aktywna
 setInterval(()=>{if(ready&&!document.hidden&&((cars&&city&&!plain&&!busView)||(route&&view3d)))map.triggerRepaint()},33);
@@ -964,7 +982,7 @@ const bus=initBus({map,say,getPos:()=>pos,snap:snapRoad,view:v=>{busView=v;apply
 /* ---------- trasa i nawigacja ---------- */
 const hav=(a,b)=>{const x=(b[0]-a[0])*D*Math.cos((a[1]+b[1])/2*D),y=(b[1]-a[1])*D;return Math.hypot(x,y)*R};
 const bearing=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*D),b[1]-a[1])/D;
-const fmt=m=>m>=1000?(m/1000).toFixed(1)+' km':Math.max(0,Math.round(m/10)*10)+' m';
+const fmt=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(0,Math.round(m/10)*10)+' m';
 function nearest(p,from=0,to=Infinity){
   let best={d:Infinity,at:0,point:p,bearing:heading};
   const c=route.coords,kx=Math.cos(p[1]*D)*D*R,ky=D*R;
@@ -976,10 +994,10 @@ function nearest(p,from=0,to=Infinity){
   }
   return best;
 }
-function arrow(s){const m=s.maneuver,o=m.modifier||'';return m.type==='arrive'?'⚑':o==='uturn'?'↶':o.includes('slight left')?'↖':o.includes('slight right')?'↗':o.includes('left')?'↰':o.includes('right')?'↱':'↑'}
+const arrow=s=>turnIcon(s.maneuver.type,s.maneuver.modifier||'');
 function speak(t,queue){if(voiceOn&&window.speechSynthesis){if(!queue)speechSynthesis.cancel(); // ostrzeżenia czekają, aż skończy się komunikat o skręcie
     const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';speechSynthesis.speak(u)}}
-$('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊 Lektor':'🔇 Lektor';if(voiceOn)speak('Lektor włączony')};
+$('voice').onclick=()=>{voiceOn=!voiceOn;sw('voice',voiceOn);keep('navVoice',voiceOn);if(voiceOn)speak('Lektor włączony')};
 const api=url=>getJson(url+(url.includes('?')?'&':'?')+'access_token='+mapboxgl.accessToken,{timeout:12000}); // limit czasu i przerwa po 429 są w net.js
 // szacunek paliwa dla zwykłego auta: postoje i wolna jazda oraz duża prędkość kosztują więcej
 function litres(r){
@@ -1044,7 +1062,7 @@ setInterval(async()=>{const r=route;if(!truck||!driving||!r?.raw||document.hidde
   }catch(e){r.checkedTo=last}},30000);
 function truckNote(){
   const el=$('truckNote'),r=route;el.hidden=!truck||!r;if(el.hidden)return;
-  const banned=r.truck.filter(tr.bad),t=r.unchecked?'⚠️ Znaki zakazu niesprawdzone. Trasa uwzględnia tylko wysokość, szerokość i masę.':(banned.length?'⛔ Nie udało się ominąć: '+banned.slice(0,3).map(v=>v.text+(v.name?' ('+v.name+')':'')).join('; ')+'. ':'✓ Brak znanych zakazów'+(isFinite(r.checkedTo)?' na pierwszych '+fmt(r.checkedTo):'')+'. ')+'Dane z OpenStreetMap mogą być niepełne, więc zawsze decydują znaki.';
+  const banned=r.truck.filter(tr.bad),t=r.unchecked?'Znaki zakazu niesprawdzone. Trasa uwzględnia tylko wysokość, szerokość i masę.':(banned.length?'Nie udało się ominąć: '+banned.slice(0,3).map(v=>v.text+(v.name?' ('+v.name+')':'')).join('; ')+'. ':'Brak znanych zakazów'+(isFinite(r.checkedTo)?' na pierwszych '+fmt(r.checkedTo):'')+'. ')+'Dane z OpenStreetMap mogą być niepełne, więc zawsze decydują znaki.';
   el.textContent=t;el.classList.toggle('bad',!!(banned.length||r.unchecked));
 }
 let stamps=0;
@@ -1089,15 +1107,16 @@ function setRoute(x){
   route={coords,cum,total:cum.at(-1),duration:x.duration,limits:speedLimitsFromLegs(x.legs),flow:ui.flowOf(x.legs),alerts:[],fixed:[],curves:[],incidents:mode==='car'?ev.incidentEvents(x.legs,coords,cum):[],truck:truck?x.truckLimits||[]:[],checkedTo:x.checkedTo??Infinity,unchecked:!!truck&&(x.unchecked||!x.truckLimits),raw:x,stamp:++stamps};alongNow=0;
   let at=0;route.steps=x.legs.flatMap(l=>l.steps).map(s=>{const o={...s,at};at+=s.distance;return o});
   Object.assign(route,ui.splitRoundabouts(route.steps));
-  loadAlerts();drawRoute();spoken='';$('share').hidden=false;$('test').disabled=$('clear').disabled=driving;$('go').textContent=driving?'STOP':'JEDŹ';updateNav(0);showPicks(x);truckNote();
+  loadAlerts();drawRoute();spoken='';$('share').hidden=false;$('test').disabled=$('clear').disabled=driving;$('go').textContent=driving?'Zakończ':'Jedź';updateNav(0);showPicks(x);truckNote();
 }
 // ile trasa traci dziś względem zwykłego dnia i ile zdarzeń na niej leży
-function delays(r){const late=Math.round((r.duration-(r.duration_typical||r.duration))/60),n=r.legs.reduce((s,l)=>s+(l.incidents||[]).filter(i=>i.type!=='congestion').length,0);return (late>=2?` · dziś +${late} min`:'')+(n?` · zdarzenia: ${n}`:'')}
+function delays(r){const late=Math.round((r.duration-(r.duration_typical||r.duration))/60),n=r.legs.reduce((s,l)=>s+(l.incidents||[]).filter(i=>i.type!=='congestion').length,0);return (late>=2?`, dziś ${late} min dłużej`:'')+(n?`, zdarzenia: ${n}`:'')}
 function showPicks(chosen){
   $('picks').textContent='';
   for(const o of options){
-    const b=document.createElement('button');b.textContent=`${o.name} · ${Math.ceil(o.r.duration/60)} min · ${fmt(o.r.distance)} · ok. ${o.l.toFixed(1).replace('.',',')} l${delays(o.r)}`;
-    if(truck&&(o.r.truckLimits||[]).some(tr.bad)){b.classList.add('banned');b.textContent+=' · ⛔ zakazy: '+o.r.truckLimits.filter(tr.bad).length}
+    const b=document.createElement('button'),t=document.createElement('b'),w=document.createElement('span'),n=document.createElement('strong'),d=document.createElement('small'),m=Math.ceil(o.r.duration/60);
+    t.textContent=m<60?m+' min':Math.floor(m/60)+' h '+m%60;n.textContent=o.name;d.textContent=`${fmt(o.r.distance)}, ok. ${o.l.toFixed(1).replace('.',',')} l${delays(o.r)}`;w.append(n,d);b.append(t,w);
+    if(truck&&(o.r.truckLimits||[]).some(tr.bad)){b.classList.add('banned');d.textContent+=', zakazy na trasie: '+o.r.truckLimits.filter(tr.bad).length}
     b.classList.toggle('on',o.r===chosen);
     b.onclick=()=>{if(o.id!=='alt'&&o.id!==pref&&options.length>1){pref=o.id;saveTravel()}setRoute(o.r)};
     $('picks').append(b);
@@ -1106,6 +1125,7 @@ function showPicks(chosen){
 /* pinezka celu: widać ją od razu po wyborze, przed startem można ją przesunąć */
 let pin=null;
 function showPin(){
+  document.body.classList.toggle('planned',!!dest);subLine();homeChips();
   if(!dest){pin?.remove();pin=null;return}
   if(!pin){
     const el=document.createElement('div');el.id='destPin';el.innerHTML='<svg viewBox="0 0 40 52"><path d="M20 51C20 51 37 31 37 19A17 17 0 0 0 3 19C3 31 20 51 20 51Z" fill="#ff3d9e" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="19" r="6.5" fill="#fff"/></svg>';
@@ -1118,19 +1138,19 @@ function previewDest(){
   if(!dest||driving)return;
   follow=false;showPin();
   map.flyTo({center:dest,zoom:18.3,pitch:52,bearing:0,duration:hav(pos,dest)>50000?2600:1800,padding:{top:80,bottom:$('bottom').offsetHeight+30,left:0,right:0}});
-  if(route)say('Sprawdź pinezkę. Jeśli stoi źle, przeciągnij ją, potem JEDŹ',true);
+  if(route)say('Pinezka stoi źle? Przeciągnij ją palcem',true);
 }
 async function replan(){
   showPin();if(!dest)return;
   if(!hasFix&&!saved)return say(gpsError||'Czekam na GPS, potem wyznaczę trasę',true);
   say('Wyznaczam trasę…');
-  try{await getRoute(dest);if($('status').textContent==='Wyznaczam trasę…')say('Trasa gotowa')}catch(e){route=null;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=true;say(friendly(e),true)}
+  try{await getRoute(dest);if($('status').textContent==='Wyznaczam trasę…')say('Trasa gotowa')}catch(e){route=null;options=[];$('picks').textContent='';drawRoute();$('go').textContent='Szukaj';$('test').disabled=true;say(friendly(e),true)}
 }
 function leaveTruck(){if(truck){truck=null;truckAvoid=[];carLayer.useVehicle()}}
 function applyMode(){
   document.body.classList.toggle('car',mode==='car');
   for(const b of $('modes').children)b.classList.toggle('on',b.dataset.m===(truck&&mode==='car'?'truck':mode));
-  document.body.classList.toggle('truck',!!truck&&mode==='car');$('truckEdit').hidden=!truck||mode!=='car';if(truck)$('truckEdit').textContent='⚙ '+tr.truckLabel(truck)+' · zmień';if(mode!=='car')$('truckNote').hidden=true;
+  document.body.classList.toggle('truck',!!truck&&mode==='car');$('truckEdit').querySelector('small').textContent=tr.truckLabel(truck||tr.cleanTruck(kept('navTruck',null)));$('veh').innerHTML=icon(truck&&mode==='car'?'truck':mode)+icon('up','tiny');subLine();if(mode!=='car')$('truckNote').hidden=true;
   for(const b of $('opts').children)b.classList.toggle('on',!!avoid[b.dataset.x]);
   // pieszo i rowerem pokazujemy też chodniki, alejki i ścieżki
   if(ready){map.setConfigProperty('basemap','showPedestrianRoads',mode!=='car'&&!busView);map.setConfigProperty('basemap','showRoadLabels',!view3d||busView||CONFIG.streetLabelsIn3D);if(map.getLayer('route'))map.setPaintProperty('route','line-offset',metres(MODES[mode].lane))}
@@ -1145,7 +1165,7 @@ for(const b of $('modes').children)b.onclick=()=>{
 function showTruck(){
   let t=tr.cleanTruck(truck||kept('navTruck',null));const el=$('truckBox');
   const draw=()=>{
-    el.textContent='';const head=document.createElement('header'),h=document.createElement('b'),x=document.createElement('button');h.textContent='Twoja ciężarówka';x.textContent='✕';x.setAttribute('aria-label','Zamknij');x.onclick=()=>el.hidden=true;head.append(h,x);
+    el.textContent='';const head=document.createElement('header'),h=document.createElement('b'),x=document.createElement('button');h.textContent='Twoja ciężarówka';x.innerHTML=icon('close');x.setAttribute('aria-label','Zamknij');x.onclick=()=>el.hidden=true;head.append(h,x);
     const ps=document.createElement('div');ps.className='presets';for(const [id,p] of Object.entries(tr.PRESETS)){const b=document.createElement('button');b.textContent=p.name;b.classList.toggle('on',t.preset===id);b.onclick=()=>{t=tr.cleanTruck({preset:id});draw()};ps.append(b)}
     const f=document.createElement('div');f.className='fields';
     for(const [k,name,unit,lo,hi] of tr.FIELDS){const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input'),u=document.createElement('em');s.textContent=name;i.inputMode='decimal';i.value=String(t[k]).replace('.',',');i.dataset.k=k;i.setAttribute('aria-label',`${name}, od ${lo} do ${hi} ${unit}`);i.onchange=()=>{t=tr.cleanTruck({...t,[k]:i.value});i.value=String(t[k]).replace('.',',')};i.onfocus=()=>i.select();u.textContent=unit;l.append(s,i,u);f.append(l)}
@@ -1155,14 +1175,14 @@ function showTruck(){
   };
   draw();el.hidden=false;
 }
-$('truckEdit').onclick=()=>{if(!driving)showTruck()};
+$('truckEdit').onclick=()=>{if(!driving){showMenu(false);showTruck()}};
 for(const b of $('opts').children)b.onclick=()=>{avoid[b.dataset.x]=!avoid[b.dataset.x];saveTravel();applyMode();replan()};
 let stageNow='',warned=new Set(),nextStep=null;
 // czas i godzina dojazdu: co sekundę, także na postoju i między odczytami GPS, niezależnie od reszty HUD-u
 function updateEta(){
   if(!route)return;
   const left=Math.max(0,route.total-alongNow),sec=ui.remaining(route,alongNow),min=Math.max(1,Math.ceil(sec/60)),cameras=route.alerts.filter(a=>(a.kind==='camera'||a.kind==='section')&&a.at>alongNow).length;
-  const title=new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),sub=(min<60?min+' min':Math.floor(min/60)+' h '+min%60+' min')+' · '+fmt(left)+(cameras?` · ${cameras} fotorad.`:'');
+  const title=new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),sub=(min<60?min+' min':Math.floor(min/60)+' h '+min%60+' min')+' · '+fmt(left)+(cameras&&!driving?` · ${cameras} fotorad.`:'');
   if($('title').textContent!==title)$('title').textContent=title;if($('sub').textContent!==sub)$('sub').textContent=sub;
 }
 setInterval(updateEta,1000);
@@ -1194,7 +1214,7 @@ function updateNav(at){
   if(driving&&!testing){const past=route.alerts.find(e=>e.report&&!e.mine&&at-e.at>25&&at-e.at<160&&!asked.has(e.id));if(past){asked.add(past.id);ask({title:ev.KINDS[past.kind].name+': nadal tu jest?',yes:'Tak',no:'Nie ma',ms:12000,onYes:()=>reports.vote(past.report,true,device),onNo:()=>{reports.vote(past.report,false,device);mergeEvents()}})}}
   const M=MODES[mode],key=next.at+(toTurn<M.now?'b':'a');
   if(driving&&toTurn<M.warn&&key!==spoken){spoken=key;speak((toTurn<M.now?'':'Za '+Math.round(toTurn/50)*50+' metrów, ')+t)}
-  if(left<M.arrive&&driving){speak('Jesteś na miejscu');stop();say('Jesteś na miejscu 🏁')}
+  if(left<M.arrive&&driving){speak('Jesteś na miejscu');stop();say('Jesteś na miejscu')}
 }
 /* pytanie do kierowcy: dwa duże przyciski, samo znika */
 let offerQuiet=0,trip=null,tripAt=null,tripMetres=0;const asked=new Set(),sectionNow=ev.createSection();
@@ -1209,15 +1229,15 @@ const device=(()=>{let d=null;try{d=localStorage.getItem('navDevice');if(!d){d=c
 const reports=createReports({url:CONFIG.services.reports,getJson,load:()=>{try{return JSON.parse(localStorage.getItem('navReports'))}catch(e){return []}},save:v=>{try{localStorage.setItem('navReports',JSON.stringify(v))}catch(e){}}});
 setInterval(async()=>{if(document.hidden||!hasFix||mode!=='car')return;if(await reports.refresh(pos))mergeEvents()},5000);
 function showEvents(){
-  const el=$('events');el.textContent='';const head=document.createElement('header'),h=document.createElement('b'),x=document.createElement('button');h.textContent='Zgłoś';x.textContent='✕';x.setAttribute('aria-label','Zamknij');x.onclick=()=>el.hidden=true;head.append(h,x);
+  const el=$('events');el.textContent='';const head=document.createElement('header'),h=document.createElement('b'),x=document.createElement('button');h.textContent='Zgłoś';x.innerHTML=icon('close');x.setAttribute('aria-label','Zamknij');x.onclick=()=>el.hidden=true;head.append(h,x);
   const grid=document.createElement('div');grid.className='grid';
-  for(const [type,t] of Object.entries(REPORTS)){const b=document.createElement('button');b.innerHTML=`<i>${t.icon}</i>`;b.append(t.name);b.onclick=()=>sendReport(type);grid.append(b)}
+  for(const [type,t] of Object.entries(REPORTS)){const b=document.createElement('button');b.innerHTML=`<i class="k-${type}">${icon(type)}</i>`;b.append(t.name);b.onclick=()=>sendReport(type);grid.append(b)}
   el.append(head,grid);
   const next=(route?.alerts||[]).filter(e=>e.end>=alongNow&&ev.KINDS[e.kind].rank>0).slice(0,8);
   if(next.length){
     const p=document.createElement('h4');p.textContent='Przed Tobą';el.append(p);const rows=document.createElement('div');rows.className='rows';
     for(const e of next){const k=ev.KINDS[e.kind],d=Math.max(0,e.at-alongNow),r=document.createElement('div'),i=document.createElement('i'),t=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small'),m=document.createElement('em');
-      i.style.background=k.bg;i.textContent=k.icon;n.textContent=k.name+(e.limit?' · '+e.limit:e.advise?' · zalecane '+e.advise:'');s.textContent=[e.text,e.end-e.at>150?'długość '+fmt(e.end-e.at):'',e.votes?e.votes+(e.votes===1?' zgłoszenie':' zgłoszenia')+(e.mine?' (Twoje)':''):''].filter(Boolean).join(' · ');m.textContent=d?fmt(d):'teraz';t.append(n,s);r.append(i,t,m);rows.append(r)}
+      i.style.background=k.bg;i.style.color=k.fg||'#111';i.innerHTML=icon(e.kind);n.textContent=k.name+(e.limit?' · '+e.limit:e.advise?' · zalecane '+e.advise:'');s.textContent=[e.text,e.end-e.at>150?'długość '+fmt(e.end-e.at):'',e.votes?e.votes+(e.votes===1?' zgłoszenie':' zgłoszenia')+(e.mine?' (Twoje)':''):''].filter(Boolean).join(' · ');m.textContent=d?fmt(d):'teraz';t.append(n,s);r.append(i,t,m);rows.append(r)}
     el.append(rows);
   }
   const f=document.createElement('p');f.textContent=reports.shared?'Zgłoszenie zobaczą inni kierowcy. Wysyłamy miejsce i kierunek, bez Twoich danych.':'Zgłoszenia zostają na razie tylko w tym telefonie. Wypadki i roboty na trasie pochodzą z danych Mapboxa.';el.append(f);el.hidden=false;
@@ -1234,7 +1254,7 @@ setInterval(()=>{
   if(!ready)return;const seen=new Set(),reach=view3d?450:40000;
   if(route&&!busView&&!quietMode)for(const e of route.alerts.filter(e=>e.at>alongNow-10&&e.at<alongNow+reach&&ev.KINDS[e.kind].rank>(view3d?3:2)).slice(0,view3d?2:14)){
     seen.add(e.id);if(eventPins.has(e.id))continue;
-    const el=document.createElement('div');el.className='evPin';el.style.background=ev.KINDS[e.kind].bg;el.textContent=ev.KINDS[e.kind].icon;el.title=ev.KINDS[e.kind].name;
+    const el=document.createElement('div');el.className='evPin';el.style.background=ev.KINDS[e.kind].bg;el.style.color=ev.KINDS[e.kind].fg||'#111';el.innerHTML=icon(e.kind);el.title=ev.KINDS[e.kind].name;
     eventPins.set(e.id,new mapboxgl.Marker({element:el,anchor:'bottom'}).setLngLat(e.position).addTo(map));
   }
   for(const [k,m] of eventPins)if(!seen.has(k)){m.remove();eventPins.delete(k)}
@@ -1248,16 +1268,31 @@ $('share').onclick=async()=>{
 };
 /* Dom, Praca i ostatnie cele */
 let slotWanted=null;
+function askSlot(slot){openSearch();slotWanted=slot;$('q').placeholder='Adres: '+SLOTS[slot].toLowerCase();$('results').textContent=''}
+/* skróty na ekranie startowym */
+function homeChips(){
+  if(driving||dest)return;const box=$('chips'),slots=kept('navSlots',{}),list=[];
+  if(parkSpot&&(!hasFix||hav(pos,parkSpot.ll)>60))list.push(['parking','Do auta',()=>$('parked').onclick()]);
+  for(const s of ['home','work'])list.push([s,SLOTS[s],()=>{const v=kept('navSlots',{})[s];v?goTo(SLOTS[s],v.ll):askSlot(s)},!slots?.[s]]);
+  for(const r of kept('navRecent',[]).slice(0,4))list.push(['clock',r.name,()=>goTo(r.name,r.ll)]);
+  const key=JSON.stringify(list.map(x=>[x[0],x[1],!!x[3]]));if(box.dataset.k===key)return;box.dataset.k=key;box.textContent='';
+  for(const [i,name,f,empty] of list){const b=document.createElement('button');b.innerHTML=icon(i);const t=document.createElement('span');t.textContent=name;b.append(t);if(empty){b.classList.add('empty');b.insertAdjacentHTML('beforeend',icon('plus','tiny'));b.setAttribute('aria-label',name+': ustaw adres')}b.onclick=f;box.append(b)}
+}
+function subLine(){$('destSub').textContent=mode==='car'?truck?'Ciężarówka '+tr.truckLabel(truck):'Samochodem':mode==='bike'?'Rowerem':'Pieszo'}
+function showMenu(on){
+  const m=$('menu');if(on&&driving)return;m.hidden=!on;document.body.classList.toggle('menu',on);if(!on)return;
+  const s=kept('navSlots',{});for(const [id,k] of [['setHome','home'],['setWork','work']])$(id).querySelector('small').textContent=s?.[k]?.name||'Ustaw adres';m.firstElementChild.scrollTop=0;$('menuClose').focus({preventScroll:true});
+}
 async function goTo(name,ll){
   clearTimeout(typing);searchSeq++;$('q').blur();say('');via=null;$('results').textContent='';$('q').value=name;document.body.classList.remove('searching');$('destName').textContent=name;
   if(slotWanted){const s=kept('navSlots',{});s[slotWanted]={name,ll};keep('navSlots',s);say(SLOTS[slotWanted]+' zapisane: '+name);slotWanted=null}else keep('navRecent',addRecent(kept('navRecent',[]),{name,ll}));
-  dest=ll;truckAvoid=[];const goal=dest;await replan();if(dest===goal)previewDest();
+  document.body.classList.remove('vehs');dest=ll;truckAvoid=[];const goal=dest;await replan();if(dest===goal)previewDest();
 }
 function quick(){
   $('results').textContent='';slotWanted=null;$('q').placeholder='Adres, sklep, galeria…';
   for(const f of quickPlaces(kept('navSlots',{}),kept('navRecent',[]))){
     const row=document.createElement('div');row.className='quick';const b=document.createElement('button'),t=document.createElement('span'),n=document.createElement('strong'),s=document.createElement('small');
-    n.textContent=(f.slot==='home'?'🏠 ':f.slot==='work'?'💼 ':'🕘 ')+f.name;s.textContent=[f.where,f.ll&&hasFix?fmt(hav(pos,f.ll)):''].filter(Boolean).join(' · ');t.append(n,s);b.append(t);
+    n.textContent=f.name;b.innerHTML=icon(f.slot||'clock');s.textContent=[f.where,f.ll&&hasFix?fmt(hav(pos,f.ll)):''].filter(Boolean).join(' · ');t.append(n,s);b.append(t);
     const set=()=>{slotWanted=f.slot;$('q').placeholder='Adres: '+f.name.toLowerCase();$('results').textContent='';$('q').focus()};
     b.onclick=()=>f.ll?goTo(f.slot?f.name:f.name,f.ll):set();row.append(b);
     if(f.slot&&f.ll){const c=document.createElement('button');c.className='edit';c.textContent='Zmień';c.setAttribute('aria-label','Zmień adres: '+f.name);c.onclick=set;row.append(c)}
@@ -1294,22 +1329,28 @@ $('q').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>search(true),350)
 function start(test){
   setTimeout(updateCity,0);
   bus.unfollow();bus.close();driving=true;testing=test;testAt=0;if(test)speed=MODES[mode].test*.5;follow=true;spoken='';say('');pin?.setDraggable?.(false);
-  document.body.classList.add('nav');document.body.classList.remove('open','searching');$('go').textContent='STOP';$('test').disabled=$('clear').disabled=true;
+  document.body.classList.add('nav');document.body.classList.remove('open','searching');$('go').textContent='Zakończ';$('test').disabled=$('clear').disabled=true;
   keepAwake();warned=new Set();asked.clear();trip=createTripRecorder(Date.now());tripAt=null;tripMetres=0;warnRoad(true);if(!test){saveSession();driveStart($('destName').textContent)}$('resume').hidden=true;speak('Ruszamy');drawTrail();
 }
-function stop(){const testingWas=testing;if(driving&&!testing&&trip&&tripMetres>300){const t=summaryText(trip.finish(Date.now()));setTimeout(()=>ask({title:'Podsumowanie jazdy',text:t,yes:'OK',ms:30000}),600)}trip=null;$('section').hidden=true;$('events').hidden=true;if(!testing){clearSession();driveStop()}if(tierWaiting)setTimeout(applyTier,0);driving=testing=false;pin?.setDraggable?.(true);speed=0;document.body.classList.remove('nav');stageNow='';delete document.body.dataset.stage;$('go').textContent=route?'JEDŹ':'SZUKAJ';$('test').disabled=$('clear').disabled=!route;wake?.release().catch(()=>{});signalNow=null;if(!testingWas&&hasFix&&mode==='car')savePark(pos.slice());drawTrail();keep('navTrail',trail.points)}
+function stop(){const testingWas=testing;if(driving&&!testing&&trip&&tripMetres>300){const t=summaryText(trip.finish(Date.now()));setTimeout(()=>ask({title:'Podsumowanie jazdy',text:t,yes:'OK',ms:30000}),600)}trip=null;$('section').hidden=true;$('events').hidden=true;if(!testing){clearSession();driveStop()}if(tierWaiting)setTimeout(applyTier,0);driving=testing=false;pin?.setDraggable?.(true);speed=0;document.body.classList.remove('nav');stageNow='';delete document.body.dataset.stage;$('go').textContent=route?'Jedź':'Szukaj';$('test').disabled=$('clear').disabled=!route;wake?.release().catch(()=>{});signalNow=null;if(!testingWas&&hasFix&&mode==='car')savePark(pos.slice());drawTrail();keep('navTrail',trail.points)}
 const openSearch=()=>{bus.close();document.body.classList.add('searching');document.body.classList.remove('open');$('q').value='';quick();$('q').focus()};
 $('open').onclick=openSearch;
+/* przełączniki: jeden stan, dowolnie wiele miejsc, w których go widać */
+$('veh').onclick=()=>{const on=document.body.classList.toggle('vehs');$('veh').setAttribute('aria-expanded',on)};
+for(const b of document.querySelectorAll('[data-tap]'))b.onclick=()=>{const to=b.dataset.tap;if(b.id!=='quietRow')showMenu(false);$(to).click()};
+$('menuOpen').onclick=()=>showMenu(true);$('menuClose').onclick=()=>showMenu(false);
+$('setHome').onclick=()=>{showMenu(false);askSlot('home')};$('setWork').onclick=()=>{showMenu(false);askSlot('work')};
+addEventListener('keydown',e=>{if(e.key==='Escape')showMenu(false)});$('ver').textContent=CONFIG.app.name+', wersja 45';
 $('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
-$('clear').onclick=()=>{stop();$('truckNote').hidden=true;truckAvoid=[];$('share').hidden=true;route=null;dest=null;showPin();follow=true;via=null;routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent='Nawigacja 3D';$('title').textContent='Wybierz cel';$('sub').textContent='Dotknij SZUKAJ';document.body.classList.remove('open')};
+$('clear').onclick=()=>{stop();$('truckNote').hidden=true;truckAvoid=[];$('share').hidden=true;route=null;dest=null;showPin();follow=true;via=null;routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='Szukaj';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent=CONFIG.app.name;$('title').textContent=$('sub').textContent='';document.body.classList.remove('vehs');document.body.classList.remove('open')};
 // karta: dotknięcie lub pociągnięcie w górę pokazuje dodatkowe opcje
 let grabY=null;
-$('head').onpointerdown=e=>{grabY=e.clientY;$('head').setPointerCapture(e.pointerId)};
+$('head').onpointerdown=e=>{if(e.target.closest('button'))return;grabY=e.clientY;$('head').setPointerCapture(e.pointerId)};
 $('head').onpointerup=e=>{if(grabY===null)return;const dy=e.clientY-grabY;grabY=null;document.body.classList.toggle('open',dy<-20?true:dy>20?false:!document.body.classList.contains('open'))};
-new ResizeObserver(()=>document.documentElement.style.setProperty('--bh',$('bottom').offsetHeight+'px')).observe($('bottom'));
+new ResizeObserver(()=>document.documentElement.style.setProperty('--bhr',$('bottom').offsetHeight+'px')).observe($('bottom'));
 $('test').onclick=()=>start(true);
-$('cam').onclick=()=>{view3d=!view3d;follow=true;$('camLabel').textContent=view3d?'2D':'3D';document.body.classList.toggle('three',view3d);applyMode();lookNow='';applyLook();if(view3d)miniMap.resize()};
+$('cam').onclick=()=>{view3d=!view3d;follow=true;$('camLabel').textContent=view3d?'2D':'3D';showMenu(false);document.body.classList.toggle('three',view3d);applyMode();lookNow='';applyLook();if(view3d)miniMap.resize()};
 document.body.classList.add('three');applyMode();applyTheme();
 setInterval(applyLook,60000);
 // drzewa dorysowują się po wczytaniu kafli i co ok. 100 m jazdy
@@ -1348,13 +1389,12 @@ map.on('webglcontextlost',()=>{
   if(Date.now()-t>120000)setTimeout(()=>location.reload(),1500);
 });
 const gpsOk=createGpsFilter(),reverseWatch=ui.createReverse(),parkWatch=createParkWatch();
-const kept=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* ślad ostatniej jazdy i miejsce parkowania: tylko w tym telefonie */
 const trail=createTrail(kept('navTrail',[]));let parkSpot=kept('navPark',null),trailAt=0;
 function saveTrail(){if(Date.now()-trailAt<8000)return;trailAt=Date.now();keep('navTrail',trail.points);drawTrail()}
 function savePark(ll){parkSpot={ll,t:Date.now()};keep('navPark',parkSpot);parkLabel();say('Zapisałem miejsce parkowania')}
-function parkLabel(){const d=parkSpot&&hasFix?hav(pos,parkSpot.ll):0;$('parked').hidden=!parkSpot;if(parkSpot)$('parked').textContent='P · Wróć do auta'+(d>30?' · '+fmt(d):'')}
-$('parked').onclick=()=>{if(!parkSpot)return;if(driving)stop();via=null;leaveTruck();mode='walk';saveTravel();follow=true;applyMode();dest=parkSpot.ll;$('destName').textContent='Zaparkowane auto';document.body.classList.remove('open');replan()};
+function parkLabel(){const d=parkSpot&&hasFix?hav(pos,parkSpot.ll):0;$('parked').hidden=!parkSpot;if(parkSpot)$('parked').querySelector('small').textContent=d>30?fmt(d)+' stąd':'Jesteś obok';homeChips()}
+$('parked').onclick=()=>{if(!parkSpot)return;showMenu(false);if(driving)stop();via=null;leaveTruck();mode='walk';saveTravel();follow=true;applyMode();dest=parkSpot.ll;$('destName').textContent='Zaparkowane auto';document.body.classList.remove('open');replan()};
 setInterval(parkLabel,5000);
 // ślad widać na radarze w podglądzie, w czasie prowadzenia nie przeszkadza
 function drawTrail(){
@@ -1444,14 +1484,14 @@ const poi=initPlaces({map,store,getJson,getPos:()=>pos,getHeading:()=>shownHeadi
   if(dest){via=to;say('Dodaję przystanek: '+name);follow=true;replan()}else{dest=to;$('destName').textContent=name;replan().then(()=>{if(dest===to)previewDest()})}
 }});
 /* tryb cichy: jeden przycisk gasi miejsca, etykiety i ślad; zostaje trasa, prędkość i ostrzeżenia */
-function setQuiet(on){quietMode=on;keep('navQuiet',on);document.body.classList.toggle('quiet',on);$('sheet').hidden=true;poi.refresh();drawTrail()}
-$('quiet').hidden=!feat.stealth;
+function setQuiet(on){quietMode=on;sw('quiet',on);keep('navQuiet',on);document.body.classList.toggle('quiet',on);$('sheet').hidden=true;poi.refresh();drawTrail()}
+$('quiet').hidden=$('quietRow').hidden=!feat.stealth;
 $('quiet').onclick=()=>{setQuiet(!quietMode);say(quietMode?'Tryb cichy: tylko trasa i ostrzeżenia':'Miejsca i etykiety znów widoczne')};
 /* czysta szyba: w czasie jazdy zostaje trasa, manewr, pasy, ostrzeżenia i prędkość; dotknięcie mapy pokazuje resztę na 6 s */
-function setGlass(on){keep('navGlass',on);document.body.classList.toggle('glass',on);$('glass').textContent=on?'◻ Czysta szyba: wł.':'◻ Czysta szyba';$('glass').setAttribute('aria-pressed',on)}
+function setGlass(on){keep('navGlass',on);document.body.classList.toggle('glass',on);sw('glass',on)}
 $('glass').onclick=()=>{const on=!document.body.classList.contains('glass');setGlass(on);if(on){document.body.classList.remove('open','peek');say('Czysta szyba: dotknij mapy, aby na chwilę pokazać przyciski')}};
 setGlass(!!kept('navGlass',false));
-setQuiet(feat.stealth&&kept('navQuiet',false));parkLabel();
+setQuiet(feat.stealth&&kept('navQuiet',false));voiceOn=!!kept('navVoice',false);sw('voice',voiceOn);homeChips();parkLabel();
 
 setInterval(()=>{
   const name=view3d&&!busView&&(hasFix||testing)?streetName(cityData?.elements||[],shown,shownHeading):null;
@@ -1537,8 +1577,8 @@ function drawRadar(){
   radarZoomNow+=(want-radarZoomNow)*.12;
   miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:radarZoomNow,padding:{top:(cy-h/2)*2,bottom:0,left:0,right:0}});
   const items=[...poi.radar(CONFIG.radar.pois).map(x=>({p:x.p,key:x.p.join(),bg:x.bg,fg:x.fg,ring:'#ffffff88',text:x.text,shop:true})),
-    ...(route?.alerts||[]).filter(a=>a.at>alongNow-20&&a.at<alongNow+3000).filter(a=>a.kind!=='bump').slice(0,5).map(a=>({p:a.position,key:'a'+a.id,bg:ev.KINDS[a.kind].bg,fg:'#111',ring:'#111',text:ev.KINDS[a.kind].icon}))];
-  if(dest)items.push({p:dest,key:'cel',bg:'#ff3d9e',fg:'#fff',ring:'#fff',text:'⚑'});
+    ...(route?.alerts||[]).filter(a=>a.at>alongNow-20&&a.at<alongNow+3000).filter(a=>a.kind!=='bump').slice(0,5).map(a=>({p:a.position,key:'a'+a.id,bg:ev.KINDS[a.kind].bg,fg:ev.KINDS[a.kind].fg||'#111',ring:'#111',text:a.kind,svg:true}))];
+  if(dest)items.push({p:dest,key:'cel',bg:'#ff3d9e',fg:'#fff',ring:'#fff',text:'flag',svg:true});
   if(parkSpot&&!driving)items.push({p:parkSpot.ll,key:'park',bg:'#1b4fa0',fg:'#fff',ring:'#fff',text:'P'});
   const spots=items.map(x=>({...x,s:ui.radarSpot(x.p,shown,shownHeading,radarZoomNow,[w,h],[w/2,cy])})).map(x=>({...x,x:x.s.x,y:x.s.y}));
   // cel, parking i ostrzeżenia mają pierwszeństwo; marki skupiamy, a wybór zmieniamy najwyżej co sekundę, żeby nie migały
@@ -1549,7 +1589,7 @@ function drawRadar(){
   for(const x of [...first,...shops]){
     seen.add(x.key);let el=blips.get(x.key);
     if(!el){el=document.createElement('i');el.className=x.shop?'shop':'';el.style.cssText=x.shop?`border-color:${x.bg}`:`background:${x.bg};color:${x.fg};border-color:${x.ring}`;blips.set(x.key,el);$('blips').append(el)}
-    const text=x.count>1?String(x.count):x.text;if(el.textContent!==text){el.textContent=text;el.classList.toggle('many',x.count>1)}
+    const text=x.count>1?String(x.count):x.text;if(el.dataset.t!==text){el.dataset.t=text;if(x.svg)el.innerHTML=icon(text);else el.textContent=text;el.classList.toggle('many',x.count>1)}
     el.style.transform=`translate(${x.x-8}px,${x.y-8}px) scale(${x.s.edge?.72:1})`;el.style.opacity=x.s.edge?.7:1;
   }
   for(const [k,el] of blips)if(!seen.has(k)){el.remove();blips.delete(k)}
@@ -1580,13 +1620,13 @@ requestAnimationFrame(frame);
 function applyTier(){
   if(driving){tierWaiting=true;return}tierWaiting=false;
   feat=flagsFor(ent.state.tier);photo=photoWish&&feat.photo;photoLabel();carLayer.auto?.setDetail(feat.carDetail);
-  $('quiet').hidden=!feat.stealth;if(!feat.stealth&&quietMode)setQuiet(false);weatherAt=0;
-  $('proOpen').textContent=ent.state.tier==='pro'?'★ PRO'+(CONFIG.release?'':' (podgląd)'):'★ Wersja PRO';
+  $('quiet').hidden=$('quietRow').hidden=!feat.stealth;if(!feat.stealth&&quietMode)setQuiet(false);weatherAt=0;
+  { const on=ent.state.tier==='pro';$('proName').textContent=on?'Masz wersję PRO':'Przejdź na PRO';$('proSub').textContent=CONFIG.release?on?'Dziękujemy za wsparcie':'Lepsza grafika, kamera i paczki regionów':'Wersja testowa: oba warianty za darmo' }
   if(photo&&map.getSource('ground-sat')&&!map.getSource('ground-orto'))addGround();
   dropHome();cityAt=null;lookNow='';applyLook();poi.refresh();map.triggerRepaint();
 }
 const pro=initPro({ent,release:CONFIG.release,billing,products:CONFIG.billing.products,driving:()=>driving,say,packs:{source:regions,store:packStore}});
-$('proOpen').onclick=()=>pro.open();
+$('proOpen').onclick=()=>{showMenu(false);pro.open()};
 ent.onChange(applyTier);ent.load().then(()=>{applyTier();return ent.refresh()}).catch(e=>console.warn('[pro]',e));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!driving)ent.refresh().catch(()=>{})});
 

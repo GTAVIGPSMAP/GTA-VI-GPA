@@ -1,7 +1,9 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
+import {icon} from './icons.js?v=45';
+const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=44';
+import {CONFIG} from './config.js?v=45';
 const DATA=CONFIG.services.buses;
 const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
@@ -364,7 +366,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
     for(const [v,d] of list){
       const {line,head}=info(v.trip),row=el('div','',null,'dep'),mid=el('div','');
       mid.append(el('b','→ '+head),el('span',km(d)+' od Ciebie',null,'live'));
-      row.onclick=()=>showVehicle(v.trip);row.setAttribute('role','button');row.append(el('i',line),mid,el('span','📍',null,'pin'));box.append(row);
+      row.onclick=()=>showVehicle(v.trip);row.setAttribute('role','button');row.append(el('i',line),mid,pinIcon());box.append(row);
     }
     if(stop&&plan.length&&meta){
       const mine=departures(plan,meta.days,updates,stop[0],new Date()).filter(d=>info(d.trip).line.toUpperCase()===q).slice(0,6);
@@ -396,7 +398,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
       const when=el('div','',null,'when');when.append(el('b',clock),el('span',mins<1?'teraz':'za '+mins+' min'));
       row.append(el('i',line),mid,when);
       // dotknięcie kursu pokazuje, gdzie teraz jest
-      row.onclick=()=>showRide(d);row.setAttribute('role','button');row.append(el('span','📍',null,'pin'));
+      row.onclick=()=>showRide(d);row.setAttribute('role','button');row.append(pinIcon());
       box.append(row);
     }
   }
@@ -452,7 +454,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
     const late=delay===null?'wg rozkładu':Math.abs(delay)<60?'na czas':Math.round(Math.abs(delay)/60)+(delay>0?' min spóźnienia':' min przed czasem');
     const toMe=ride.here<0?-1:Math.round((ride.base+ride.mins[ride.here]*60000+(delay||0)*1000-Date.now())/60000);
     $('rideTitle').textContent=`${ride.line} → ${ride.head}`;
-    $('rideInfo').textContent=(live?'🟢 GPS pojazdu':'🕒 pozycja z rozkładu')+' · '+late;
+    $('rideInfo').textContent=(live?'GPS pojazdu':'pozycja z rozkładu')+' · '+late;
     $('rideNext').textContent=(spot.waiting&&!live?`Jeszcze nie wyjechał, rusza o ${hhmm(ride.mins[0])}`:spot.done&&!live?'Kurs zakończony':`Następny: ${ride.names[spot.next]} ${hhmm(ride.mins[spot.next])}`)
       +(toMe>=0?` · na Twoim przystanku za ${toMe} min`:'');
   }

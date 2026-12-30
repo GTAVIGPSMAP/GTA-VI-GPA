@@ -1,11 +1,12 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
+import {icon} from './icons.js?v=45';
 import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './lib/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './lib/adapters/osm.js';
-import {CONFIG} from './config.js?v=44';
+import {CONFIG} from './config.js?v=45';
 import {isOpen} from './lib/poi/openingHours.js';
 import {distance,project} from './lib/geo.js';
-import {offRoadLngLat} from './roadside.js?v=44';
-import {thin} from './drive-ui.js?v=44';
+import {offRoadLngLat} from './roadside.js?v=45';
+import {thin} from './drive-ui.js?v=45';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
@@ -86,7 +87,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   let radarAt=0,radarNow=[];
   let near=[],along=[],nearKey='',corrKey='',busy=false,retry=0,filter='all',selected=null,markers=new Map(),on=true,exactCache=new Map();
   try{on=localStorage.getItem('navBrands')!=='0'}catch(e){}
-  const label=()=>$('brands').textContent=on?'Miejsca: wł.':'Miejsca: wył.';label();
+  const label=()=>{$('brands').setAttribute('role','switch');$('brands').setAttribute('aria-checked',on)};label();
   $('brands').onclick=()=>{on=!on;try{localStorage.setItem('navBrands',on?'1':'0')}catch(e){}label();draw()};
   const all=()=>{const m=new Map();for(const p of [...near,...along])m.set(p.id,p);return [...m.values()]};
   // własne kafle, a publiczny Overpass wyłącznie w wersji testowej
@@ -137,7 +138,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   function list(){
     const cats=FILTERS.find(f=>f[0]===filter)[2],r=getRoute(),here=getPos();
     const rows=(r?stops():all().filter(p=>WEIGHT[p.category]>=1&&isOpen(p,new Date())!==false).map(poi=>({poi,ahead:distance(here,poi.position)})).filter(x=>x.ahead<3000).sort((a,b)=>a.ahead-b.ahead)).filter(s=>!cats||cats.includes(s.poi.category)).slice(0,12);
-    $('sheet').innerHTML=`<header><b>${r?'Po trasie':'W pobliżu'}</b><button data-x aria-label="Zamknij">✕</button></header><nav>${FILTERS.map(([id,n])=>`<button data-f="${id}" class="${id===filter?'on':''}">${n}</button>`).join('')}</nav>
+    $('sheet').innerHTML=`<header><b>${r?'Po trasie':'W pobliżu'}</b><button data-x aria-label="Zamknij">${icon('close')}</button></header><nav>${FILTERS.map(([id,n])=>`<button data-f="${id}" class="${id===filter?'on':''}">${n}</button>`).join('')}</nav>
       <div class="rows">${rows.map((s,i)=>`<button data-i="${i}">${mark(s.poi)}<div><b>${esc(s.poi.name)}</b><small>${fmt(s.ahead)}${s.eta?' · za '+mins(s.eta):''}</small></div>${s.detour?`<em data-d="${i}">ok. +${mins(s.detour)}</em>`:''}</button>`).join('')||`<p>${busy?'Szukam…':'Nic tu nie znalazłem. Spróbuj innego filtra.'}</p>`}</div>`;
     $('sheet').querySelector('[data-x]').onclick=()=>$('sheet').hidden=true;
     for(const b of $('sheet').querySelectorAll('[data-f]'))b.onclick=()=>{filter=b.dataset.f;list()};

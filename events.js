@@ -1,27 +1,27 @@
 // Zdarzenia na trasie w jednej liście: fotoradary, odcinkowe pomiary, wypadki, roboty, zamknięcia, przejazdy, progi, ostre zakręty, zgłoszenia.
 // Czysta logika: bez mapy i DOM. Każde zdarzenie: {id, kind, at, end, position, limit?, text?, source}
 import {project,distance} from './lib/geo.js';
-import {thin} from './drive-ui.js?v=44';
-/** name: napis, say: lektor (null = bez głosu), lead: ile sekund wcześniej, min/max w metrach, icon/bg: kropka na radarze. */
+import {thin} from './drive-ui.js?v=45';
+/** name: napis, say: lektor (null = bez głosu), lead: ile sekund wcześniej, min/max w metrach, bg/fg: kolory znacznika (ikona o tej samej nazwie jest w icons.js). */
 export const KINDS={
-  ban:      {name:'Zakaz dla Twojego pojazdu',say:'Uwaga, zakaz dla Twojego pojazdu',lead:70,min:900,max:3000,icon:'⛔',bg:'#e5323b',rank:10},
-  tight:    {name:'Ograniczenie',say:'Uwaga, ograniczenie dla ciężarówek',lead:35,min:500,max:1500,icon:'↕',bg:'#ffd23f',rank:5},
-  closure:  {name:'Droga zamknięta',say:'Droga zamknięta',lead:60,min:800,max:3000,icon:'⛔',bg:'#e5323b',rank:9},
-  accident: {name:'Wypadek',say:'Uwaga, wypadek',lead:45,min:600,max:2500,icon:'!',bg:'#e5323b',rank:8},
-  hazard:   {name:'Zagrożenie',say:'Uwaga, zagrożenie na drodze',lead:35,min:400,max:1800,icon:'!',bg:'#ff8a1f',rank:7},
-  section:  {name:'Odcinkowy pomiar',say:'Odcinkowy pomiar prędkości',lead:35,min:500,max:1800,icon:'⇥',bg:'#ffd23f',rank:6},
-  camera:   {name:'Fotoradar',say:'Fotoradar',lead:28,min:400,max:1400,icon:'📷',bg:'#ffd23f',rank:6},
-  redlight: {name:'Kamera na światłach',say:'Kamera na światłach',lead:20,min:300,max:700,icon:'◉',bg:'#ffd23f',rank:5},
-  police:   {name:'Kontrola drogowa',say:'Zgłoszona kontrola drogowa',lead:35,min:500,max:1800,icon:'K',bg:'#3d7bff',rank:5},
-  works:    {name:'Roboty drogowe',say:'Roboty drogowe',lead:35,min:400,max:1800,icon:'▲',bg:'#ff8a1f',rank:4},
-  lane:     {name:'Zwężenie',say:'Zwężenie jezdni',lead:35,min:400,max:1500,icon:'▲',bg:'#ff8a1f',rank:4},
-  shoulder: {name:'Auto na poboczu',say:'Auto na poboczu',lead:30,min:400,max:1200,icon:'!',bg:'#ff8a1f',rank:4},
-  jam:      {name:'Korek',say:'Zgłoszony korek',lead:35,min:500,max:2000,icon:'≡',bg:'#ff8a1f',rank:3},
-  curve:    {name:'Ostry zakręt',say:'Ostry zakręt',lead:9,min:120,max:320,icon:'↷',bg:'#ffd23f',rank:3},
-  rail:     {name:'Przejazd kolejowy',say:'Przejazd kolejowy',lead:18,min:250,max:600,icon:'✕',bg:'#ffd23f',rank:3},
-  pothole:  {name:'Dziura w drodze',say:'Dziura w drodze',lead:12,min:150,max:400,icon:'◡',bg:'#ff8a1f',rank:2},
-  toll:     {name:'Punkt poboru opłat',say:null,lead:30,min:500,max:1500,icon:'zł',bg:'#9fb2c8',rank:1},
-  bump:     {name:'Próg zwalniający',say:null,lead:7,min:60,max:130,icon:'⌒',bg:'#9fb2c8',rank:0}
+  ban:      {name:'Zakaz dla Twojego pojazdu',fg:'#fff',say:'Uwaga, zakaz dla Twojego pojazdu',lead:70,min:900,max:3000,bg:'#bb1e10',rank:10},
+  tight:    {name:'Ograniczenie',say:'Uwaga, ograniczenie dla ciężarówek',lead:35,min:500,max:1500,bg:'#f6c500',rank:5},
+  closure:  {name:'Droga zamknięta',fg:'#fff',say:'Droga zamknięta',lead:60,min:800,max:3000,bg:'#bb1e10',rank:9},
+  accident: {name:'Wypadek',fg:'#fff',say:'Uwaga, wypadek',lead:45,min:600,max:2500,bg:'#bb1e10',rank:8},
+  hazard:   {name:'Zagrożenie',say:'Uwaga, zagrożenie na drodze',lead:35,min:400,max:1800,bg:'#ff8a1f',rank:7},
+  section:  {name:'Odcinkowy pomiar',say:'Odcinkowy pomiar prędkości',lead:35,min:500,max:1800,bg:'#f6c500',rank:6},
+  camera:   {name:'Fotoradar',say:'Fotoradar',lead:28,min:400,max:1400,bg:'#f6c500',rank:6},
+  redlight: {name:'Kamera na światłach',say:'Kamera na światłach',lead:20,min:300,max:700,bg:'#f6c500',rank:5},
+  police:   {name:'Kontrola drogowa',fg:'#fff',say:'Zgłoszona kontrola drogowa',lead:35,min:500,max:1800,bg:'#1257a5',rank:5},
+  works:    {name:'Roboty drogowe',say:'Roboty drogowe',lead:35,min:400,max:1800,bg:'#ff8a1f',rank:4},
+  lane:     {name:'Zwężenie',say:'Zwężenie jezdni',lead:35,min:400,max:1500,bg:'#ff8a1f',rank:4},
+  shoulder: {name:'Auto na poboczu',say:'Auto na poboczu',lead:30,min:400,max:1200,bg:'#ff8a1f',rank:4},
+  jam:      {name:'Korek',say:'Zgłoszony korek',lead:35,min:500,max:2000,bg:'#ff8a1f',rank:3},
+  curve:    {name:'Ostry zakręt',say:'Ostry zakręt',lead:9,min:120,max:320,bg:'#f6c500',rank:3},
+  rail:     {name:'Przejazd kolejowy',say:'Przejazd kolejowy',lead:18,min:250,max:600,bg:'#f6c500',rank:3},
+  pothole:  {name:'Dziura w drodze',say:'Dziura w drodze',lead:12,min:150,max:400,bg:'#ff8a1f',rank:2},
+  toll:     {name:'Punkt poboru opłat',say:null,lead:30,min:500,max:1500,bg:'#9fb2c8',rank:1},
+  bump:     {name:'Próg zwalniający',say:null,lead:7,min:60,max:130,bg:'#9fb2c8',rank:0}
 };
 export const eventQuery=line=>{const a=`(around:45,${thin(line).map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(',')})`;
   return `[out:json][timeout:20];(node${a}[highway=speed_camera];node${a}[railway=level_crossing];node${a}[barrier=toll_booth];node${a}[traffic_calming~"^(bump|hump|table|cushion|yes)$"];);out 500;relation${a}[type=enforcement];out geom 80;`};
@@ -100,7 +100,7 @@ export function currentEvent(events,at,speed){
 const km=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(10,Math.round(m/10)*10)+' m';
 export function noteOf(c){
   if(!c)return '';const e=c.event,k=KINDS[e.kind];
-  return [e.short?e.kind==='ban'?'Zakaz: '+e.short:e.short:k.name,c.inside?e.end-e.at>150?'trwa':'':c.in>30?km(c.in):'',e.limit?e.limit+' km/h':e.advise?'zalecane '+e.advise:'',e.votes>1?e.votes+' zgłoszenia':''].filter(Boolean).join(' · ');
+  return [e.short?e.kind==='ban'?'Zakaz: '+e.short:e.short:k.name,c.inside?e.end-e.at>150?'trwa':'':c.in>30?km(c.in):'',e.limit?e.limit+' km/h':e.advise?'zalecane '+e.advise:'',e.votes>1?e.votes+' zgłoszenia':''].filter(Boolean).join(' · ').replace(/^./,x=>x.toUpperCase());
 }
 const FAR={1:'kilometr',1.5:'półtora kilometra',2:'dwa kilometry',2.5:'dwa i pół kilometra',3:'trzy kilometry'};
 export function speechOf(c){

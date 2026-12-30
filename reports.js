@@ -1,7 +1,7 @@
 // Zgłoszenia kierowców. Bez serwera (CONFIG.services.reports pusty) działają tylko w tym telefonie i mówimy o tym wprost.
 import {distance,project,angleDiff,bearing} from './lib/geo.js';
 const H=36e5;
-export const TYPES={police:{name:'Kontrola',ttl:H,icon:'👮'},accident:{name:'Wypadek',ttl:1.5*H,icon:'💥'},jam:{name:'Korek',ttl:.75*H,icon:'🚗'},hazard:{name:'Zagrożenie',ttl:H,icon:'⚠️'},shoulder:{name:'Auto na poboczu',ttl:.5*H,icon:'🅿️'},works:{name:'Roboty',ttl:72*H,icon:'🚧'},pothole:{name:'Dziura',ttl:14*24*H,icon:'🕳️'},closure:{name:'Zamknięta droga',ttl:6*H,icon:'⛔'}};
+export const TYPES={police:{name:'Kontrola',ttl:H},accident:{name:'Wypadek',ttl:1.5*H},jam:{name:'Korek',ttl:.75*H},hazard:{name:'Zagrożenie',ttl:H},shoulder:{name:'Auto na poboczu',ttl:.5*H},works:{name:'Roboty',ttl:72*H},pothole:{name:'Dziura',ttl:14*24*H},closure:{name:'Zamknięta droga',ttl:6*H}};
 export const alive=(r,now)=>!!TYPES[r.type]&&r.until>now&&!(r.no>=2&&r.no>r.yes);
 /** To samo w promieniu 120 m to potwierdzenie, nie drugi wpis. */
 export function addReport(list,{type,ll,heading=null},now,id){

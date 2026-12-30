@@ -1,5 +1,5 @@
 // Spina rdzeń (core/ → lib/) z mapą: licznik z limitem.
-import {createCounter} from './hud.js?v=44';
+import {createCounter} from './hud.js?v=45';
 import {createSpeedometer,limitAt} from './lib/drive/speed.js';
 import {speedLimitsFromLegs} from './lib/adapters/mapbox.js';
 import {limitFromOsm} from './lib/adapters/osm.js';
@@ -13,7 +13,7 @@ const store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 export function initLimit(get){
   const read=createSpeedometer();
   let sound=stored('navBeep','1')==='1',audio=null,held=null,heldAt=0;
-  const label=()=>$('beep').textContent=sound?'🔔 Limit':'🔕 Limit';
+  const label=()=>{$('beep').setAttribute('role','switch');$('beep').setAttribute('aria-checked',sound)};
   label();
   $('beep').onclick=()=>{sound=!sound;store('navBeep',sound?'1':'0');label()};
   // iOS pozwala grać dopiero po dotknięciu ekranu

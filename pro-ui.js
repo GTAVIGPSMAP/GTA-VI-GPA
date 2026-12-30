@@ -1,5 +1,6 @@
 // Karta PRO: pokazuje różnicę i nic nie blokuje. Nie otwiera się sama ani w czasie jazdy.
-import {compare} from './features.js?v=44';
+import {icon} from './icons.js?v=45';
+import {compare} from './features.js?v=45';
 export function initPro({ent,release,billing,products=[],driving,say,packs}){
   const el=document.createElement('div');el.id='pro';el.hidden=true;document.body.append(el);
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -7,7 +8,7 @@ export function initPro({ent,release,billing,products=[],driving,say,packs}){
   let offers=null;
   async function draw(){
     const pro=ent.state.tier==='pro';el.textContent='';
-    const head=make('header');head.append(make('b','',pro?'Masz wersję PRO':'Wersja PRO'));const x=make('button','','✕');x.setAttribute('aria-label','Zamknij');x.onclick=close;head.append(x);el.append(head);
+    const head=make('header');head.append(make('b','',pro?'Masz wersję PRO':'Wersja PRO'));const x=make('button','shut');x.innerHTML=icon('close');x.setAttribute('aria-label','Zamknij');x.onclick=close;head.append(x);el.append(head);
     // porównanie: ten sam kadr, przesuwany podział
     const box=make('div','ba');box.innerHTML='<img src="./assets/pro/pro.jpg" alt="Ten sam widok w wersji PRO"><div><img src="./assets/pro/free.jpg" alt="Widok w wersji FREE"></div><span>FREE</span><span>PRO</span><input type="range" min="0" max="100" value="50" aria-label="Porównaj FREE i PRO">';
     const range=box.querySelector('input');range.oninput=()=>box.style.setProperty('--cut',range.value+'%');el.append(box,make('small','note','Scena przykładowa. Wygląd okolicy zależy od danych mapy.'));
