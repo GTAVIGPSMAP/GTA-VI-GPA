@@ -148,7 +148,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=41">
+<link rel="stylesheet" href="./ui.css?v=42">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three-0.159.0.module.min.js"}}</script>
 </head>
@@ -211,49 +211,49 @@ addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src
 try{window.navDebug=new URLSearchParams(location.search).has('debug')||localStorage.getItem('navDebug')==='1'}catch(e){window.navDebug=new URLSearchParams(location.search).has('debug')}
 if(window.navDebug){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 41\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 42\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=41';
-import {radarMarker,paintRadar} from './radar.js?v=41';
-import {streetName} from './street.js?v=41';
-import * as ui from './drive-ui.js?v=41';
-import {cameraTarget,createSpring,blendView} from './camera.js?v=41';
-import {nearTurn} from './hud.js?v=41';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=41';
-import {createCache} from './buildings/cache.js?v=41';
-import {getJson,guard} from './buildings/net.js?v=41';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=41';
-import {lighting} from './atmosphere.js?v=41';
-import {makeRibbon} from './ribbon.js?v=41';
-import {makeTraffic} from './traffic.js?v=41';
-import {createGpsFilter,parallel} from './gps.js?v=41';
-import {roundaboutSvg} from './roadside.js?v=41';
-import {initBus} from './bus.js?v=41';
-import {makeCar,carEnv} from './car.js?v=41';
-import {createAreaClient} from './area-client.js?v=41';
-import {createQuality} from './quality.js?v=41';
+import {CONFIG} from './config.js?v=42';
+import {radarMarker,paintRadar} from './radar.js?v=42';
+import {streetName} from './street.js?v=42';
+import * as ui from './drive-ui.js?v=42';
+import {cameraTarget,createSpring,blendView} from './camera.js?v=42';
+import {nearTurn} from './hud.js?v=42';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=42';
+import {createCache} from './buildings/cache.js?v=42';
+import {getJson,guard} from './buildings/net.js?v=42';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=42';
+import {lighting} from './atmosphere.js?v=42';
+import {makeRibbon} from './ribbon.js?v=42';
+import {makeTraffic} from './traffic.js?v=42';
+import {createGpsFilter,parallel} from './gps.js?v=42';
+import {roundaboutSvg} from './roadside.js?v=42';
+import {initBus} from './bus.js?v=42';
+import {makeCar,carEnv} from './car.js?v=42';
+import {createAreaClient} from './area-client.js?v=42';
+import {createQuality} from './quality.js?v=42';
 import {matchBrand} from './lib/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=41';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=41';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=41';
-import {makeSky} from './sky.js?v=41';
-import {weatherUrl,parseWeather,weathered} from './weather.js?v=41';
-import {createSignal,deadReckon,makeSession,readSession,createTaps} from './lifecycle.js?v=41';
-import {friendly} from './guard.js?v=41';
-import {flagsFor,cityLook} from './features.js?v=41';
-import {createEntitlements} from './entitlements.js?v=41';
-import {createRegions,createPacks,packDb} from './regions.js?v=41';
-import {initPro} from './pro-ui.js?v=41';
-import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=41';
-import {createSearch} from './search.js?v=41';
-import {initPlaces,declutter,mark} from './places.js?v=41';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=41';
-import {createTrail,createParkWatch} from './trail.js?v=41';
-import {initLimit,speedLimitsFromLegs} from './limit.js?v=41';
+import {raiseCamera} from './bridges.js?v=42';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=42';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=42';
+import {makeSky} from './sky.js?v=42';
+import {weatherUrl,parseWeather,weathered} from './weather.js?v=42';
+import {createSignal,deadReckon,makeSession,readSession,createTaps} from './lifecycle.js?v=42';
+import {friendly} from './guard.js?v=42';
+import {flagsFor,cityLook} from './features.js?v=42';
+import {createEntitlements} from './entitlements.js?v=42';
+import {createRegions,createPacks,packDb} from './regions.js?v=42';
+import {initPro} from './pro-ui.js?v=42';
+import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=42';
+import {createSearch} from './search.js?v=42';
+import {initPlaces,declutter,mark} from './places.js?v=42';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=42';
+import {createTrail,createParkWatch} from './trail.js?v=42';
+import {initLimit,speedLimitsFromLegs} from './limit.js?v=42';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -335,36 +335,14 @@ const PLAIN={day:'#f4e4de',dusk:'#b595c4',night:'#6f63a6'};
 let plain=false;
 try{plain=localStorage.getItem('navHouses2')==='plain'}catch(e){}
 const housesLabel=()=>$('houses').textContent=plain?'Budynki: gładkie':'Budynki: kolorowe';
-function windows(p,i,block){
-  const L=LOOK[p],c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  let seed=19+i*31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  x.fillStyle=L.wall[i];x.fillRect(0,0,128,128);
-  for(let j=0;j<4;j++){
-    x.fillStyle='rgba(255,255,255,'+(p==='day'?.55:.1)+')';x.fillRect(0,j*32+29,128,3);
-    for(let k=0;k<4;k++){
-      const on=rnd()<L.lit;
-      x.fillStyle=on?['#ffd9a0','#ffeac2','#ff9ecb','#8ff0ea','#ffd9a0','#f4b56a'][rnd()*6|0]:L.glass;
-      x.fillRect(k*32+7,j*32+7,18,19);
-      if(block&&k%2===i%2){x.fillStyle=L.roof[(i+1)%4];x.fillRect(k*32+3,j*32+21,26,8)}
-    }
-  }
-  return x.getImageData(0,0,128,128);
-}
-const byId=n=>['match',['%',['to-number',['id'],0],4],1,n+'1',2,n+'2',3,n+'3',n+'0'];
-// wysokie budynki to bloki: balkony
-const pattern=p=>['step',['coalesce',['get','height'],6],byId('win-'+p),11,byId('blk-'+p)];
-const roofColor=p=>['match',['%',['to-number',['id'],0],4],1,LOOK[p].roof[1],2,LOOK[p].roof[2],3,LOOK[p].roof[3],LOOK[p].roof[0]];
+// Kafel Mapboxa podaje wysokość bez źródła, więc zanim wczyta się własne miasto, widać tylko niskie, szare bryły.
+const FLAT={day:'#85888b',dusk:'#6d696c',night:'#33363c'};
 function addBuildings(){
   if(map.getSource('nav-streets'))return;
   const p=preset();
   map.addSource('nav-streets',{type:'vector',url:'mapbox://mapbox.mapbox-streets-v8'});
-  for(const q of Object.keys(LOOK))for(let i=0;i<4;i++){map.addImage('win-'+q+i,windows(q,i),{pixelRatio:2});map.addImage('blk-'+q+i,windows(q,i,true),{pixelRatio:2})}
   const base={type:'fill-extrusion',source:'nav-streets','source-layer':'building',slot:'middle',minzoom:14,filter:['==',['get','extrude'],'true']};
-  // gdy kafel nie zna wysokości (brak albo domyślne 3 m), sylwetki w tle różnią się o piętro lub dwa
-  const height=['case',['>',['coalesce',['get','height'],0],3.2],['get','height'],['+',4.6,['*',1.45,['%',['to-number',['id'],0],4]]]];
-  map.addLayer({...base,id:'nav-walls',paint:{'fill-extrusion-pattern':pattern(p),'fill-extrusion-height':height,'fill-extrusion-base':['coalesce',['get','min_height'],0]}});
-  // osobny dach, żeby wzór okien nie był widoczny z góry
-  map.addLayer({...base,id:'nav-roofs',paint:{'fill-extrusion-color':roofColor(p),'fill-extrusion-base':height,'fill-extrusion-height':['+',height,.6]}});
+  map.addLayer({...base,id:'nav-walls',paint:{'fill-extrusion-color':FLAT[p],'fill-extrusion-height':CONFIG.heights.flat,'fill-extrusion-base':0,'fill-extrusion-vertical-gradient':true}});
 }
 
 /* ---------- podłoże ze zdjęć lotniczych ---------- */
@@ -541,16 +519,14 @@ function applyLook(){
   try{lookGround(p,custom)}catch(e){console.warn('[teren]',e)}
   // własne miasto (sklepy, familoki) tylko wokół Ciebie; w widoku autobusów kolorowe bloki wszędzie, bez czekania
   if(city)city.group.visible=custom;
-  for(const id of ['nav-walls','nav-roofs'])if(map.getLayer(id)){
+  for(const id of ['nav-walls'])if(map.getLayer(id)){
     map.setLayoutProperty(id,'visibility',plain||flat||(custom&&city?.complete)?'none':'visible');
   }
   if(map.getLayer('nav-trees'))map.setLayoutProperty('nav-trees','visibility',plain||flat||(custom&&city)?'none':'visible');
   city?.setPhase(p);
   if(map.getLayer('nav-walls')){
-    map.setPaintProperty('nav-walls','fill-extrusion-pattern',pattern(p));
+    map.setPaintProperty('nav-walls','fill-extrusion-color',FLAT[p]);
     map.setPaintProperty('nav-walls','fill-extrusion-emissive-strength',L.emis);
-    map.setPaintProperty('nav-roofs','fill-extrusion-color',roofColor(p));
-    map.setPaintProperty('nav-roofs','fill-extrusion-emissive-strength',p==='day'?.2:.5);
   }
   if(map.getLayer('nav-trees')){
     map.setPaintProperty('nav-trees','fill-extrusion-color',treeColor(p));
@@ -744,7 +720,7 @@ let roofsLate=null;const roofsAsked=new Set(); // zdjęcie dachów przyszło po 
 /* Miasto przy aucie nie może zniknąć, gdy oglądamy cel: odkładamy je na bok i po starcie wraca od razu. */
 let creditOverture=false;
 function credits(){$('credit').textContent=[creditOverture?'© OpenStreetMap, Overture Maps Foundation':'',$('credit').dataset.w==='1'?'pogoda: MET Norway (CC BY 4.0)':''].filter(Boolean).join(' · ')}
-let cityHome=null,homeCity=null,fetchSeq=0,busyAt=null;
+let cityHome=null,homeCity=null,fetchSeq=0,busyAt=null,cityError='',roadsRetry=0;
 const nearCar=o=>!!o&&hav(o,pos)<900;
 function dropHome(){if(homeCity){disposeCity(homeCity.city);homeCity=null}}
 function useCity(next,origin){
@@ -767,8 +743,10 @@ async function fetchCity(origin){
   try{
     const a=await areas.load({origin,query:overpassQuery(origin[0],origin[1]),server:cityTries,roofs:feat.roofPhoto});
     if(my!==fetchSeq)return; // w międzyczasie potrzebna jest już inna okolica
-    cityData={origin,elements:a.elements,prepared:a.prepared};Object.assign(buildings.state,a.state);cityAt=origin;roofsLate=a.state?.late&&!roofsAsked.has(origin.join())?{origin,t:Date.now()+9000}:null;cityBuilds=0;cityNext=0;cityTries=0;
-  }catch(e){if(my!==fetchSeq)return;console.warn('[miasto]',e);cityTries++;await new Promise(f=>setTimeout(f,Math.min(60000,5000*cityTries)))}
+    cityData={origin,elements:a.elements,prepared:a.prepared};Object.assign(buildings.state,a.state);cityAt=origin;roofsLate=a.state?.late&&!roofsAsked.has(origin.join())?{origin,t:Date.now()+9000}:null;cityBuilds=0;cityNext=0;
+    // same budynki bez ulic (Overpass nie odpowiedział): za chwilę próbujemy znowu, coraz rzadziej
+    cityError=a.state?.roadsMissing||'';if(cityError){cityTries++;roadsRetry=Date.now()+Math.min(120000,15000*cityTries)}else{cityTries=0;roadsRetry=0}
+  }catch(e){if(my!==fetchSeq)return;cityError=e.message;console.warn('[miasto]',e);cityTries++;await new Promise(f=>setTimeout(f,Math.min(60000,5000*cityTries)))}
   if(my===fetchSeq)cityBusy=false;
 }
 function updateCity(){
@@ -780,6 +758,7 @@ function updateCity(){
   }
   if((!cityBusy||hav(busyAt,want)>900)&&(!cityBuilding||cityAt&&hav(cityAt,want)>900)&&(hasFix||saved||route||!follow)&&(!cityAt||hav(cityAt,want)>(speed>22?330:190)))fetchCity(want);
   if(roofsLate&&!cityBusy&&!cityBuilding&&Date.now()>roofsLate.t){const o=roofsLate.origin;roofsLate=null;if(cityAt===o){roofsAsked.add(o.join());fetchCity(o)}}
+  if(roadsRetry&&!cityBusy&&!cityBuilding&&Date.now()>roadsRetry&&navigator.onLine!==false){roadsRetry=0;fetchCity(cityAt||want)}
   // jedna budowa na paczkę danych; powtórki tylko, gdy OSM nie ma budynków i czekamy na kafle mapy
   if(!cityData||cityBuilding||cityBuilds>=3||Date.now()<cityNext||hav(cityData.origin,want)>900)return;
   buildNext();
@@ -1268,12 +1247,18 @@ function recenter(){
 }
 $('gps').onclick=recenter;
 $('status').onclick=recenter;
+// najbliższy budynek: id, źródło, wysokość, piętra, czy użyto wartości zastępczej, tryb
+function nearLine(){
+  if(!city)return 'budynek: własne miasto jeszcze niewczytane, warstwa zapasowa (source mapbox, usedFallback true, mode unverified_flat)'+(cityError?'; powód: '+cityError:'');
+  const k=Math.cos(cityOrigin[1]*D)*D*R,b=city.nearestBuilding((shown[0]-cityOrigin[0])*k,-(shown[1]-cityOrigin[1])*D*R);
+  return b?`budynek ${b.distance} m: id ${b.id}, source ${b.source}, height ${b.height}, levels ${b.levels??'—'}, usedFallback ${b.usedFallback}, mode ${b.mode}`:'budynek: brak w pobliżu';
+}
 window.navState=()=>`zoom ${map.getZoom?.()?.toFixed?.(2)} pitch ${map.getPitch?.()?.toFixed?.(0)} mapbox ${mapboxgl.version}
 styl ${ready?'wczytany':'jeszcze nie'} śledzenie ${follow} palec ${touching}
 poziom ${ent.state.tier} (${ent.state.reason}), sygnał ${gpsSignal.state(Date.now())}, sieć ${navigator.onLine===false?'brak':'jest'}, przerwy usług ${guard.paused().map(p=>p.host+' '+p.code+' '+p.seconds+'s').join(', ')||'brak'}, pogoda ${weather?'chmury '+Math.round(weather.cloud*100)+'%, deszcz '+weather.wet.toFixed(1):'—'}
 GPS ${hasFix?'jest':'brak'} ${gpsError}
 klatka ${quality.avg.toFixed(0)} ms, grafika ${quality.gpu.toFixed(0)} ms, jakość ${quality.level}: obraz x${(map.getCanvas?.()?.width/innerWidth||0).toFixed(2)}, detale ${quality.value.detail} m, wątek ${areas.threaded?'tak':'nie'}, pas ${lane.toFixed(1)} m, orto GUGiK: ${orto}, zdjęcie terenu ${photo?photoSeen?'widoczne':'NIE wczytane':'wyłączone'}, błędy kafli ${(tileBad['ground-orto']||0)+'/'+(tileBad['ground-sat']||0)} ${tileBad.last||''}, miasto ${cityOrigin?fmt(hav(cityOrigin,pos)):'—'} od auta${homeCity?', drugie odłożone':''}
-${buildings.describe()}\nźródło ostatniego kafelka: ${buildings.state.used}, OSM z ${buildings.state.osmFrom||'—'}, dachy ${buildings.state.roofs||'—'}; strict ${CONFIG.strictRealData?'tak':'nie'}, 2D z bliska ${close2d?'tak':'nie'}, wysokość auta ${carLift.toFixed(1)} m\n${describeAudit(city?.audit)}`;
+${buildings.describe()}\nźródło ostatniego kafelka: ${buildings.state.used}, OSM z ${buildings.state.osmFrom||'—'}, dachy ${buildings.state.roofs||'—'}; ${nearLine()}\nstrict ${CONFIG.strictRealData?'tak':'nie'}, 2D z bliska ${close2d?'tak':'nie'}, wysokość auta ${carLift.toFixed(1)} m\n${describeAudit(city?.audit)}`;
 
 /* ---------- limit prędkości i marki (limit.js) ---------- */
 initLimit(()=>({car:mode==='car',speed,pos,heading,along:route&&(driving||testing)?alongNow:null,limits:route?.limits||[],elements:cityData?.elements||[]}));
@@ -1309,7 +1294,8 @@ if(window.navDebug){
     return f.dot(d)<0?d.negate():d;
   };
   map.on('click',e=>{
-    if(!city||!nearView()||busView||plain)return;
+    if(!nearView()||busView||plain)return;
+    if(!city){const f=map.queryRenderedFeatures?.(e.point,{layers:['nav-walls']})?.[0];card.hidden=!f;if(f)card.textContent=JSON.stringify({id:f.id??null,source:'mapbox',height:CONFIG.heights.flat,tileHeight:f.properties.height??null,levels:null,usedFallback:true,mode:'unverified_flat'},null,1);return}
     const d=ray(e.point.x,e.point.y),o=city.pick([cityEye.x,cityEye.y,cityEye.z],[d.x,d.y,d.z]);
     if(!o){card.hidden=true;return}
     const r=report(o),text=JSON.stringify(r,null,1),link=osmLink(o.ref);card.textContent='';

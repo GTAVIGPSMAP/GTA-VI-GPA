@@ -4,7 +4,12 @@ export const CONFIG={
   app:{name:'Nawigacja 3D'},
   // zakupy: adres worker/billing.js i publiczny klucz (JWK P-256) do sprawdzania podpisu; prywatny jest tylko na serwerze
   billing:{url:'',publicKey:null,products:['pro_miesiac','pro_rok']},
-  unverified:'estimate',     // budynek bez wysokości w danych: 'estimate' = neutralna bryła z szacunku (sąsiedzi, rodzaj), 'outline' = niski ciemny obrys
+  heights:{                 // wysokości budynków; bez danych nic nie zgadujemy (buildings/verify.js)
+    flat:4.5,small:2.4,smallArea:45, // m: bryła bez potwierdzonej wysokości; obiekt poniżej 45 m² (garaż, kiosk)
+    floor:3,highFrom:11.5,           // m na piętro z building:levels; próg verified_high
+    capHome:12,                      // twardy limit dla mieszkaniówki bez building=apartments i building:levels
+    bigArea:600                      // m²: większy obrys bez liczby pięter nie dostaje okien
+  },
   lampsFill:true,            // ulice bez latarni w danych dostają je co ok. 40 m, z lekkim rozrzutem; false = tylko prawdziwe
   // Adresy usług w jednym miejscu. W wersji komercyjnej każdy ma wskazywać własny serwer (worker/api-proxy.js), nie publiczne instancje społeczności.
   services:{

@@ -19,7 +19,7 @@ export function missing(kind,tags={}){
 export const osmLink=ref=>/^(node|way|relation)\/\d+$/.test(ref||'')?'https://www.openstreetmap.org/'+ref:null;
 export const report=o=>({rodzaj:o.kind,obiekt:o.ref||o.id||'bez numeru',zrodlo:o.src,...(o.info||{}),tagi:o.tags||{},brakuje:missing(o.kind,o.tags)});
 export const describe=a=>a?[
-  `wysokość budynków: OSM ${a.heights.osm}, Overture ${a.heights.overture}, BDOT/Geoportal ${a.heights.geoportal}, lidar (NMPT) ${a.heights.lidar}, Mapbox ${a.heights.mapbox}; bez wysokości w danych ${a.fallback} (szacunek z sąsiadów ${a.guess.near}, z rodzaju ${a.guess.kind})`,
+  `wysokość budynków: OSM ${a.heights.osm}, Overture ${a.heights.overture}, BDOT/Geoportal ${a.heights.geoportal}, lidar (NMPT) ${a.heights.lidar}, Mapbox ${a.heights.mapbox}; tryby: verified_high ${a.modes.verified_high}, verified_low ${a.modes.verified_low}, unverified_flat ${a.modes.unverified_flat} (w tym przycięte limitem ${a.capped})`,
   `parkingi z danych ${a.parkings}, wrysowane miejsca ${a.spaces}, wygląd ze zdjęcia; latarnie z danych ${a.lamps.data}, uzupełnione ${a.lamps.guess}; ulice z tagiem lanes ${a.lanesTagged}, z domyślną liczbą pasów ${a.lanesDefault}`,
   `kolory: dachy ze zdjęcia ${a.colours.photo}, z tagów ${a.colours.roofTag}; ściany z tagów ${a.colours.wallTag}, w barwach sieci ${a.colours.brand}; szyldy ${a.colours.signs}`,
   `mosty i wiadukty: wykryte ${a.bridges.found}, narysowane ${a.bridges.drawn}, kolejowe ${a.bridges.rail}; usunięte spod mostów: budynki ${a.under.buildings}, latarnie ${a.under.lamps}, drzewa ${a.under.trees}`,

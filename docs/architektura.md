@@ -74,7 +74,7 @@ Gdy sklep nie ma ulicy w danych („auchan rybnicka”), najpierw szukana jest o
 
 ## Szacowane budynki, 2D z bliska, podgląd celu (v34)
 
-- `CONFIG.unverified`: `'estimate'` (domyślnie) rysuje budynek bez wysokości jako neutralną bryłę; wysokość z mediany opisanych sąsiadów (100 m, podobna wielkość), inaczej z rodzaju. `'outline'` przywraca niski, ciemny obrys.
+- (usunięte w v42) szacowanie wysokości z sąsiadów i z rodzaju budynku, patrz niżej.
 - 2D: powyżej zoomu 17,9 własne miasto i zdjęcie terenu, poniżej 17,6 ciemny plan. Przy oglądaniu mapy palcem miasto wczytuje się tam, gdzie patrzysz.
 - Po wyborze celu kamera leci do pinezki (`previewDest`), pinezkę można przeciągnąć; JEDŹ wraca do auta.
 
@@ -124,3 +124,18 @@ Dane mają zwykle tylko obrys całego placu. Gdy podłożem jest zdjęcie lotnic
 - Sygnalizatory mają wszystkie soczewki jednakowo przygaszone, bo aplikacja nie zna fazy świateł.
 - Mgła przy gruncie: `hazeMist` w `facade.js`, siła `mist` w `atmosphere.js` plus pogoda.
 - Kąt widzenia (FOV) się nie zmienia; wrażenie szerszego kadru daje odległość i pochylenie (`CONFIG.camera.drive`).
+
+## Wysokości budynków bez zgadywania (v42)
+
+Decyzja zapada tylko w `buildings/verify.js`, wartości są w `CONFIG.heights`.
+
+| Tryb | Kiedy | Materiał |
+|---|---|---|
+| `verified_high` | wysokość z danych powyżej 11,5 m | elewacja bloku; okna tylko z liczbą pięter |
+| `verified_low` | wysokość z danych do 11,5 m | elewacja domu, hali itd., bez wzoru bloku; obrys od 600 m² bez liczby pięter ma gładkie ściany |
+| `unverified_flat` | brak `height` i `building:levels` albo wysokość tylko z kafla Mapboxa | szara, matowa bryła 4,5 m (2,4 m do 45 m²), bez okien |
+
+- Limit 12 m: zabudowa mieszkaniowa bez `building=apartments` i `building:levels`. Wyjątki: pomiar z lidaru oraz budynek bez rodzaju, który ma podaną liczbę pięter.
+- Warstwa zapasowa `nav-walls` (przed wczytaniem miasta) ma stałe 4,5 m i jeden kolor.
+- Gdy Overpass nie odpowiada: drugi serwer, potem starsza kopia z pamięci, potem same budynki z Overture i ponawianie ulic co 15–120 s.
+- `?debug`: najbliższy budynek (`id`, `source`, `height`, `levels`, `usedFallback`, `mode`), to samo po dotknięciu budynku.

@@ -1,11 +1,11 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=41';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=41';
-import {getJson} from './buildings/net.js?v=41';
-import {roofColours,roofKey} from './roofcolor.js?v=41';
-import {createRegions,createPacks,packDb} from './regions.js?v=41';
-import {CONFIG} from './config.js?v=41';
+import {createCache} from './buildings/cache.js?v=42';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=42';
+import {getJson} from './buildings/net.js?v=42';
+import {roofColours,roofKey} from './roofcolor.js?v=42';
+import {createRegions,createPacks,packDb} from './regions.js?v=42';
+import {CONFIG} from './config.js?v=42';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -25,13 +25,22 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
   return async({origin,query,server=0,only=false,roofs=true})=>{
     // kolejność: własne kafle (także z paczki bez internetu), a publiczny Overpass wyłącznie w wersji testowej
     let own=null;try{own=await regions?.area(origin)}catch(e){if(!overpass)throw e}
+    let missing='';const old=k=>cache.get(`${k}/${origin[0].toFixed(3)}/${origin[1].toFixed(3)}`,async()=>{throw Error('brak')},1);
     const {data,from}=own?{data:null,from:'własne kafle'}:!overpass?{data:'{"elements":[]}',from:'poza obszarem'}:await cache.get(`osm7/${origin[0].toFixed(3)}/${origin[1].toFixed(3)}`,async()=>{
-      const text=await fetchText(CONFIG.services.overpass[server%CONFIG.services.overpass.length],{method:'POST',timeout:30000,text:true,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query)});
-      const j=JSON.parse(text);
-      if(j.remark&&!j.elements?.length)throw Error(j.remark); // Overpass zgłasza przeciążenie z kodem 200
-      return text;
-    },CONFIG.buildings.osmDays*864e5);
+      const list=CONFIG.services.overpass;let last;
+      for(let i=0;i<list.length;i++)try{ // gdy pierwszy serwer nie odpowiada, od razu pytamy drugi
+        const text=await fetchText(list[(server+i)%list.length],{method:'POST',timeout:i?25000:18000,text:true,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query)});
+        const j=JSON.parse(text);
+        if(j.remark&&!j.elements?.length)throw Error(j.remark); // Overpass zgłasza przeciążenie z kodem 200
+        return text;
+      }catch(e){last=e}
+      throw last;
+    },CONFIG.buildings.osmDays*864e5).catch(async e=>{ // awaria nie zabiera całego miasta: starsza kopia, a bez niej same budynki
+      if(only)throw e;missing='Overpass: '+e.message;
+      try{return {data:(await old('osm6')).data,from:'cache (starsza wersja)'}}catch(x){return {data:'{"elements":[]}',from:'niedostępny'}}
+    });
     const elements=own||JSON.parse(data).elements||[],r=await buildings.load(origin,{elements,radius:600}),{near,far}=crop(r.buildings,origin);
+    if(missing&&!elements.length&&!near.length)throw Error(missing);
     // kolory dachów z ortofotomapy; zdjęcie nie może opóźnić miasta, więc najwyżej chwilę czekamy, a wynik i tak trafia do cache
     let note='brak',late=false;
     if(photo&&roofs&&near.length){
@@ -39,6 +48,6 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
       late=await Promise.race([job.then(()=>false),new Promise(f=>setTimeout(()=>f(true),only?15000:5000))]);if(late)note='doczytuję';
     }
     if(only)return {fresh:from==='sieć'}; // samo zapełnienie cache
-    return {elements:near.length?slimElements(elements):elements,prepared:{buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,count:near.length,osmFrom:from,roofs:note,late,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
+    return {elements:near.length?slimElements(elements):elements,prepared:{buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,roadsMissing:missing,count:near.length,osmFrom:from,roofs:note,late,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
   };
 }
