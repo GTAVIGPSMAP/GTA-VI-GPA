@@ -81,4 +81,4 @@ latarnie oświetlają ściany do 75 m; kawałki po 90 m.
 
 ### Wydanie 2024 (nakładka)
 
-Paczki LoD1 2024 pobiera się z polskiego łącza (`narzedzia/pobierz-gugik-2024.bat` albo Safari). `scripts/budynki.py` zamienia je na kafle, a `scripts/nakladka.py` nakłada na dane kraju: osobny katalog `gugik-2024-N` i wpis `nowe` w `manifest.json`. Surowe kafle 2024 są na gałęzi `gugik-2024`. Gotowe: 2466 Gliwice.
+Paczki LoD1 2024 pobiera się z polskiego łącza (`narzedzia/pobierz-gugik-2024.bat` albo Safari). `scripts/budynki.py` zamienia je na kafle, a `scripts/nakladka.py` nakłada na dane kraju: osobny katalog `gugik-2024-N` i wpis `nowe` w `manifest.json`. Surowe kafle 2024 są na gałęzi `gugik-2024`. Gotowe: 2466, 2405, 2408, 2412, 2413, 2462, 2472, 2473, 2478. Od v57 aplikacja czyta gałąź `polska-budynki` (cały kraj, ok. 14 mln budynków); ponowne uruchomienie „Cała Polska” kasuje nakładkę, trzeba ją nałożyć jeszcze raz.

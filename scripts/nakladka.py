@@ -26,7 +26,7 @@ def main():
     read=lambda root,v,t:json.load(open(f'{root}/{v}/{t[0]}/{t[1]}.json'));new_rings={t:[(b,ring(b,j['o'])) for b in j['b']] for t in has for j in [read(a.nowe,N['wersja'],t)]}
     kept=inner=gone=added=0
     for t in sorted(has):
-        j=read(a.nowe,N['wersja'],t);out=list(j['b']);full=all((t[0]+i,t[1]+k) in has for i in(-1,0,1) for k in(-1,0,1))
+        j=read(a.nowe,N['wersja'],t);out=list(j['b']);full=all((t[0]+i,t[1]+k) in has or (t[0]+i,t[1]+k) not in old for i in(-1,0,1) for k in(-1,0,1))
         if t in old:
             o=read(a.stare,S['wersja'],t)
             if full:inner+=1;gone+=max(0,len(o['b'])-len(out))

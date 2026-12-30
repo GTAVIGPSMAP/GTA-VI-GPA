@@ -8,6 +8,7 @@ export const CONFIG={
     flat:4.5,small:2.4,smallArea:45, // m: bryła bez potwierdzonej wysokości; obiekt poniżej 45 m² (garaż, kiosk)
     floor:3,highFrom:11.5,           // m na piętro z building:levels; próg verified_high
     capHome:12,                      // twardy limit dla mieszkaniówki bez building=apartments i building:levels
+    windowsFromHeight:false,         // przełącznik „Okna według wysokości” w menu
     bigArea:600                      // m²: większy obrys bez liczby pięter nie dostaje okien
   },
   lampsFill:true,            // ulice bez latarni w danych dostają je co ok. 40 m, z lekkim rozrzutem; false = tylko prawdziwe
@@ -25,7 +26,7 @@ export const CONFIG={
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć
   // budynki: gotowe kafle z danych GUGiK (GitHub Pages albo dowolny adres z CORS, np. Cloudflare R2)
-  buildings:{base:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/dane-gugik',cacheMB:60,osmDays:14,
+  buildings:{base:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/polska-budynki',cacheMB:60,osmDays:14,
     overture:{url:'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{wersja}/buildings.pmtiles',catalog:'https://stac.overturemaps.org/catalog.json',version:'2026-12-16.0'}},
   // szczegółowość miasta (metry). detail maleje sam, gdy telefon nie nadąża (patrz levels)
   lod:{

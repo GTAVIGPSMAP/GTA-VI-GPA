@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { verifyBuilding as V } from '../../buildings/verify.js';
 import { createAreaLoader } from '../../area.js';
 import { createCache } from '../../buildings/cache.js';
+import { CONFIG } from '../../config.js';
 test('bez height i levels zawsze ta sama niska bryła, niezależnie od rodzaju i wielkości', () => {
   for (const type of ['', 'yes', 'apartments', 'house', 'commercial', 'hospital', 'church']) for (const area of [80, 400, 3000]) for (let i = 0; i < 5; i++) {
     const r = V({ type, area, tags: { building: type || 'yes' } });
@@ -36,4 +37,9 @@ test('awaria Overpassa: drugi serwer, a potem same budynki zamiast pustej okolic
   let urls = []; const r = await make(async (u) => { urls.push(u); throw Error('HTTP 504'); }, ov)({ origin: o, query: 'q' });
   assert.equal(new Set(urls).size, 2); assert.equal(r.prepared.buildings.length, 1); assert.match(r.state.roadsMissing, /504/);
   await assert.rejects(make(async () => { throw Error('HTTP 504'); }, none)({ origin: o, query: 'q' }), /504/);
+});
+test('okna według wysokości tylko po włączeniu i tylko dla zmierzonych domów', () => {
+  const b = { h: 15.8, measured: true, area: 300, type: 'yes' }, on = { ...CONFIG.heights, windowsFromHeight: true };
+  assert.equal(V(b).windows, false); assert.deepEqual([V(b, on).levels, V(b, on).windows], [5, true]); assert.equal(V({ ...b, measured: false, tags: { height: '15.8' } }, on).guessedLevels, undefined);
+  assert.equal(V({ ...b, tags: { building: 'church' } }, on).windows, false); assert.equal(V({ ...b, tags: { 'building:levels': '4' } }, on).levels, 4);
 });
