@@ -24,7 +24,7 @@ def download(prefix, urls):
     error = None
     for url in urls:
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': 'ViceGPS'})
+            req = urllib.request.Request(url, headers={'User-Agent': 'Nawigacja3D'})
             with urllib.request.urlopen(req, timeout=180) as r:
                 return zipfile.ZipFile(io.BytesIO(r.read()))
         except Exception as e:

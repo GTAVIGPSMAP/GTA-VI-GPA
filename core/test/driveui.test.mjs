@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as ui from '../../drive-ui.js';
 import { pitchedRoof, rectangles, inset } from '../../roofs.js';
-import { cumulative } from '../../vice/geo.js';
+import { cumulative } from '../../lib/geo.js';
 
 test('HUD: minimum na prostej, rozwija się 300–500 m przed manewrem lub alertem, bez migania', () => {
   assert.equal(ui.hudStage({ toTurn: 2000, speed: 14 }), 'cruise');

@@ -4,7 +4,7 @@
 |---|---|
 | `car.js` | bryła auta, lakier (clearcoat + odbicia pory dnia), światła, koła, cień: `makeCar()`, `update()` |
 | `places.js` | miejsca i marki: „Po trasie”, piny, radar, karta, galerie |
-| `core/src/brands/registry.ts` → `vice/` | BrandRegistry: marki, kolory, monogramy, ikony zastępcze |
+| `core/src/brands/registry.ts` → `lib/` | BrandRegistry: marki, kolory, monogramy, ikony zastępcze |
 | `prefetch.js` | punkt wyprzedzenia, kolejka okolic przed autem |
 | `trail.js` | ślad przejazdu i wykrywanie parkowania |
 | `drive-ui.js` | etapy HUD, pasy, korki, radar, kierunkowskaz, cofanie |
@@ -31,7 +31,7 @@ STOP: spadek prędkości albo postój w czasie prowadzenia. Cofanie: `createReve
 | `poi/trasa/<skrót>` | korytarz trasy, 26 km | 7 dni |
 | `al/<skrót>` | fotoradary i przejazdy | 7 dni |
 
-Ślad (`viceTrail`) i parking (`vicePark`) są tylko w localStorage telefonu.
+Ślad (`navTrail`) i parking (`navPark`) są tylko w localStorage telefonu.
 
 ## Tokeny HUD (`ui.css`)
 
@@ -44,7 +44,7 @@ STOP: spadek prędkości albo postój w czasie prowadzenia. Cofanie: `createReve
 ## Płynność (v30)
 
 - `area.js` + `area-worker.js` + `area-client.js`: pobieranie, rozpakowanie i łączenie danych w osobnym wątku; wynik przycięty do 620 m (dalej tylko wysokie sylwetki do 1 km).
-- `quality.js`: poziomy `CONFIG.lod.levels` (gęstość obrazu i zasięg detali) dobierane z czasu klatki i opóźnienia karty graficznej; ostatni poziom pamięta `viceQuality`.
+- `quality.js`: poziomy `CONFIG.lod.levels` (gęstość obrazu i zasięg detali) dobierane z czasu klatki i opóźnienia karty graficznej; ostatni poziom pamięta `navQuality`.
 - `upload()` w `mapbox.html`: nowe miasto trafia do karty graficznej po ok. 0,6 MB, dopiero potem podmiana.
 - Kamera auta ma prawdziwą pozycję (`eyeOf`), bo od niej zależą odbicia i światło na lakierze.
 

@@ -146,7 +146,7 @@ export function makeCar({paint='#8f979f'}={}){
   for(const x of [-.56,.56]){put('chrome',at(new THREE.TorusGeometry(.058,.012,8,22),x,.3,2.405,0,0,0,[1.25,1,1]));put('black',at(new THREE.CylinderGeometry(.056,.056,.12,20),x,.3,2.35,Math.PI/2,0,0,[1.25,1,1]))}
   // wnęka i tablica
   put('gloss',at(new THREE.BoxGeometry(.62,.19,.03),0,.7,2.395));
-  const pc=document.createElement('canvas');pc.width=256;pc.height=56;const px=pc.getContext('2d');px.fillStyle='#eef0ee';px.fillRect(0,0,256,56);px.fillStyle='#1b3f91';px.fillRect(0,0,26,56);px.fillStyle='#15171a';px.font='700 42px "DIN Alternate","Arial Narrow",Arial,sans-serif';px.textAlign='center';px.fillText('VI  CE 26',142,43);
+  const pc=document.createElement('canvas');pc.width=256;pc.height=56;const px=pc.getContext('2d');px.fillStyle='#eef0ee';px.fillRect(0,0,256,56);px.fillStyle='#1b3f91';px.fillRect(0,0,26,56);px.fillStyle='#15171a';px.font='700 42px "DIN Alternate","Arial Narrow",Arial,sans-serif';px.textAlign='center';px.fillText('PL 3D 26',142,43);
   const pt=new THREE.CanvasTexture(pc);pt.colorSpace=THREE.SRGBColorSpace;
   const plate=new THREE.Mesh(new THREE.PlaneGeometry(.52,.114),new THREE.MeshStandardMaterial({map:pt,roughness:.55,metalness:0}));plate.position.set(0,.7,2.412);body.add(plate);
   // szyberdach i antena
@@ -195,6 +195,9 @@ export function makeCar({paint='#8f979f'}={}){
   beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-2.2-17);car.add(beam);
   car.traverse(o=>{o.frustumCulled=false});
 
+  let rich=true;
+  /** false = prosty lakier bez odbić i przechyłów; światła działają zawsze. */
+  const setDetail=on=>{rich=on;M.paint.clearcoat=on?1:0;M.paint.metalness=on?.55:.15;M.paint.roughness=on?.34:.7;M.glass.clearcoat=on?1:0;for(const m of Object.values(M))m.needsUpdate=true};
   let env='';const now={stop:0,left:0,right:0,reverse:0,steer:0};
   /**
    * s: {dt, speed, steer (rad, + w prawo), roll, pitch, stop 0–1, signal 'left'|'right'|null, blink bool, reverse bool, light (preset)}
@@ -213,11 +216,11 @@ export function makeCar({paint='#8f979f'}={}){
     for(const h of H.stop)h.material.opacity=now.stop*(dark?.5:.28);
     for(const h of H.reverse)h.material.opacity=now.reverse*.35;
     beam.visible=dusk||(s.light.weather?.fog||0)>.5;shadow.material.opacity=(dark?.7:.88)*(1-.25*(s.light.weather?.wet||0));shadow.scale.set(1+Math.abs(s.roll)*1.2,1,1);shadow.position.x=s.roll*1.4;
-    body.rotation.set(s.pitch,0,s.roll);
+    if(rich)body.rotation.set(s.pitch,0,s.roll);else body.rotation.set(0,0,0);
     now.steer+=(clamp(s.steer,-.5,.5)-now.steer)*(1-Math.exp(-s.dt*7));
     for(const w of wheels){w.spin.rotation.x-=(s.reverse?-1:1)*s.speed*s.dt/AR;if(w.front)w.steer.rotation.y=-now.steer}
-    const w=s.light.weather,wet=w?.wet||0,dull=w?Math.max(0,(w.cloud-.55)/.45):0; // mokry lakier jest gładszy, pod chmurami odbija mniej
-    M.paint.clearcoatRoughness=.09-.05*wet;M.paint.roughness=.34-.06*wet;M.paint.envMapIntensity=(dark?1.05:.85)*(1-.28*dull);M.glass.envMapIntensity=(dark?1.2:1.05)*(1-.25*dull);
+    const w=rich?s.light.weather:null,wet=w?.wet||0,dull=w?Math.max(0,(w.cloud-.55)/.45):0; // mokry lakier jest gładszy, pod chmurami odbija mniej
+    M.paint.clearcoatRoughness=.09-.05*wet;M.paint.roughness=(rich?.34:.7)-.06*wet;M.paint.envMapIntensity=(dark?1.05:.85)*(1-.28*dull);M.glass.envMapIntensity=(dark?1.2:1.05)*(1-.25*dull);
   }
-  return {group:car,update,setPaint:c=>M.paint.color.set(c)};
+  return {group:car,update,setDetail,setPaint:c=>M.paint.color.set(c)};
 }

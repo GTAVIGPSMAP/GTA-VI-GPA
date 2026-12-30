@@ -5,7 +5,7 @@ import { createPrefetcher, targets, leadPoint, areaOf } from '../../prefetch.js'
 import { createTrail, createParkWatch } from '../../trail.js';
 import { signalFor, createReverse } from '../../drive-ui.js';
 import { poisFromOsm, corridorQuery } from '../src/adapters/osm.ts';
-import { cumulative } from '../../vice/geo.js';
+import { cumulative } from '../../lib/geo.js';
 
 const coords = Array.from({ length: 21 }, (_, i) => [18.67, 50.2 + i * 0.005]), cum = cumulative(coords), route = { coords, cum, total: cum.at(-1), duration: 900 };
 const poi = (id, category, lon, lat, o = {}) => ({ id, category, brandId: null, name: id, position: [lon, lat], ...o });

@@ -3,7 +3,7 @@
 // Dwa magazyny: data (duże treści) i meta (rozmiar, daty), żeby sprzątanie nie czytało megabajtów.
 //   data: {key, data}                      klucze: gp/manifest, gp/<wersja>/<x>/<y>, osm/<lon>/<lat>
 //   meta: {key, size, used, expires}       indeks: used
-const DB='viceBuildings',VERSION=1;
+const DB='navBuildings',VERSION=1;
 const wrap=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const limit=(p,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('IndexedDB nie odpowiada')),ms);p.then(v=>{clearTimeout(t);ok(v)},e=>{clearTimeout(t);no(e)})});
 /** Które wpisy usunąć: przeterminowane, potem najdawniej używane, aż zmieścimy się w limicie. */

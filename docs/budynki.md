@@ -26,7 +26,7 @@ load(origin, {radius, elements, features}) -> {buildings, covered, partial, note
 `auto`: Geoportal + opisy OSM → OSM + Overture (wysokości i brakujące budynki) → Overture → Mapbox. Każdy dostawca ma limit 9 s.
 W adresie: `&bsrc=geoportal`, `&bsrc=overture`, `&bsrc=osm`, `&bsrc=mapbox` wymusza jedno źródło, bez zastępstwa.
 
-## Cache: IndexedDB `viceBuildings`, wersja 1
+## Cache: IndexedDB `navBuildings`, wersja 1
 
 | Magazyn | Pola | Uwagi |
 |---|---|---|

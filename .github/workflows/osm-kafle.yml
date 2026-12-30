@@ -1,0 +1,33 @@
+# Uruchamiane tylko ręcznie (Actions → Kafle OSM → Run workflow). Wynik: gałąź dane-osm.
+name: Kafle OSM
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Województwo (nazwa pliku Geofabrik)
+        type: choice
+        default: slaskie
+        options: [dolnoslaskie, kujawsko-pomorskie, lodzkie, lubelskie, lubuskie, malopolskie, mazowieckie, opolskie, podkarpackie, podlaskie, pomorskie, slaskie, swietokrzyskie, warminsko-mazurskie, wielkopolskie, zachodniopomorskie]
+permissions:
+  contents: write
+jobs:
+  kafle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Potnij wyciąg na kafle
+        env:
+          REGION: ${{ inputs.region }}
+        run: |
+          pip install -q osmium
+          curl -fsSL -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/${REGION}-latest.osm.pbf"
+          python3 scripts/osm_kafle.py /tmp/r.osm.pbf --id "$REGION" --nazwa "$REGION" --wersja "$(date +%Y-%m-%d)" --out /tmp/kafle
+          du -sh /tmp/kafle
+      - name: Wyślij na gałąź dane-osm
+        run: |
+          cd /tmp/kafle
+          git init -q -b dane-osm
+          git add -A
+          git -c user.name=osm-bot -c user.email=osm-bot@users.noreply.github.com commit -qm "Kafle OSM [skip ci]"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dane-osm

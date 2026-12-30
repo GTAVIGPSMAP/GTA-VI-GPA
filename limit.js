@@ -1,7 +1,7 @@
-// Spina rdzeń (core/ → vice/) z mapą: licznik z limitem.
-import {createSpeedometer,limitAt} from './vice/drive/speed.js';
-import {speedLimitsFromLegs} from './vice/adapters/mapbox.js';
-import {limitFromOsm} from './vice/adapters/osm.js';
+// Spina rdzeń (core/ → lib/) z mapą: licznik z limitem.
+import {createSpeedometer,limitAt} from './lib/drive/speed.js';
+import {speedLimitsFromLegs} from './lib/adapters/mapbox.js';
+import {limitFromOsm} from './lib/adapters/osm.js';
 
 export {speedLimitsFromLegs};
 const $=id=>document.getElementById(id);
@@ -11,10 +11,10 @@ const store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 /** get() → {car, speed, pos, heading, along (m trasy lub null), limits, elements (OSM)} */
 export function initLimit(get){
   const read=createSpeedometer();
-  let sound=stored('viceBeep','1')==='1',audio=null,held=null,heldAt=0;
+  let sound=stored('navBeep','1')==='1',audio=null,held=null,heldAt=0;
   const label=()=>$('beep').textContent=sound?'🔔 Limit':'🔕 Limit';
   label();
-  $('beep').onclick=()=>{sound=!sound;store('viceBeep',sound?'1':'0');label()};
+  $('beep').onclick=()=>{sound=!sound;store('navBeep',sound?'1':'0');label()};
   // iOS pozwala grać dopiero po dotknięciu ekranu
   addEventListener('pointerdown',()=>{try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}},{capture:true});
   function beep(){

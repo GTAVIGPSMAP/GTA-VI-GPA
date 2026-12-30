@@ -1,1 +1,1 @@
-{ "extends": "./tsconfig.json", "compilerOptions": { "noEmit": false, "rootDir": "src", "outDir": "../vice", "rewriteRelativeImportExtensions": true, "newLine": "lf" }, "include": ["src"] }
+{ "extends": "./tsconfig.json", "compilerOptions": { "noEmit": false, "rootDir": "src", "outDir": "../lib", "rewriteRelativeImportExtensions": true, "newLine": "lf" }, "include": ["src"] }

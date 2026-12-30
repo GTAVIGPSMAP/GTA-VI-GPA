@@ -1,6 +1,6 @@
-# Vice GPS – rdzeń nawigacji (szkielet)
+# Nawigacja 3D – rdzeń nawigacji (szkielet)
 
-TypeScript bez zależności od przeglądarki i mapy. Mapa (`../mapbox.html`, przez `../vice-app.js`) używa na razie licznika z limitem i pinezek marek. Po zmianie w `src` uruchom `npm run build` (wynik: `../vice/`).
+TypeScript bez zależności od przeglądarki i mapy. Mapa (`../mapbox.html`, przez `../limit.js`) używa na razie licznika z limitem i pinezek marek. Po zmianie w `src` uruchom `npm run build` (wynik: `../lib/`).
 
 ```bash
 npm test        # Node 22.6+

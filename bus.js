@@ -1,7 +1,8 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
 import * as THREE from 'three';
 
-const DATA='https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/';
+import {CONFIG} from './config.js?v=40';
+const DATA=CONFIG.services.buses;
 const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
 // telefon trzyma w pamięci tylko region, w którym jesteś; live: [przedrostek, pojazdy, opóźnienia]
@@ -154,7 +155,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
     $('busTitle').textContent=region?'Odjazdy · '+REGIONS[region].name:'Odjazdy';
     return true;
   }
-  const removeStops=()=>{if(map.getLayer('vice-stops'))map.removeLayer('vice-stops');if(map.getSource('vice-stops'))map.removeSource('vice-stops')};
+  const removeStops=()=>{if(map.getLayer('nav-stops'))map.removeLayer('nav-stops');if(map.getSource('nav-stops'))map.removeSource('nav-stops')};
   const info=trip=>{const t=trips?.trips[trip];return t?{line:t[0],head:trips.heads[t[1]]}:{line:'?',head:''}};
 
   /* ---------- pojazdy 3D ---------- */
@@ -250,7 +251,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
     mesh.userData.body.rotation.y=-p.heading*D;mesh.scale.setScalar(k);mesh.visible=true;
     marker.setLngLat(p.ll);if(!marker.getElement().isConnected)marker.addTo(map);
   }
-  const layer={id:'vice-bus',type:'custom',renderingMode:'3d',slot:'top',
+  const layer={id:'nav-bus',type:'custom',renderingMode:'3d',slot:'top',
     onAdd(m,gl){renderer=getRenderer(m,gl)},
     render(gl,matrix){
       const virtual=on&&ride&&!liveBus();
@@ -283,13 +284,13 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
     if(!on||!stops)return;
     const c=getPos();
     const data=()=>({type:'FeatureCollection',features:stops.filter(s=>dist(c,[s[3],s[2]])<20000).map(s=>({type:'Feature',properties:{id:s[0],name:s[1]},geometry:{type:'Point',coordinates:[s[3],s[2]]}}))});
-    if(!map.getSource('vice-stops')){
-      map.addSource('vice-stops',{type:'geojson',data:data()});stopsAt=c;
-      map.addLayer({id:'vice-stops',type:'circle',source:'vice-stops',slot:'top',minzoom:13,paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,4,18,11],'circle-color':'#5ff0e6','circle-stroke-color':'#140c24','circle-stroke-width':3,'circle-emissive-strength':1}});
-    }else if(dist(c,stopsAt)>5000){map.getSource('vice-stops').setData(data());stopsAt=c}
-    if(!map.getLayer('vice-bus'))map.addLayer(layer);
+    if(!map.getSource('nav-stops')){
+      map.addSource('nav-stops',{type:'geojson',data:data()});stopsAt=c;
+      map.addLayer({id:'nav-stops',type:'circle',source:'nav-stops',slot:'top',minzoom:13,paint:{'circle-radius':['interpolate',['linear'],['zoom'],13,4,18,11],'circle-color':'#5ff0e6','circle-stroke-color':'#140c24','circle-stroke-width':3,'circle-emissive-strength':1}});
+    }else if(dist(c,stopsAt)>5000){map.getSource('nav-stops').setData(data());stopsAt=c}
+    if(!map.getLayer('nav-bus'))map.addLayer(layer);
   }
-  map.on('click','vice-stops',e=>choose(e.features[0].properties.id));
+  map.on('click','nav-stops',e=>choose(e.features[0].properties.id));
 
   /* ---------- dane na żywo ---------- */
   async function refresh(){
@@ -435,12 +436,12 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   }
   const showVehicle=trip=>showRide({trip,delay:null});
   function drawRide(points){
-    map.addSource('vice-ride',{type:'geojson',data:{type:'FeatureCollection',features:[
+    map.addSource('nav-ride',{type:'geojson',data:{type:'FeatureCollection',features:[
       {type:'Feature',properties:{},geometry:{type:'LineString',coordinates:ride.path}},
       ...points.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p[0],p[1]]}}))]}});
-    map.addLayer({id:'vice-ride',type:'line',source:'vice-ride',slot:'middle',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffc93c','line-width':5,'line-opacity':.8,'line-emissive-strength':1}});
-    map.addLayer({id:'vice-ride-stops',type:'circle',source:'vice-ride',slot:'top',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':6,'circle-color':'#fff','circle-stroke-color':'#ffc93c','circle-stroke-width':3,'circle-emissive-strength':1}});
-    if(!map.getLayer('vice-bus'))map.addLayer(layer);
+    map.addLayer({id:'nav-ride',type:'line',source:'nav-ride',slot:'middle',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffc93c','line-width':5,'line-opacity':.8,'line-emissive-strength':1}});
+    map.addLayer({id:'nav-ride-stops',type:'circle',source:'nav-ride',slot:'top',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':6,'circle-color':'#fff','circle-stroke-color':'#ffc93c','circle-stroke-width':3,'circle-emissive-strength':1}});
+    if(!map.getLayer('nav-bus'))map.addLayer(layer);
   }
   let ticker=null;
   const timers=()=>{clearInterval(ticker);ticker=setInterval(banner,1000)};
@@ -459,8 +460,8 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
     clearInterval(ticker);unfollow();
     if(ride){scene.remove(ride.mesh);ride.tag.remove();ride=null}
     document.body.classList.remove('riding');
-    for(const id of ['vice-ride','vice-ride-stops'])if(map.getLayer(id))map.removeLayer(id);
-    if(map.getSource('vice-ride'))map.removeSource('vice-ride');
+    for(const id of ['nav-ride','nav-ride-stops'])if(map.getLayer(id))map.removeLayer(id);
+    if(map.getSource('nav-ride'))map.removeSource('nav-ride');
     $('ride').hidden=true;
   }
   const unfollow=()=>{if(following){following=false;document.body.classList.remove('riding');release()}};
@@ -484,7 +485,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   }
   function off(){
     on=false;clearInterval(timer);close();$('busCam').classList.remove('on');
-    view(false);setRegion(null);if(map.getLayer('vice-bus'))map.removeLayer('vice-bus');
+    view(false);setRegion(null);if(map.getLayer('nav-bus'))map.removeLayer('nav-bus');
   }
   $('busGo').onclick=()=>{if(!stop)return;const s=stop;close();walkTo([s[3],s[2]],s[1])};
   $('busCam').onclick=open;$('busClose').onclick=close;$('busOff').onclick=off;$('busQ').oninput=()=>{$('busL').value='';search()};$('busL').oninput=()=>{$('busQ').value='';search()};

@@ -1,10 +1,16 @@
 // Flagi i parametry w jednym miejscu. Zmiana tutaj nie wymaga grzebania w mapbox.html.
 export const CONFIG={
+  release:false,             // true = wersja do sklepu: bez publicznego Overpassa, PRO tylko z potwierdzonego zakupu, bez przełącznika podglądu
+  app:{name:'Nawigacja 3D'},
+  // zakupy: adres worker/billing.js i publiczny klucz (JWK P-256) do sprawdzania podpisu; prywatny jest tylko na serwerze
+  billing:{url:'',publicKey:null,products:['pro_miesiac','pro_rok']},
   unverified:'estimate',     // budynek bez wysokości w danych: 'estimate' = neutralna bryła z szacunku (sąsiedzi, rodzaj), 'outline' = niski ciemny obrys
   lampsFill:true,            // ulice bez latarni w danych dostają je co ok. 40 m, z lekkim rozrzutem; false = tylko prawdziwe
   // Adresy usług w jednym miejscu. W wersji komercyjnej każdy ma wskazywać własny serwer (worker/api-proxy.js), nie publiczne instancje społeczności.
   services:{
     overpass:['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'],
+    regions:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/dane-osm', // własne kafle OSM (scripts/osm_kafle.py); w wydaniu własna domena, np. Cloudflare R2
+    buses:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/',
     photon:'https://photon.komoot.io/api/',
     weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact' // pusty = bez pogody
   },

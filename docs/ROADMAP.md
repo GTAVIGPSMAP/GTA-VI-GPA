@@ -20,7 +20,7 @@
 - [ ] Lokalizacja w tle, ekran blokady i obsługa cyklu życia.
 - [ ] Testy na urządzeniach i optymalizacja baterii.
 
-## Doświadczenie GTA-inspired
+## Doświadczenie game-inspired
 - [ ] Płynna kamera za pojazdem i dopracowany model auta.
 - [ ] Pełne budynki i teren 3D.
 - [ ] HUD z prędkościomierzem, manewrami i postępem trasy.

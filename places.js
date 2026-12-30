@@ -1,11 +1,11 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
-import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './vice/brands/registry.js';
-import {poisFromOsm,poiQuery,corridorQuery} from './vice/adapters/osm.js';
-import {CONFIG} from './config.js?v=39';
-import {isOpen} from './vice/poi/openingHours.js';
-import {distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=39';
-import {thin} from './drive-ui.js?v=39';
+import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './lib/brands/registry.js';
+import {poisFromOsm,poiQuery,corridorQuery} from './lib/adapters/osm.js';
+import {CONFIG} from './config.js?v=40';
+import {isOpen} from './lib/poi/openingHours.js';
+import {distance,project} from './lib/geo.js';
+import {offRoadLngLat} from './roadside.js?v=40';
+import {thin} from './drive-ui.js?v=40';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
@@ -80,28 +80,30 @@ const mins=s=>Math.max(1,Math.round(s/60))+' min';
 const NAME={fuel:'Stacja paliw',mall:'Galeria handlowa',restaurant:'Restauracja',fast_food:'Fast food',cafe:'Kawiarnia',grocery:'Sklep',ev_charger:'Ładowarka',rest_area:'MOP',toilet:'Toaleta'};
 
 /* ---------- warstwa na mapie i lista ---------- */
-export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,addStop,exact,is3d,quiet,driving}){
+export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,routed=()=>!!getRoute(),brands=()=>true,ownPoints=async()=>null,addStop,exact,is3d,quiet,driving}){
   const $=id=>document.getElementById(id);
   loadLogos(getJson);
   let radarAt=0,radarNow=[];
   let near=[],along=[],nearKey='',corrKey='',busy=false,retry=0,filter='all',selected=null,markers=new Map(),on=true,exactCache=new Map();
-  try{on=localStorage.getItem('viceBrands')!=='0'}catch(e){}
+  try{on=localStorage.getItem('navBrands')!=='0'}catch(e){}
   const label=()=>$('brands').textContent=on?'Miejsca: wł.':'Miejsca: wył.';label();
-  $('brands').onclick=()=>{on=!on;try{localStorage.setItem('viceBrands',on?'1':'0')}catch(e){}label();draw()};
+  $('brands').onclick=()=>{on=!on;try{localStorage.setItem('navBrands',on?'1':'0')}catch(e){}label();draw()};
   const all=()=>{const m=new Map();for(const p of [...near,...along])m.set(p.id,p);return [...m.values()]};
-  const ask=(key,q)=>store.get(key,()=>getJson(CONFIG.services.overpass[0],{method:'POST',timeout:28000,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}),7*864e5).then(r=>poisFromOsm(r.data.elements||[]));
+  // własne kafle, a publiczny Overpass wyłącznie w wersji testowej
+  const ask=async(key,q,line,radius)=>{const own=await ownPoints(line,radius);return own?poisFromOsm(own):CONFIG.release?[]:askPublic(key,q)};
+  const askPublic=(key,q)=>store.get(key,()=>getJson(CONFIG.services.overpass[0],{method:'POST',timeout:28000,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}),7*864e5).then(r=>poisFromOsm(r.data.elements||[]));
   async function load(){
     const here=getPos();if(!on||busy||!here||Date.now()<retry||document.hidden)return;
     busy=true;
     try{
       const g=[Math.round(here[0]/.02)*.02,Math.round(here[1]/.013)*.013],k=g.map(v=>v.toFixed(3)).join('/');
-      if(k!==nearKey){near=await ask('poi2/'+k,poiQuery(g));nearKey=k}
+      if(k!==nearKey){near=await ask('poi2/'+k,poiQuery(g),[g],2500);nearKey=k}
       const route=getRoute();
       if(route){ // korytarz w odcinkach po 20 km, następny pobieramy zawczasu
         const part=Math.floor((getAlong()+4000)/20000),id=route.coords.length+':'+Math.round(route.total)+':'+part;
         if(id!==corrKey){
           const a=route.cum.findIndex(c=>c>=part*20000),b=route.cum.findIndex(c=>c>=(part+1.3)*20000),line=route.coords.slice(Math.max(0,a-1),b<0?undefined:b+1);
-          if(line.length>1){const slim=thin(line,90);let h=0;for(const ch of slim.map(p=>p[0].toFixed(3)+p[1].toFixed(3)).join())h=(h*31+ch.charCodeAt(0))>>>0;along=await ask('poi2/trasa/'+h,corridorQuery(slim))}
+          if(line.length>1){const slim=thin(line,90);let h=0;for(const ch of slim.map(p=>p[0].toFixed(3)+p[1].toFixed(3)).join())h=(h*31+ch.charCodeAt(0))>>>0;along=await ask('poi2/trasa/'+h,corridorQuery(slim),slim,1500)}
           corrKey=id;
         }
       }else{along=[];corrKey=''}
@@ -119,7 +121,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
     $('poiBody').innerHTML=`<div class="place">${mark(poi)}<div><b>${esc(poi.name)}</b><small>${[NAME[poi.category],open===true?'otwarte':open===false?'zamknięte':'',poi.openingHours&&poi.openingHours.length<34?poi.openingHours:''].filter(Boolean).map(esc).join(' · ')}</small></div></div>
       <div class="facts"><span><b>${fmt(s?s.ahead:distance(here,poi.position))}</b>${s?'po trasie':'w linii prostej'}</span>${s?`<span><b>${mins(s.eta)}</b>dojazd</span><span><b id="extraMin">ok. +${mins(s.detour)}</b>nadkład</span>`:''}${poi.fuels?`<span><b>${poi.fuels.join(' ')}</b>paliwa</span>`:''}</div>
       ${shops.length?`<div class="inside">${shops.slice(0,10).map(p=>`<span>${mark(p)}${esc(brandOf(p)?.name||p.name)}</span>`).join('')}${shops.length>10?`<span>+${shops.length-10}</span>`:''}</div>`:''}
-      <button class="main" data-add-stop>${getRoute()?'Dodaj przystanek':'Prowadź'}</button>`;
+      <button class="main" data-add-stop>${routed()?'Dodaj przystanek':'Prowadź'}</button>`;
     $('poi').hidden=false;$('poiBody').querySelector('[data-add-stop]').onclick=()=>{close();addStop(poi.position.slice(),poi.name);draw()};
     if(s)precise(poi).then(v=>{const el=$('extraMin');if(v!==null&&el&&selected===poi.id)el.textContent='+'+mins(v)});
     draw();
@@ -179,7 +181,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   }
   setInterval(()=>{load();if(!document.hidden)draw()},1500);setInterval(badge,700);
   const radarList=(n=7,r=900)=>{
-    if(!on||quiet())return [];const here=getPos();
+    if(!on||quiet()||!brands())return [];const here=getPos();
     return all().filter(p=>p.brandId||p.category==='mall'||p.category==='rest_area').map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<r).sort((a,b)=>(a.d-(WEIGHT[a.poi.category]||0)*90)-(b.d-(WEIGHT[b.poi.category]||0)*90)).slice(0,n*2)
       .map(({poi})=>{const b=brandOf(poi),f=CATEGORY_FALLBACK[poi.category];return {p:poi.position,bg:b?b.colors.primary:f.color,fg:b?b.colors.onPrimary:'#fff',text:b?b.logo.monogram:initials(poi.name)||'•'}});
   };

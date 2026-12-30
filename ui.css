@@ -208,3 +208,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (max-width:350px){#top .pill span{display:none}#kmh{font-size:26px}#go{padding:0 12px}}
 @media (min-width:900px) and (min-height:600px){body{--radar-w:260px;--radar-h:170px}#bottom,#panel{max-width:560px}}
 @media (orientation:landscape) and (max-height:380px){#extra button,#opts button{min-height:32px}#results{max-height:46vh}#bottom{max-height:calc(100vh - 16px);overflow:auto}}
+
+#pro{position:fixed;inset:0;z-index:12;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) max(16px,calc(50vw - 260px)) calc(20px + env(safe-area-inset-bottom));background:#0b0f1c;color:#f2f4f7;font:15px/1.45 var(--ui-font)}
+#pro[hidden]{display:none}#pro header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}#pro header b{font-size:22px;color:#f2f4f7}
+#pro button{color:#f2f4f7;background:#ffffff1c;border:1px solid #ffffff26;border-radius:12px;min-height:44px;padding:0 16px;font:600 15px var(--ui-font)}#pro button.main{background:#ff3d9e;border-color:transparent;color:#1a0612}
+#pro b,#pro td,#pro th,#pro span,#pro p{color:#f2f4f7}#pro p{margin:12px 0}#pro .note{display:block;margin:6px 0 14px;color:#aab3c2}
+#pro .ba{--cut:50%;position:relative;border-radius:14px;overflow:hidden;aspect-ratio:900/560;background:#1a2036}#pro .ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#pro .ba div{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#pro .ba:after{content:'';position:absolute;top:0;bottom:0;left:var(--cut);width:3px;margin-left:-1.5px;background:#fff}
+#pro .ba span{position:absolute;top:10px;left:10px;padding:3px 9px;border-radius:8px;background:#0b0f1ccc;font:700 12px var(--ui-font)}#pro .ba span+span{left:auto;right:10px}#pro .ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#pro table{width:100%;border-collapse:collapse}#pro td,#pro th{padding:9px 4px;border-bottom:1px solid #ffffff1a;text-align:left;font-size:14px}#pro td+td,#pro th+th{width:54px;text-align:center}#pro .yes{color:#59d98e;font-weight:700}#pro .no{color:#7d8798}
+#pro .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}#pro .row span{flex:1}#pro .packs{margin-top:22px}
+#quiet[hidden]{display:none}

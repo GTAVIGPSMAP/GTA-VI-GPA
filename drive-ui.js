@@ -1,5 +1,5 @@
 // Logika HUD-u podczas jazdy: etapy karty, pasy ruchu, korki na trasie, zasięg radaru, ostrzeżenia. Bez DOM i mapy.
-import {project} from './vice/geo.js';
+import {project} from './lib/geo.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- etapy: cruise (minimum), prepare (rozwinięta karta), now (tuż przed) ---------- */
