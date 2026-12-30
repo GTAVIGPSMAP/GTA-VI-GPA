@@ -250,3 +250,7 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 
 - `landmarks.js`: wygląd, którego nie ma w danych (Knurów: kościół św. Cyryla i Metodego, osiedle robotnicze przy Mickiewicza, Przychodnia Bracka, Zieleniak, wyspa ronda). Obrysy i wysokości nadal z GUGiK i OSM. Kolory i detale dobrane na oko ze zdjęć; żadne zdjęcie nie trafia do repozytorium.
 - Długie domy z krzywym końcem dostają dach na największym prostokącie wpisanym w obrys (`inscribed` w `church.js`).
+
+## Wersja 66: zegar na wieży
+
+- `clock.js`: tarcza z rzymskimi cyframi pokazuje czas w Polsce (Europe/Warsaw), rysowana od nowa raz na minutę. O zmierzchu i w nocy świeci na pomarańczowo.
