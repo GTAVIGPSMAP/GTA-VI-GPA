@@ -1,24 +1,25 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=63';
-import {offset as offsetOf} from './roadgeom.js?v=63';
-import {laneInfo} from './lanes.js?v=63';
-import {arrowShape,arrowSpots} from './arrows.js?v=63';
-import {parseSign,mountSign} from './signs.js?v=63';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=63';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=63';
-import {CONFIG} from './config.js?v=63';
-import {verifyBuilding} from './buildings/verify.js?v=63';
-import {pitchedRoof,inset} from './roofs.js?v=63';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=63';
-import {osmBuildings} from './buildings/providers/osm.js?v=63';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=64';
+import {offset as offsetOf} from './roadgeom.js?v=64';
+import {laneInfo} from './lanes.js?v=64';
+import {arrowShape,arrowSpots} from './arrows.js?v=64';
+import {parseSign,mountSign} from './signs.js?v=64';
+import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=64';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=64';
+import {CONFIG} from './config.js?v=64';
+import {verifyBuilding} from './buildings/verify.js?v=64';
+import {pitchedRoof,inset} from './roofs.js?v=64';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=64';
+import {osmBuildings} from './buildings/providers/osm.js?v=64';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=63';
-import {splitMesh} from './sectors.js?v=63';
-import {makeTrees,treeHint} from './trees.js?v=63';
-import {LIGHT} from './atmosphere.js?v=63';
-import {brandOf,isShop} from './brands.js?v=63';
-import {makeCars} from './traffic.js?v=63';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=64';
+import {splitMesh} from './sectors.js?v=64';
+import {makeTrees,treeHint} from './trees.js?v=64';
+import {LIGHT} from './atmosphere.js?v=64';
+import {churchPlan,isChurch} from './church.js?v=64';
+import {brandOf,isShop} from './brands.js?v=64';
+import {makeCars} from './traffic.js?v=64';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -158,6 +159,8 @@ function sign(group,x,y,z,n,w,h,tex){
 }
 
 /* ---------- rodzaj budynku (wygląd elewacji: facade.js) ---------- */
+/** „red” w opisie budynku to czerwień cegły albo tynku, nie farba z palety. */
+const calm=c=>{const q={},S=THREE.SRGBColorSpace;c.getHSL(q,S);const red=q.h<.06||q.h>.94;if(q.s>(red?.35:.6))c.setHSL(q.h,.45,Math.min(q.l,red?.42:.6),S);return c};
 const FOODBIG=/^(supermarket|convenience|doityourself|furniture|electronics|department_store|sports|variety_store|chemist|wholesale|pet)$/;
 export function styleOf(h){
   const t=h.type||'',o=h.o;
@@ -435,15 +438,11 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     for(const t of [-W,W])solid.quad(P(-L,t,y0),P(L,t,y0),P(L,0,y0+rise),P(-L,0,y0+rise),color);
     for(const s of [-o.len/2,o.len/2])solid.tri(P(s,-o.wid/2,y0),P(s,o.wid/2,y0),P(s,0,y0+rise*(o.wid/2)/W),wall);
   }
-  function church(p,h,house=null){
-    const o=obb(p);if(!o||o.size<60)return;
-    if(strict){ // bryła z obrysu i wysokości; wieży dane nie opisują, więc jej nie zmyślamy
-      if(!house||low(house)){outline(p,house?.h);return}
-      const flat=house.tags?.['roof:shape']==='flat',H=Math.max(3,flat?h:h*.7),wall=house.colour||(house.brick?'#96523f':'#b5a68e'),g=flat?null:pitchedRoof(p,o.u,{y:0,pitch:.9,over:.3})||pitchedRoof(boxOf(o),o.u,{y:0,pitch:.9,over:.3});
-      exclude.push(grow(p,1));solid.prism(p,0,H,wall,g?null:'#6a625c');
-      if(g){for(const f of g.faces)for(let i=2;i<f.p.length;i++)solid.tri(...[f.p[0],f.p[i-1],f.p[i]].map(q=>[q[0],q[1]+H,q[2]]),house.roofColour||'#6e4038');for(const t of g.gables)solid.tri(...t.map(q=>[q[0],q[1]+H,q[2]]),wall)}
-      return;
-    }
+  const temples=[]; // rysowane razem z elewacjami
+  function church(p,h,house=null,tags={},ref=''){
+    const o=obb(p);
+    if(strict){temples.push({p,h:house&&!low(house)?house.h:null,house,tags,ref});exclude.push(grow(p,1));return}
+    if(!o||o.size<60)return;
     const H=clamp(Math.max(h+.8,o.wid*.6),8,14),brick='#a9473a',roof='#7c3438',copper='#5fa290',stone='#e8cdb4';
     exclude.push(grow(p,3));
     solid.prism(grow(p,.3),0,H,brick,'#8f4a42');
@@ -600,7 +599,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       else if(tags.highway==='street_lamp')lamps.push(Object.assign(p,{onDeck:levelOf(tags)>0||parseInt(tags.layer,10)>0}));
       else if(tags.natural==='tree')osmTrees.push({x:p[0],z:p[1],needle:tags.leaf_type==='needleleaved',...treeHint(tags)});
       else if(isShop(tags))shops.push({p,tags,ref:'node/'+e.id});
-      else if(tags.amenity==='place_of_worship'){const h=houseAt(p);if(h&&!used.has(h)){used.add(h);church(h.p,h.h,h)}}
+      else if(tags.amenity==='place_of_worship'){const h=houseAt(p);if(h&&!used.has(h)&&h.a<4000&&isChurch({...h.tags,...tags,building:h.type||'yes'},h.a)&&(h.a<400||!/kaplic/i.test(tags.name||''))){used.add(h);church(h.p,h.h,h,tags)}}
       continue;
     }
     if(tags.natural==='tree_row'){
@@ -612,17 +611,17 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     if(tags.amenity==='parking_space'){const c=centroid(ring);if(Math.hypot(...c)>300)continue;audit.spaces++;for(let i=0;i<ring.length;i++)strip(bays,ring[i],ring[(i+1)%ring.length],0,.1,.075,'#d4d3cd');continue}
     if(tags['area:highway']){if(!isBridge(tags)&&!levelOf(tags)&&!isTunnel(tags)&&Math.hypot(...centroid(ring))<560)areas.push({ring,kind:tags['area:highway'],surface:tags.surface});continue}
     if(tags.building==='roof'){canopies.push({ring,tags});if(!tags.shop&&tags.amenity!=='fuel')continue}
-    const worship=tags.amenity==='place_of_worship'||/^(church|chapel)$/.test(tags.building);
+    const worship=isChurch(tags,Math.abs(area(ring)));
     if(Math.hypot(...centroid(ring))>(worship||medical(tags)?600:420))continue;
     if(medical(tags)){ // obrys budynku albo całego terenu szpitala
       const found=tags.building?[houseAt(centroid(ring))].filter(Boolean):insideRing(ring).filter(h=>h.a>120).slice(0,6);
       found.forEach((h,i)=>{if(!used.has(h)){safe(hospital,h,medName(tags));if(i)used.add(h)}});continue;
     }
-    if(worship&&!tags.building){const h=insideRing(ring)[0];if(h&&h.a>150){used.add(h);safe(church,h.p,h.h,h)}continue}
+    if(worship&&!tags.building){const h=insideRing(ring)[0];if(h&&h.a>150){used.add(h);safe(church,h.p,h.h,h,tags)}continue}
     if(tags.leisure==='pitch')safe(pitch,ring,tags);
     else if(tags.amenity==='parking')safe(parking,ring,tags,'way/'+e.id);
-    else if(tags.amenity==='place_of_worship'&&tags.building||/^(church|chapel)$/.test(tags.building)){
-      const c=centroid(ring),h=houseAt(c);if(h&&used.has(h))continue;if(h)used.add(h);safe(church,ring,h?h.h:9,h);
+    else if(worship){
+      const c=centroid(ring),h=houseAt(c);if(h&&used.has(h))continue;if(h)used.add(h);safe(church,ring,h?h.h:9,h,{...h?.tags,...tags},'way/'+e.id);
     }else if(isShop(tags))shops.push({p:centroid(ring),ring,tags,ref:'way/'+e.id});
   }
   // markety najpierw, żeby budynek przejęła duża sieć
@@ -672,13 +671,13 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   }
 
   /* kościoły oznaczone tylko w danych mapy */
-  for(const h of houses)if(!used.has(h)&&/^(church|chapel|cathedral)$/.test(h.type)){used.add(h);church(h.p,h.h,h)}
+  for(const h of houses)if(!used.has(h)&&/^(church|chapel|cathedral)$/.test(h.type)){used.add(h);church(h.p,h.h,h,h.tags||{},h.ref||'')}
 
   /* budynki: elewacja i dach zależnie od rodzaju */
   const facades=facadeMesh(),wallColour=new THREE.Color(),trimColour=new THREE.Color(),shopTrim=new THREE.Color('#2f3338');
   function addWalls(h,style,H,v){
     const S=STYLES[style],ring=orient(h.p),seed=Math.round(spot(...h.c)*997),part=sections(H,style,h.levels);
-    wallColour.set(h.colour&&!h.brick?h.colour:S.walls[v%S.walls.length]);trimColour.set(S.trims[(seed+v)%S.trims.length]);
+    wallColour.set(h.colour&&!h.brick?h.colour:S.walls[v%S.walls.length]);if(!h.livery)calm(wallColour);trimColour.set(S.trims[(seed+v)%S.trims.length]);
     const y1=part.ground,y2=H-part.top;let run=seed%4;
     // witryna na ścianie od ulicy
     const street=h.shop?edges(h.p).filter(e=>e.l>3).sort((a,b)=>h.market?nearRoad(a.m).d-a.l*.4-nearRoad(b.m).d+b.l*.4:nearRoad(a.m).d-nearRoad(b.m).d)[0]:null;
@@ -796,6 +795,43 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       const e=edges(grow(h.p,.25)).filter(q=>q.l>3).sort((a,b)=>nearRoad(a.m).d-nearRoad(b.m).d)[0];
       if(e){const u=[(e.b[0]-e.a[0])/e.l,(e.b[1]-e.a[1])/e.l];solid.box(e.m[0]+e.n[0]*.08,e.m[1]+e.n[1]*.08,u,1.5,.12,0,2.5,style==='cegla'?'#c8262c':'#e9d8c0');solid.box(e.m[0]+e.n[0]*.14,e.m[1]+e.n[1]*.14,u,1.05,.12,0,2.2,'#5a3a34');solid.box(e.m[0]+e.n[0]*.55,e.m[1]+e.n[1]*.55,u,1.9,1,2.6,2.75,'#8f4438')}
     }
+  }
+  for(const T of temples)safe(temple,T);
+  /* kościół: obrys i wysokość z danych, reszta bryły szacowana (church.js) */
+  function temple({p,h,house,tags,ref}){
+    const P=churchPlan(orient(p),obb(p)?.u||[1,0],{tags,h,ref,toRoad:q=>nearRoad(q).d});if(!P){outline(p,h||undefined);return}
+    audit.churches=(audit.churches||0)+1;const seed=Math.round(spot(...centroid(p))*997),brick=P.brick||!!house?.brick;
+    const wallC=colour(tags['building:colour'])||house?.colour||(P.wood?'#5d4330':brick?'#9a4636':['#e6dfcf','#ddd2ba','#e9e4da','#d8cfc2'][seed%4]),roofC=colour(tags['roof:colour'])||house?.roofColour||(P.wood?'#3e332b':P.modern?'#55595c':['#7a3f34','#5b4038','#54504d'][seed%3]),trim=brick?'#d9c4a6':P.wood?'#7a5b41':'#f4efe4';
+    const layer=brick?CHURCH_BRICK:CHURCH_LAYER;calm(wallColour.set(wallC));trimColour.set(trim);
+    // ściana dłuższa niż przęsło ma okna, krótsza zostaje pełna
+    const wall=(a,b,y0,y1,bay=4.4)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.15||y1-y0<.1)return;const n=Math.round(l/bay),open=l>bay*.62&&y1-y0>2.4&&!P.wood;facades.quad(a,b,y0,y1,open?0:.31,open?Math.max(1,n)/4:.312,1,layer,wallColour,trimColour,seed,.55,1)},tall=(a,b,y0,y1,bay)=>{if(y1-y0>9.5){const m=y0+(y1-y0)*.34;facades.quad(a,b,y0,m,.31,.312,1,layer,wallColour,trimColour,seed,0,1);wall(a,b,m,y1,bay)}else wall(a,b,y0,y1,bay)};
+    const around=(ring,y0,y1,bay)=>{const r=orient(ring);for(let i=0;i<r.length;i++)tall(r[i],r[(i+1)%r.length],y0,y1,bay)};
+    const roofUp=(tri,k=1)=>{roofColour.set(roofC);if(k!==1)roofColour.multiplyScalar(k);facades.face(tri,tri.map(q=>[(q[0]*P.u[0]+q[2]*P.u[1])/6,(q[1]*1.3+(q[0]*P.v[0]+q[2]*P.v[1])*.6)/3]),TILE_LAYER,roofColour,seed)};
+    const lid=(ring,y,c)=>{for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(ring.map(q=>new THREE.Vector2(q[0],q[1])),[]))solid.tri([ring[i][0],y,ring[i][1]],[ring[k][0],y,ring[k][1]],[ring[j][0],y,ring[j][1]],c)};
+    const O=orient(p),copper=P.modern||brick?roofC:'#5d8f80',cross=(c,y,s)=>{solid.box(c[0],c[1],P.u,.16*s,.16*s,y,y+1.9*s,'#d8c07a');solid.box(c[0],c[1],P.u,.16*s,1.15*s,y+1.15*s,y+1.3*s,'#d8c07a')};
+    if(look.ao)for(const e of edges(O)){const d=2.6;fade(e.a,e.b,[e.b[0]+e.n[0]*d,e.b[1]+e.n[1]*d],[e.a[0]+e.n[0]*d,e.a[1]+e.n[1]*d],.5)}
+    if(P.modern){ // współczesny: cały obrys do pełnej wysokości, płaski dach z attyką
+      around(O,0,P.H,3.4);lid(O,P.H-.05,roofC);solid.prism(grow(O,.12),P.H-.45,P.H+.12,'#8d8f90',null);
+    }else{
+      around(O,0,P.low);if(P.rest>=.07){lid(O,P.low,roofC);solid.prism(grow(O,.14),P.low-.25,P.low+.06,roofC,null)}
+      const [a,b,c,d]=P.corners,ov=.35,y=P.eave,R1=P.ridge[0],R2=P.ridge[1],U=P.u,V=P.v,off=(q,s,t)=>[q[0]+U[0]*s+V[0]*t,q[1]+U[1]*s+V[1]*t],k=P.rise/(P.W/2);
+      if(P.rest>=.07)around(P.corners,P.low,y);
+      const E=[off(a,-ov,-ov),off(b,ov,-ov),off(c,ov,ov),off(d,-ov,ov)].map(q=>[q[0],y-ov*k,q[1]]),T1=off(R1,-ov,0),T2=off(R2,ov,0),A=[T1[0],y+P.rise,T1[1]],B=[T2[0],y+P.rise,T2[1]];
+      roofUp([E[0],E[1],B]);roofUp([E[0],B,A]);roofUp([E[2],E[3],A],.82);roofUp([E[2],A,B],.82);
+      for(const [m,n,r] of [[a,d,R1],[b,c,R2]]){facades.face([[m[0],y,m[1]],[n[0],y,n[1]],[r[0],y+P.rise,r[1]]],[[.31,.3],[.312,.3],[.311,.5]],layer,wallColour,seed)}
+      if(P.apse){const q=[P.apse.base[0],...P.apse.points,P.apse.base[1]],top=[P.apse.top[0],Math.min(y+P.rise*.75,P.low+P.W*.36),P.apse.top[1]];for(let i=1;i<q.length;i++)roofUp([[q[i-1][0],P.low+.02,q[i-1][1]],[q[i][0],P.low+.02,q[i][1]],top],i%2?1:.9)}
+    }
+    const f=P.front;let door=f.door;
+    const spire=(c,a,b,y,len,col)=>{const q=[[-a,-b],[a,-b],[a,b],[-a,b]].map(([s,t])=>[c[0]+P.u[0]*s+P.v[0]*t,c[1]+P.u[1]*s+P.v[1]*t]);for(let i=0;i<4;i++){const m=q[i],n=q[(i+1)%4];solid.tri([m[0],y,m[1]],[n[0],y,n[1]],[c[0],y+len,c[1]],col)}};
+    if(P.tower){
+      const t=P.tower,a=t.along/2,b=t.across/2,box=(k,s=0)=>[[-a-s,-b-s],[a+s,-b-s],[a+s,b+s],[-a-s,b+s]].map(([m,n])=>[t.c[0]+P.u[0]*m*k+P.v[0]*n*k,t.c[1]+P.u[1]*m*k+P.v[1]*n*k]),levels=Math.max(2,Math.round(t.h/7.5));
+      for(let i=0;i<levels;i++){const y0=t.h*i/levels,y1=t.h*(i+1)/levels;around(box(1),y0,y1,Math.max(t.along,t.across)*1.1);solid.prism(box(1,.16),y1-.22,y1+.12,trim,null)}
+      const L=Math.max(t.along,t.across);spire(t.c,a+.3,b+.3,t.h+.1,L*.62,copper);spire(t.c,a*.42,b*.42,t.h+L*.3,L*1.05,copper);cross(t.c,t.h+L*1.32,1);
+    }else{ // bez wieży w danych: mała sygnaturka z krzyżem
+      const c=[f.p[0]-f.out[0]*Math.min(3,P.W*.25),f.p[1]-f.out[1]*Math.min(3,P.W*.25)],y=P.modern?P.H:P.eave+P.rise,s=P.small?.32:P.modern?0:.7;
+      if(s){solid.box(c[0],c[1],P.u,s*2,s*2,y-1,y+s*2.2,P.wood?wallC:trim);spire(c,s*1.25,s*1.25,y+s*2.2,s*4,copper);cross(c,y+s*6.1,P.small?.45:.75)}else cross(c,y,2.1);
+    }
+    const w=P.small?.6:1.15,ht=P.small?2.1:3.3,m=[door[0]+f.out[0]*.1,door[1]+f.out[1]*.1];solid.box(m[0],m[1],[-f.out[1],f.out[0]],w*2+.6,.24,0,ht+.35,trim);solid.box(m[0]+f.out[0]*.1,m[1]+f.out[1]*.1,[-f.out[1],f.out[0]],w*2,.24,0,ht,'#4a3021');
   }
   for(const x of extra)addWalls(x.h,x.style,x.H,0),solid.prism(x.h.p,x.H-.02,x.H,'#b7b4ae','#b7b4ae');
 

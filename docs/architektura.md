@@ -239,3 +239,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 
 - `motion.js`: GPS podaje pozycję raz na sekundę, obraz powstaje do 60 razy. Punkt odniesienia jedzie cały czas z ostatnią prędkością (także hamowaniem i skrętem), a auto goni go z ograniczonym przyspieszeniem i nigdy się nie cofa. Po trasie liczymy odległość wzdłuż linii, bez trasy pozycję na płaszczyźnie. Różnica ponad 90 m to przeskok od razu.
 - `sw.js`: jednolity (pusty) kafel ortofotomapy jest pytany drugi raz, a potem pomijany, żeby nie zasłaniał zdjęcia satelitarnego.
+
+## Wersja 64: zjazd z trasy i kościoły
+
+- `offroute.js`: zjazd wykrywany po odległości (16–34 m zależnie od dokładności) i kierunku jazdy, zwykle w 2 odczytach. Zapytanie o nową trasę niesie kierunek jazdy (`bearings`) i `avoid_maneuver_radius`, a powtórki są ograniczone. Dalszy odcinek starej trasy przyjmujemy dopiero po dwóch zgodnych odczytach.
+- `church.js`: obrys i wysokość z danych; podział na nawę i prezbiterium, wysokość wieży, hełm i okna są szacowane. Wieża powstaje, gdy widać ją w obrysie albo potwierdza ją opis (`KNOWN`), w innych miejscach jest mała sygnaturka.
+

@@ -17,7 +17,7 @@ export const STYLES={
 };
 const NAMES=Object.keys(STYLES),SHOP=NAMES.length*3;
 export const layerOf=(style,part)=>NAMES.indexOf(style)*3+part; // 0 parter, 1 piętro, 2 zwieńczenie
-export const SHOP_LAYER=SHOP,TILE_LAYER=SHOP+1,FELT_LAYER=SHOP+2; // witryna, dachówka, papa
+export const SHOP_LAYER=SHOP,TILE_LAYER=SHOP+1,FELT_LAYER=SHOP+2,CHURCH_LAYER=SHOP+3,CHURCH_BRICK=SHOP+4; // witryna, dachówka, papa, mur kościoła (tynk, cegła)
 /** Podział wysokości na parter, całe piętra i zwieńczenie. */
 export function sections(height,style,levels=0){
   const S=STYLES[style],top=Math.min(S.top,height*.12),body=height-top;
@@ -28,7 +28,7 @@ export function sections(height,style,levels=0){
   return {ground:S.ground,floors,top};
 }
 function draw(){
-  const layers=SHOP+3,data=new Uint8Array(TW*TH*4*layers);
+  const layers=SHOP+5,data=new Uint8Array(TW*TH*4*layers);
   const cv=document.createElement('canvas');cv.width=TW;cv.height=TH;const x=cv.getContext('2d',{willReadFrequently:true});x.scale(TW/W,TH/H);
   // osobny obraz emisji: ciepły środek pokoju, jaśniejsze firanki po bokach
   const ecv=document.createElement('canvas');ecv.width=TW;ecv.height=TH;const em=ecv.getContext('2d',{willReadFrequently:true});em.scale(TW/W,TH/H);
@@ -111,6 +111,20 @@ function draw(){
   R(WALL(.8),0,0,W,H);for(let i=0;i<420;i++)R(WALL(.68+rnd()*.26),rnd()*W,rnd()*H,3+rnd()*16,1+rnd()*4);
   for(let i=0;i<W;i+=64)R(WALL(.5),i,0,2,H);for(let i=0;i<6;i++)R(WALL(.6),rnd()*W,rnd()*H,20+rnd()*30,8+rnd()*14);
   copy(FELT_LAYER);
+  // kościół: wysokie okna zamknięte łukiem, między nimi przypory; witraż świeci słabo i ciepło
+  for(const [name,layer] of [['kosciol',CHURCH_LAYER],['cegla',CHURCH_BRICK]]){
+    skin(name,1);
+    const arch=(l,t,w,b,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(l,b);x.lineTo(l,t+w/2*1.25);x.quadraticCurveTo(l+w*.06,t+w*.2,l+w/2,t);x.quadraticCurveTo(l+w*.94,t+w*.2,l+w,t+w/2*1.25);x.lineTo(l+w,b);x.closePath();x.fill()};
+    for(let i=0;i<BAYS;i++){
+      const l=i*PX;R(WALL(.62),l-2,14,3,H);R(WALL(1.12),l,14,13,H);R(WALL(.7),l+13,14,4,H);R(TRIM(1),l-1,12,15,5); // przypora
+      arch(l+46,20,44,99,TRIM(1.02));arch(l+50,25,36,95,WALL(.34));arch(l+53,28,30,93,GLASS(.55));
+      em.save();em.fillStyle='#8a8a8a';em.beginPath();em.moveTo(l+53,93);em.lineTo(l+53,47);em.quadraticCurveTo(l+55,34,l+68,28);em.quadraticCurveTo(l+81,34,l+83,47);em.lineTo(l+83,93);em.closePath();em.fill();em.restore();
+      for(const q of [62,73]){R(TRIM(.6),l+q,34,1.6,60);em.fillStyle='#000';em.fillRect(l+q,34,1.6,60)}
+      for(let r=44;r<92;r+=11){R(TRIM(.6),l+53,r,30,1.2);em.fillStyle='#000';em.fillRect(l+53,r,30,1.2)}
+      R(TRIM(1.1),l+44,97,48,4);R(WALL(.55),l+46,101,44,2);
+    }
+    R(TRIM(1.05),0,0,W,8);R(WALL(.6),0,8,W,4);R(WALL(.6),0,H-10,W,10);R(WALL(.8),0,H-12,W,2);copy(layer);
+  }
   const t=new THREE.DataArrayTexture(data,TW,TH,layers);
   t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;
   return t;
