@@ -81,3 +81,9 @@ Gdy sklep nie ma ulicy w danych („auchan rybnicka”), najpierw szukana jest o
 ## Parkingi (v35)
 
 Dane mają zwykle tylko obrys całego placu. Gdy podłożem jest zdjęcie lotnicze, siatka `lot` (nawierzchnie parkingów i boisk, alejki, miejsca) jest ukryta (`city.setGround`) i widać prawdziwy układ; bez zdjęcia rysujemy obrys i alejki z danych. W 3D zostają krawężniki, żywopłoty, murki i drzewa z OSM.
+
+## Kolory (v36)
+
+- `roofcolor.js`: kolor dachu odczytany z ortofotomapy GUGiK (jedno zdjęcie okolicy, w wątku roboczym, wynik w cache 90 dni); tag `roof:colour` ma pierwszeństwo.
+- `brands.js`: barwy ok. 80 sieci (przybliżone, bez logotypów). Budynek zajęty przez jedną sieć dostaje jej ściany i pas pod dachem, pozostałe lokale szyld na najbliższej ścianie.
+- Ściany: `building:colour`, potem barwy sieci, potem odcień neutralny. Z góry ich nie widać, więc nie da się ich odczytać ze zdjęcia.

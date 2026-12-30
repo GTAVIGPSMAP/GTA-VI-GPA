@@ -1,11 +1,11 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
 import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './vice/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './vice/adapters/osm.js';
-import {CONFIG} from './config.js?v=35';
+import {CONFIG} from './config.js?v=36';
 import {isOpen} from './vice/poi/openingHours.js';
 import {distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=35';
-import {thin} from './drive-ui.js?v=35';
+import {offRoadLngLat} from './roadside.js?v=36';
+import {thin} from './drive-ui.js?v=36';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];

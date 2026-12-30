@@ -1,0 +1,36 @@
+// Barwy sieci i firm: ściana, pas pod dachem, szyld. Zwykły tekst, bez logotypów. Kolory są przybliżone do tych, których sieci używają na budynkach.
+const row=(re,name,band,fg,accent,wall='#e6e4df',bg=band)=>[re,{name,wall,band,accent,bg,fg}];
+const CHAINS=[
+  row(/lidl/i,'LIDL','#0a50a8','#ffe100','#ffd400','#ece8e1'),row(/biedronka/i,'BIEDRONKA','#ffd200','#c60c14','#d8131b','#f3eee4'),row(/[żz]abka/i,'ŻABKA','#0b7a3b','#ffffff','#8ccf3f','#e8efe6'),
+  row(/kaufland/i,'KAUFLAND','#d6001c','#ffffff','#ffffff','#efebe6'),row(/^dino\b|market dino/i,'DINO','#14633a','#ffffff','#d7262d','#d9b79a'),row(/\baldi\b/i,'ALDI','#14245c','#ffffff','#ff7a00','#e9e7e2'),
+  row(/\bnetto\b/i,'NETTO','#ffd900','#111111','#111111','#eee9df'),row(/rossmann/i,'ROSSMANN','#c3002d','#ffffff','#ffffff','#eee9e6'),row(/carrefour/i,'CARREFOUR','#1d4f9c','#1d4f9c','#d8202a','#eceae6','#ffffff'),
+  row(/stokrotka/i,'STOKROTKA','#2f8f3a','#ffffff','#ffd200','#f0ece2'),row(/lewiatan/i,'LEWIATAN','#1c5bb0','#12346c','#f08a00','#eee8df','#f08a00'),row(/auchan/i,'AUCHAN','#d9001b','#ffffff','#0a8a43','#ebeae6'),
+  row(/e\.? ?leclerc/i,'E.LECLERC','#0066b3','#ffffff','#f07d00'),row(/intermarch/i,'INTERMARCHÉ','#e2001a','#ffffff','#111111'),row(/polo ?market/i,'POLOMARKET','#d6001c','#ffffff','#ffd200'),row(/\btopaz\b/i,'TOPAZ','#d6001c','#ffffff','#2f8f3a'),
+  row(/\bdelikatesy centrum\b/i,'DELIKATESY CENTRUM','#c8102e','#ffffff','#2f8f3a'),row(/\bselgros\b/i,'SELGROS','#d6001c','#ffffff','#ffffff'),row(/\bmakro\b/i,'MAKRO','#003b7e','#ffe500','#ffe500'),row(/^społem|^pss|społem/i,'SPOŁEM','#c8102e','#ffffff','#ffffff'),
+  row(/castorama/i,'CASTORAMA','#0078d2','#ffffff','#ffd200','#dfe2e4'),row(/leroy ?merlin/i,'LEROY MERLIN','#78be20','#ffffff','#1a1a1a','#e2e4df'),row(/\bobi\b/i,'OBI','#ff7e21','#ffffff','#ffffff','#e6e2dc'),row(/brico(marche|marché| marche|mam)?/i,'BRICOMARCHÉ','#d6001c','#ffffff','#ffffff'),
+  row(/\bmr[ówk. ]*wka\b|mrówka/i,'MRÓWKA','#e30613','#ffffff','#ffd200'),row(/\bikea\b/i,'IKEA','#0058a3','#ffdb00','#ffdb00','#0058a3','#0058a3'),row(/\bjysk\b/i,'JYSK','#143c8a','#ffffff','#ffffff'),row(/agata/i,'AGATA','#d6001c','#ffffff','#ffffff'),row(/black red white|\bbrw\b/i,'BLACK RED WHITE','#1a1a1a','#ffffff','#d6001c'),
+  row(/media ?expert/i,'MEDIA EXPERT','#ffde00','#111111','#111111'),row(/media ?markt/i,'MEDIA MARKT','#df0000','#ffffff','#ffffff'),row(/rtv euro|euro rtv/i,'RTV EURO AGD','#e2001a','#ffffff','#ffd200'),row(/x-?kom/i,'X-KOM','#1a1a1a','#ffffff','#45b549'),row(/komputronik/i,'KOMPUTRONIK','#005ca9','#ffffff','#ffffff'),
+  row(/\bpepco\b/i,'PEPCO','#0047bb','#ffffff','#e4002b'),row(/^action$/i,'ACTION','#0a4da2','#ffffff','#e2001a'),row(/\bkik\b/i,'KIK','#e2001a','#ffffff','#ffffff'),row(/\btedi\b/i,'TEDI','#005aa9','#ffffff','#ffd200'),row(/\bdealz\b/i,'DEALZ','#5b2d8e','#ffffff','#ffd200'),row(/\bsinsay\b/i,'SINSAY','#1a1a1a','#ffffff','#ffffff'),
+  row(/\bccc\b/i,'CCC','#f39200','#ffffff','#111111'),row(/deichmann/i,'DEICHMANN','#00824a','#ffffff','#ffffff'),row(/decathlon/i,'DECATHLON','#3643ba','#ffffff','#ffffff','#dfe1e6'),row(/martes/i,'MARTES SPORT','#e2001a','#ffffff','#111111'),row(/\bhebe\b/i,'HEBE','#e5007e','#ffffff','#ffffff'),row(/super-?pharm/i,'SUPER-PHARM','#0b4ea2','#ffffff','#e2001a'),
+  row(/\bempik\b/i,'EMPIK','#1a1a1a','#ffffff','#ffffff'),row(/\bsmyk\b/i,'SMYK','#e2001a','#ffffff','#ffd200'),row(/h&m|^h ?& ?m/i,'H&M','#e50010','#ffffff','#ffffff'),row(/reserved/i,'RESERVED','#1a1a1a','#ffffff','#ffffff'),row(/tk ?maxx/i,'TK MAXX','#c8102e','#ffffff','#ffffff'),row(/kakadu/i,'KAKADU','#009640','#ffffff','#ffd200'),row(/maxi ?zoo/i,'MAXI ZOO','#009fe3','#ffffff','#ffffff'),
+  row(/mc ?donald/i,"McDONALD'S",'#2f2a26','#ffc72c','#ffc72c','#6b6258','#c8161d'),row(/\bkfc\b/i,'KFC','#c8102e','#ffffff','#ffffff','#ece7e1'),row(/burger king/i,'BURGER KING','#502314','#f5ebdc','#ff8732','#cfc2ae'),row(/\bsubway\b/i,'SUBWAY','#008c15','#ffc20e','#ffc20e'),row(/pizza hut/i,'PIZZA HUT','#c8102e','#ffffff','#ffffff'),row(/starbucks/i,'STARBUCKS','#00583f','#ffffff','#ffffff'),row(/costa coffee|^costa$/i,'COSTA','#6d1f37','#ffffff','#ffffff'),
+  row(/orlen/i,'ORLEN','#d5141c','#ffffff','#ffffff','#f0eeea'),row(/^bp$|\bbp\b/i,'BP','#007a33','#ffffff','#ffe600','#eef0ec'),row(/\bshell\b/i,'SHELL','#fbce07','#c8161d','#dd1d21','#f1efe8'),row(/circle ?k/i,'CIRCLE K','#da291c','#ffffff','#f0801a'),row(/\bmoya\b/i,'MOYA','#e2001a','#ffffff','#1d1d1b'),row(/^mol$|\bmol\b/i,'MOL','#d5202a','#ffffff','#00994d'),row(/\bamic\b/i,'AMIC','#c8102e','#ffffff','#ffb81c'),row(/\bavia\b/i,'AVIA','#c8102e','#ffffff','#ffffff'),
+  row(/pko ?(bp|bank)|powszechna kasa/i,'PKO BANK POLSKI','#0b2a5b','#ffffff','#d6001c'),row(/pekao/i,'BANK PEKAO','#d5141c','#ffffff','#ffffff'),row(/santander/i,'SANTANDER','#ec0000','#ffffff','#ffffff'),row(/\bmbank\b/i,'MBANK','#1a1a1a','#ffffff','#d6001c'),row(/^ing\b|ing bank/i,'ING','#ff6200','#ffffff','#ffffff'),row(/millennium/i,'MILLENNIUM','#c0136f','#ffffff','#ffffff'),row(/alior/i,'ALIOR BANK','#7a1532','#ffffff','#ffd200'),row(/bnp paribas/i,'BNP PARIBAS','#00915a','#ffffff','#ffffff'),row(/credit agricole/i,'CREDIT AGRICOLE','#007461','#ffffff','#e2001a'),
+  row(/poczta polska/i,'POCZTA POLSKA','#d6001c','#ffffff','#ffffff'),row(/\bplay\b/i,'PLAY','#5f2d91','#ffffff','#ffffff'),row(/\borange\b/i,'ORANGE','#1a1a1a','#ff7900','#ff7900'),row(/t-?mobile/i,'T-MOBILE','#e20074','#ffffff','#ffffff'),row(/^plus$|plus gsm/i,'PLUS','#1c8a3c','#ffffff','#ffd200')
+];
+/** Lokal, który ma szyld: sklepy, gastronomia, banki, firmy i rzemiosło z nazwą. */
+export const isShop=t=>!!(t.shop&&!/^(vacant|no)$/.test(t.shop)||/^(pharmacy|fuel|restaurant|fast_food|cafe|bar|pub|bank|post_office|cinema|theatre|car_wash|ice_cream|car_rental)$/.test(t.amenity)||(t.office||t.craft||t.tourism==='hotel'||t.leisure==='fitness_centre')&&t.name);
+export function brandOf(tags){
+  if(/^(mall|department_store)$/.test(tags.shop))return {mall:true,name:(tags.name||'GALERIA').toUpperCase().slice(0,22),wall:'#d3d4d4',band:'#23272d',accent:'#c9a35a',bg:'#1b1f25',fg:'#f4efe4'};
+  const sells=tags.shop||tags.amenity,text=tags.brand||tags.name||tags.operator||'';
+  if(sells)for(const [re,b] of CHAINS)if(re.test(text))return b;
+  if(tags.amenity==='pharmacy')return {named:!!tags.name,name:(tags.name&&/aptek/i.test(tags.name)?tags.name:'APTEKA').toUpperCase().slice(0,18),wall:'#eef1ee',band:'#0f8a4a',accent:'#ffffff',bg:'#0f8a4a',fg:'#ffffff',generic:true};
+  if(tags.amenity==='fuel')return {name:(tags.brand||tags.name||'STACJA').toUpperCase().slice(0,12),wall:'#f0eeea',band:'#6c7075',accent:'#ffffff',bg:'#3d4146',fg:'#ffffff'};
+  // zwykłe lokale: barwy szyldu dane nie opisują, więc stonowany, ciemny z jasnym napisem
+  const local=(name,bg,fg='#f1ede4')=>({generic:true,named:!!tags.name,name:(tags.name||name).toUpperCase().slice(0,18),wall:'#d8d2c8',band:bg,accent:bg,bg,fg});
+  if(tags.amenity==='restaurant')return local('RESTAURACJA','#3a2420');
+  if(tags.amenity==='fast_food')return local('BAR','#3d2a1a','#ffd9a0');
+  if(tags.amenity==='cafe'||tags.amenity==='ice_cream')return local('KAWIARNIA','#33291f','#f0dcc0');
+  if(isShop(tags))return local(tags.shop?'SKLEP':'FIRMA','#262b32');
+  return null;
+}

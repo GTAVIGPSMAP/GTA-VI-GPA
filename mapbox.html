@@ -146,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=35">
+<link rel="stylesheet" href="./ui.css?v=36">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -205,38 +205,38 @@ window.viceErrors=[];
 addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
 if(new URLSearchParams(location.search).has('debug')){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 35\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 36\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=35';
-import {radarMarker,paintRadar} from './radar.js?v=35';
-import {streetName} from './street.js?v=35';
-import * as ui from './drive-ui.js?v=35';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=35';
-import {createCache} from './buildings/cache.js?v=35';
-import {getJson} from './buildings/net.js?v=35';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=35';
-import {lighting} from './atmosphere.js?v=35';
-import {makeRibbon} from './ribbon.js?v=35';
-import {makeTraffic} from './traffic.js?v=35';
-import {createGpsFilter,parallel} from './gps.js?v=35';
-import {roundaboutSvg} from './roadside.js?v=35';
-import {initBus} from './bus.js?v=35';
-import {makeCar,carEnv} from './car.js?v=35';
-import {createAreaClient} from './area-client.js?v=35';
-import {createQuality} from './quality.js?v=35';
+import {CONFIG} from './config.js?v=36';
+import {radarMarker,paintRadar} from './radar.js?v=36';
+import {streetName} from './street.js?v=36';
+import * as ui from './drive-ui.js?v=36';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=36';
+import {createCache} from './buildings/cache.js?v=36';
+import {getJson} from './buildings/net.js?v=36';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=36';
+import {lighting} from './atmosphere.js?v=36';
+import {makeRibbon} from './ribbon.js?v=36';
+import {makeTraffic} from './traffic.js?v=36';
+import {createGpsFilter,parallel} from './gps.js?v=36';
+import {roundaboutSvg} from './roadside.js?v=36';
+import {initBus} from './bus.js?v=36';
+import {makeCar,carEnv} from './car.js?v=36';
+import {createAreaClient} from './area-client.js?v=36';
+import {createQuality} from './quality.js?v=36';
 import {matchBrand} from './vice/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=35';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=35';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=35';
-import {createSearch} from './search.js?v=35';
-import {initPlaces,declutter,mark} from './places.js?v=35';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=35';
-import {createTrail,createParkWatch} from './trail.js?v=35';
-import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=35';
+import {raiseCamera} from './bridges.js?v=36';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=36';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=36';
+import {createSearch} from './search.js?v=36';
+import {initPlaces,declutter,mark} from './places.js?v=36';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=36';
+import {createTrail,createParkWatch} from './trail.js?v=36';
+import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=36';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -1155,7 +1155,7 @@ window.viceState=()=>`zoom ${map.getZoom?.()?.toFixed?.(2)} pitch ${map.getPitch
 styl ${ready?'wczytany':'jeszcze nie'} śledzenie ${follow} palec ${touching}
 GPS ${hasFix?'jest':'brak'} ${gpsError}
 klatka ${quality.avg.toFixed(0)} ms, grafika ${quality.gpu.toFixed(0)} ms, jakość ${quality.level}: obraz x${(map.getCanvas?.()?.width/innerWidth||0).toFixed(2)}, detale ${quality.value.detail} m, wątek ${areas.threaded?'tak':'nie'}, pas ${lane.toFixed(1)} m, orto GUGiK: ${orto}
-${buildings.describe()}\nźródło ostatniego kafelka: ${buildings.state.used}, OSM z ${buildings.state.osmFrom||'—'}; strict ${CONFIG.strictRealData?'tak':'nie'}, 2D z bliska ${close2d?'tak':'nie'}, wysokość auta ${carLift.toFixed(1)} m\n${describeAudit(city?.audit)}`;
+${buildings.describe()}\nźródło ostatniego kafelka: ${buildings.state.used}, OSM z ${buildings.state.osmFrom||'—'}, dachy ${buildings.state.roofs||'—'}; strict ${CONFIG.strictRealData?'tak':'nie'}, 2D z bliska ${close2d?'tak':'nie'}, wysokość auta ${carLift.toFixed(1)} m\n${describeAudit(city?.audit)}`;
 
 /* ---------- limit prędkości i marki (vice-app.js) ---------- */
 initLimit(()=>({car:mode==='car',speed,pos,heading,along:route&&(driving||testing)?alongNow:null,limits:route?.limits||[],elements:cityData?.elements||[]}));

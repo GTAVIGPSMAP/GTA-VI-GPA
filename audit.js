@@ -21,5 +21,6 @@ export const report=o=>({rodzaj:o.kind,obiekt:o.ref||o.id||'bez numeru',zrodlo:o
 export const describe=a=>a?[
   `wysokość budynków: OSM ${a.heights.osm}, Overture ${a.heights.overture}, BDOT/Geoportal ${a.heights.geoportal}, lidar (NMPT) ${a.heights.lidar}, Mapbox ${a.heights.mapbox}; bez wysokości w danych ${a.fallback} (szacunek z sąsiadów ${a.guess.near}, z rodzaju ${a.guess.kind})`,
   `parkingi z danych ${a.parkings}, wrysowane miejsca ${a.spaces}, wygląd ze zdjęcia; ulice z tagiem lanes ${a.lanesTagged}, z domyślną liczbą pasów ${a.lanesDefault}`,
+  `kolory: dachy ze zdjęcia ${a.colours.photo}, z tagów ${a.colours.roofTag}; ściany z tagów ${a.colours.wallTag}, w barwach sieci ${a.colours.brand}; szyldy ${a.colours.signs}`,
   `mosty i wiadukty: wykryte ${a.bridges.found}, narysowane ${a.bridges.drawn}, kolejowe ${a.bridges.rail}; usunięte spod mostów: budynki ${a.under.buildings}, latarnie ${a.under.lamps}, drzewa ${a.under.trees}`
 ].join('\n'):'audyt: miasto jeszcze niegotowe';
