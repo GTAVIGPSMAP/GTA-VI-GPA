@@ -26,30 +26,52 @@ function spruce(){
   }
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g;
 }
-const LEAVES=['#3c5c2e','#4a6b33','#35502c','#566f3a','#41603a','#5c6b38'],NEEDLES=['#223d2b','#2c4a32'];
-/** list: [{x,z,needle}] → grupa instancji */
-export function makeTrees(list){
+const LEAVES=['#3c5c2e','#4a6b33','#35502c','#566f3a','#41603a','#5c6b38'],NEEDLES=['#223d2b','#2c4a32'],BIRCH=['#61793d','#6b8245','#587038'];
+// kształty koron: [nazwa, geometria, wysokość wzorca]
+const geos=new Map(),shapeGeo=n=>{if(!geos.has(n))geos.set(n,SHAPES[n]());return geos.get(n).clone()}; // kształt liczony raz, miasto dostaje kopię, którą może zwolnić
+const SHAPES={
+  round:()=>crown([[0,4.2,0,1.7,.95],[1.15,3.8,.35,1.15,.9],[-1.05,3.9,-.45,1.2,.9],[.15,5.35,-.15,1.2,.9],[.25,3.7,-1.15,1.05,.85],[-.35,3.75,1.1,1.1,.85]]),
+  tall:()=>crown([[0,3.6,0,1.25,1.05],[.55,4.7,.2,1.1,1],[-.5,4.9,-.25,1.05,1],[0,6.1,.05,.95,1.1],[.35,3.1,-.6,.85,.8]]),
+  broad:()=>crown([[0,4.5,0,1.9,1],[1.5,4.0,.3,1.45,1],[-1.45,4.1,.35,1.5,1],[.2,3.9,1.5,1.4,1],[-.1,4.0,-1.5,1.45,1],[.75,5.6,.45,1.35,.95],[-.7,5.7,-.5,1.3,.95]]),
+  airy:()=>crown([[0,3.9,0,.95,1.2],[.5,4.9,.2,.8,1.15],[-.45,4.6,-.3,.8,1.15],[.1,5.9,-.1,.75,1.25],[0,6.9,0,.5,1.3],[-.3,3.2,.5,.6,1]]),
+  column:()=>crown([[0,2.6,0,.85,1.5],[.1,4.2,.1,.95,1.5],[-.1,5.9,0,.85,1.5],[0,7.5,0,.6,1.6]]),
+  pine:()=>crown([[0,5.6,0,1.35,.6],[.95,5.1,.3,.95,.55],[-.9,5.2,-.35,.95,.55],[.1,6.4,0,.95,.6],[-.3,4.6,.8,.6,.5]]),
+  cone:spruce
+};
+const HIGH={round:6.4,tall:7,broad:6.6,airy:7.5,column:8.4,pine:7,cone:7};
+const GENUS={Betula:'airy',Populus:'column',Quercus:'broad',Tilia:'broad',Acer:'round',Aesculus:'broad',Fagus:'broad',Fraxinus:'tall',Pinus:'pine',Larix:'cone',Picea:'cone',Abies:'cone'};
+/** Co dane mówią o drzewie: gatunek i wysokość. */
+export function treeHint(t){const g=(t.genus||t.species||t.taxon||'').split(' ')[0],h=parseFloat(t.height);return {shape:GENUS[g],tall:h>1.5&&h<45?h:0}}
+/** Odmiana korony dla drzewa bez opisu; zależy tylko od miejsca. variety=false: trzy kształty zamiast siedmiu. */
+export function shapeOf(t,variety){
+  const k=t.k||[t.x,t.z],a=hash(k[0]+7,k[1]);
+  if(!variety)return t.needle||/cone|pine/.test(t.shape)?'cone':a<.35?'tall':'round';
+  if(t.shape)return t.shape;if(t.needle)return a<.3?'pine':'cone';
+  return a<.27?'tall':a<.55?'round':a<.78?'broad':a<.95?'airy':'column';
+}
+/** list: [{x,z,needle,shape,tall}] → grupa instancji */
+export function makeTrees(list,variety=true){
   const group=new THREE.Group(),crowns=[];
   if(!list.length)return {group,crowns};
-  const round=crown([[0,4.2,0,1.7,.95],[1.15,3.8,.35,1.15,.9],[-1.05,3.9,-.45,1.2,.9],[.15,5.35,-.15,1.2,.9],[.25,3.7,-1.15,1.05,.85],[-.35,3.75,1.1,1.1,.85]]);
-  const tall=crown([[0,3.6,0,1.25,1.05],[.55,4.7,.2,1.1,1],[-.5,4.9,-.25,1.05,1],[0,6.1,.05,.95,1.1],[.35,3.1,-.6,.85,.8]]);
-  const cone=spruce(),trunk=new THREE.CylinderGeometry(.1,.2,3.4,7);trunk.translate(0,1.7,0);
-  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
+  const trunk=new THREE.CylinderGeometry(.1,.2,3.4,7);trunk.translate(0,1.7,0);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),lean=new THREE.Euler();for(const t of list)t.look=shapeOf(t,variety);
   const place=(geo,mat,items,palette)=>{
     if(!items.length)return null;
     const mesh=new THREE.InstancedMesh(geo,mat,items.length);
     items.forEach((t,i)=>{
-      const k=t.k||[t.x,t.z],a=hash(k[0],k[1]),s=.72+hash(k[1],k[0])*.55;
-      mesh.setMatrixAt(i,m.compose(new THREE.Vector3(t.x,0,t.z),q.setFromAxisAngle(up,a*6.28),new THREE.Vector3(s,s*(.9+a*.25),s)));
+      const k=t.k||[t.x,t.z],a=hash(k[0],k[1]),b=hash(k[1],k[0]),s=t.tall?Math.min(2.6,Math.max(.35,t.tall/HIGH[t.look])):.72+b*.55,w=Math.min(s,1.9)*(.88+hash(k[0]+3,k[1]+5)*.26);
+      lean.set((b-.5)*.09,a*6.28,(a-.5)*.09);
+      mesh.setMatrixAt(i,m.compose(new THREE.Vector3(t.x,0,t.z),q.setFromEuler(lean),new THREE.Vector3(w,s*(t.tall?1:.9+a*.25),w)));
       if(palette)mesh.setColorAt(i,new THREE.Color(palette[a*palette.length|0]));
     });
     mesh.frustumCulled=false;group.add(mesh);return mesh;
   };
-  const slim=t=>{const k=t.k||[t.x,t.z];return hash(k[0]+7,k[1])<.35};
   const basic=o=>new THREE.MeshBasicMaterial({fog:false,toneMapped:false,...o});
   const bark=basic({color:'#5c4636'});place(trunk,bark,list);
-  for(const [geo,items,palette] of [[round,list.filter(t=>!t.needle&&!slim(t)),LEAVES],[tall,list.filter(t=>!t.needle&&slim(t)),LEAVES],[cone,list.filter(t=>t.needle),NEEDLES]]){
-    const mesh=place(geo,basic({vertexColors:true}),items,palette);if(mesh){mesh.material.userData.leaves=palette===LEAVES;crowns.push(mesh.material)}
+  for(const name of Object.keys(SHAPES)){
+    const items=list.filter(t=>t.look===name);if(!items.length)continue;
+    const palette=/cone|pine/.test(name)?NEEDLES:name==='airy'?BIRCH:LEAVES,mesh=place(shapeGeo(name),basic({vertexColors:true}),items,palette);
+    mesh.material.userData.leaves=palette!==NEEDLES;crowns.push(mesh.material);
   }
   return {group,crowns,bark};
 }

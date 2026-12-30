@@ -27,3 +27,15 @@ Zasada: wszystko, od czego zależy bezpieczna jazda, jest we FREE. PRO to wyglą
 2. `CONFIG.billing.url` i `publicKey`; na serwerze sekrety `GOOGLE_SA`, `SIGN_KEY`, zmienne `PACKAGE`, `PRODUCTS`, `ORIGINS=https://localhost`, powiązanie `LIMIT`.
 3. `CONFIG.services.*` na własne adresy (kafle, wyszukiwarka, autobusy, pogoda).
 4. Zmiana nazwy repozytorium: stara nazwa jest jeszcze w dwóch adresach w `config.js`.
+
+## Wersja 41: nowe flagi
+
+| Flaga | FREE | PRO |
+|---|---|---|
+| `curbs` | krawężniki, strzałki, linie zatrzymania, sygnalizatory, bariery, znaki | to samo |
+| `glass` | „Czysta szyba” | to samo |
+| `asphalt` | ziarno, łaty, starta farba | dodatkowo koleiny, mokra jezdnia, odbicia latarni |
+| `retro` | znaki o stałej jasności | odblask w snopie reflektorów, punkty odblaskowe na barierach |
+| `noise` | ekran akustyczny jako prosta bryła | słupy, przęsła, przezroczysta góra |
+| `trees` | 3 kształty | 7 kształtów |
+| `camera` | stały kadr | kadr zależny od prędkości i manewru |

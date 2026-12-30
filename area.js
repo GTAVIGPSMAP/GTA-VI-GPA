@@ -1,11 +1,11 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=40';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=40';
-import {getJson} from './buildings/net.js?v=40';
-import {roofColours,roofKey} from './roofcolor.js?v=40';
-import {createRegions,createPacks,packDb} from './regions.js?v=40';
-import {CONFIG} from './config.js?v=40';
+import {createCache} from './buildings/cache.js?v=41';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=41';
+import {getJson} from './buildings/net.js?v=41';
+import {roofColours,roofKey} from './roofcolor.js?v=41';
+import {createRegions,createPacks,packDb} from './regions.js?v=41';
+import {CONFIG} from './config.js?v=41';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -25,7 +25,7 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
   return async({origin,query,server=0,only=false,roofs=true})=>{
     // kolejność: własne kafle (także z paczki bez internetu), a publiczny Overpass wyłącznie w wersji testowej
     let own=null;try{own=await regions?.area(origin)}catch(e){if(!overpass)throw e}
-    const {data,from}=own?{data:null,from:'własne kafle'}:!overpass?{data:'{"elements":[]}',from:'poza obszarem'}:await cache.get(`osm6/${origin[0].toFixed(3)}/${origin[1].toFixed(3)}`,async()=>{
+    const {data,from}=own?{data:null,from:'własne kafle'}:!overpass?{data:'{"elements":[]}',from:'poza obszarem'}:await cache.get(`osm7/${origin[0].toFixed(3)}/${origin[1].toFixed(3)}`,async()=>{
       const text=await fetchText(CONFIG.services.overpass[server%CONFIG.services.overpass.length],{method:'POST',timeout:30000,text:true,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query)});
       const j=JSON.parse(text);
       if(j.remark&&!j.elements?.length)throw Error(j.remark); // Overpass zgłasza przeciążenie z kodem 200

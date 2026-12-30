@@ -19,10 +19,10 @@ def layers(kind,t):
     a,h,s=t.get('amenity',''),t.get('highway',''),t.get('shop','')
     named='name' in t
     if kind=='n':
-        near=h in('traffic_signals','bus_stop','street_lamp','crossing') or t.get('natural')=='tree'
+        near=h in('traffic_signals','bus_stop','street_lamp','crossing','stop','give_way') or t.get('natural')=='tree' or 'traffic_sign' in t
     else:
         near=bool(ROAD.match(h)) or 'building' in t and t['building']!='no' or t.get('natural')=='tree_row' or t.get('leisure')=='pitch' \
-            or t.get('barrier') in('guard_rail','fence','kerb','hedge','wall','retaining_wall') or t.get('landuse') in('retail','commercial','industrial') \
+            or t.get('barrier') in('guard_rail','fence','kerb','hedge','wall','retaining_wall','noise_barrier') or t.get('landuse') in('retail','commercial','industrial') \
             or 'area:highway' in t or t.get('railway') in('rail','light_rail','tram') and t.get('bridge','no')!='no'
     if near or SHOPS.match(a) or s or named and ('office' in t or 'craft' in t or t.get('tourism')=='hotel' or t.get('leisure')=='fitness_centre'):out.append('okolica')
     if POI.match(a) or s in('supermarket','convenience','mall') or h in('rest_area','services','speed_camera') or t.get('railway')=='level_crossing':out.append('punkty')

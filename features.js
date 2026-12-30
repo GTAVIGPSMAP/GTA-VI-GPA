@@ -22,11 +22,18 @@ export const FLAGS={
   brandRadar:       [false,true, null],
   stealth:          [false,true, 'Tryb nocny bez rozpraszaczy'],
   prefetch:         [false,true, 'Wczytywanie okolicy z wyprzedzeniem'],
+  curbs:            [true, true, 'Krawężniki, strzałki na pasach, sygnalizatory i bariery z mapy'],
+  glass:            [true, true, 'Tryb „Czysta szyba”: tylko trasa, manewr i prędkość'],
+  asphalt:          [false,true, 'Koleiny, mokry asfalt i odbicia latarni w jezdni'],
+  retro:            [false,true, 'Znaki i bariery odbijające światła auta'],
+  noise:            [false,true, null], // przęsła ekranów akustycznych; samą bryłę ekranu widać też we FREE
+  trees:            [false,true, 'Siedem odmian drzew i ekrany akustyczne z przęsłami'],
+  camera:           [false,true, 'Kamera zależna od prędkości i manewru'],
   offline:          [false,true, 'Paczki budynków, dróg i miejsc na brak zasięgu']
 };
 export const TIERS=['free','pro'];
 export const flagsFor=tier=>Object.fromEntries(Object.entries(FLAGS).map(([k,[free,pro]])=>[k,tier==='pro'?pro:free]));
 /** Ustawienia rysowania miasta dla danego zestawu flag. */
-export const cityLook=f=>({roofs:f.roofs,chimneys:f.chimneys,facades:f.facades,ao:f.ao,bridgeDetail:f.bridgeDetail,signs:f.signs});
+export const cityLook=f=>({roofs:f.roofs,chimneys:f.chimneys,facades:f.facades,ao:f.ao,bridgeDetail:f.bridgeDetail,signs:f.signs,asphalt:f.asphalt,retro:f.retro,noise:f.noise,trees:f.trees});
 /** Wiersze porównania: [opis, FREE, PRO]. */
 export const compare=()=>Object.values(FLAGS).filter(r=>r[2]).map(([free,pro,text])=>[text,free,pro]);

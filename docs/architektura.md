@@ -105,3 +105,22 @@ Dane mają zwykle tylko obrys całego placu. Gdy podłożem jest zdjęcie lotnic
 - `CONFIG.services`: adresy usług; `worker/api-proxy.js`: własny pośrednik (nieuruchomiony). `platform.js` + `android/`: szkielet aplikacji Android.
 - `sw.js`: strona najpierw z sieci, pliki z `?v=` z pamięci. Przy wydaniu zmień numer w `NAME`.
 - Diagnostyka: `?debug` albo 5 szybkich dotknięć prędkości.
+
+## Wersja 41: nawierzchnia, znaki, światła, kamera
+
+| Moduł | Za co odpowiada |
+|---|---|
+| `surface.js` | atlas asfaltu 256×256 (ziarno, spękania, plamy) i shadery: jezdnia, farba, znaki, odblaski |
+| `arrows.js` | strzałki na pasach z `turn:lanes` |
+| `signs.js` | znaki z danych: rozpoznanie kodu i ustawienie słupka |
+| `camera.js` | kamera zależna od prędkości, sprężyna, powrót do auta |
+| `hud.js` | płynna liczba prędkości, puls poniżej 100 m |
+| `trees.js` | siedem koron; gatunek i wysokość z OSM, gdy są |
+
+- Jezdnia ma atrybut `road` (metry od lewej krawędzi, szerokość pasa, metry wzdłuż). Z niego shader liczy koleiny, łączenia pasów i łaty.
+- Chodnik i krawężnik są podniesione (`RAISE` w `city.js`, 13,5 cm nad gruntem, ok. 9 cm nad jezdnią). Płaska nawierzchnia dalej nie zapisuje głębi, tylko rysuje się warstwami, więc krawężnik nie zasłania wlotów bocznych ulic.
+- Reflektory (`car`, `power`) i latarnie (`lamps`) to wspólne uniformy: zmiana nie przebudowuje geometrii.
+- Znaki pionowe i ekrany akustyczne powstają tylko z danych (`traffic_sign`, `highway=stop|give_way`, `barrier|wall=noise_barrier`). Nieznany kod znaku jest pomijany. Duplikat do 12 m i znak wypadający na jezdni lub pod płytą mostu nie powstaje.
+- Sygnalizatory mają wszystkie soczewki jednakowo przygaszone, bo aplikacja nie zna fazy świateł.
+- Mgła przy gruncie: `hazeMist` w `facade.js`, siła `mist` w `atmosphere.js` plus pogoda.
+- Kąt widzenia (FOV) się nie zmienia; wrażenie szerszego kadru daje odległość i pochylenie (`CONFIG.camera.drive`).

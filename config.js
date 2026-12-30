@@ -37,6 +37,9 @@ export const CONFIG={
     pitch2d:58,zoom2d:17.3,
     blendRate:5,             // szybkość przejścia 2D↔3D (większe = szybciej)
     ahead:{car:10,bike:5,walk:5},
+    // PRO: kamera zależna od prędkości; wartości to poprawki do kamery podstawowej
+    drive:{cityKmh:45,roadKmh:115,rate:1.6,city:{zoom:.10,pitch:-1.4,ahead:0},road:{zoom:-.62,pitch:1.8,ahead:9},turn:{zoom:.08,pitch:-2.4}},
+    returnMs:850,            // powrót do auta po przesuwaniu mapy
     top:{portrait:.24,wide:.34,flat:.16}
   },
   // podłoże w widoku 3D: zdjęcie lotnicze zamiast płaskich kolorów. orto = ortofotomapa GUGiK, używana, gdy przeglądarka może ją pobrać

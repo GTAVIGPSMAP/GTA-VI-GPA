@@ -113,8 +113,8 @@ function draw(){
   return t;
 }
 // płynne wtopienie w kolor mgły: od hazeRange.x do .y metrów, najwyżej .z; dół znika szybciej niż dachy
-export const HAZE=`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;
-  vec3 haze(vec3 c,vec3 p){float d=distance(p.xz,hazeEye.xz),t=clamp((d-hazeRange.x)/(hazeRange.y-hazeRange.x),0.0,1.0);t=t*t*(3.0-2.0*t);float a=t*hazeRange.z*(1.0-.25*smoothstep(6.0,30.0,p.y));return mix(c,hazeColor,mix(a,1.0,smoothstep(.86,1.0,t)*min(1.0,hazeRange.z*1.3)));}
+export const HAZE=`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;uniform float hazeMist;
+  vec3 haze(vec3 c,vec3 p){float d=distance(p.xz,hazeEye.xz),t=clamp((d-hazeRange.x)/(hazeRange.y-hazeRange.x),0.0,1.0);t=t*t*(3.0-2.0*t);float a=t*hazeRange.z*(1.0-.25*smoothstep(6.0,30.0,p.y));float m=hazeMist*(1.0-exp(-max(d-35.0,0.0)*.0075))*exp(-max(p.y,0.0)*.10);a=1.0-(1.0-a)*(1.0-m);return mix(c,hazeColor,mix(a,1.0,smoothstep(.86,1.0,t)*min(1.0,hazeRange.z*1.3)));}
 `;
 // seenAt: xy = środek poprzedniego miasta, z = jego promień, w = postęp animacji 0–1
 export const GROW=`uniform vec4 seenAt;

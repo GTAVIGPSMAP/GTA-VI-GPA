@@ -1,4 +1,5 @@
 // Spina rdzeń (core/ → lib/) z mapą: licznik z limitem.
+import {createCounter} from './hud.js?v=41';
 import {createSpeedometer,limitAt} from './lib/drive/speed.js';
 import {speedLimitsFromLegs} from './lib/adapters/mapbox.js';
 import {limitFromOsm} from './lib/adapters/osm.js';
@@ -21,6 +22,7 @@ export function initLimit(get){
     if(!audio||audio.state!=='running')return;
     for(const t of [0,.18]){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.11)}
   }
+  const count=createCounter($('kmh'));
   setInterval(()=>{
     const s=get(),now=Date.now();
     let limit=null;
@@ -31,7 +33,7 @@ export function initLimit(get){
       if(limit!==null){held=limit;heldAt=now}else if(held!==null&&now-heldAt<4000&&s.along===null)limit=held;
     }
     const r=read(s.speed,limit,now);
-    $('kmh').textContent=r.kmh;
+    count(r.kmh);
     $('limit').hidden=limit===null;$('limit').textContent=limit??'';
     document.body.classList.toggle('hasLimit',limit!==null);
     $('speed').dataset.level=r.level;$('limit').classList.toggle('over',r.level==='over');

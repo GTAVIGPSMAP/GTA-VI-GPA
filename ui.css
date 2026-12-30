@@ -219,3 +219,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #pro table{width:100%;border-collapse:collapse}#pro td,#pro th{padding:9px 4px;border-bottom:1px solid #ffffff1a;text-align:left;font-size:14px}#pro td+td,#pro th+th{width:54px;text-align:center}#pro .yes{color:#59d98e;font-weight:700}#pro .no{color:#7d8798}
 #pro .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}#pro .row span{flex:1}#pro .packs{margin-top:22px}
 #quiet[hidden]{display:none}
+
+/* ---------- mikroanimacje: spokojny puls dystansu poniżej 100 m ---------- */
+@keyframes soon{0%,100%{opacity:1;transform:none}50%{opacity:.78;transform:scale(1.035)}}
+body.nav.soon #dist{animation:soon 1.5s ease-in-out infinite;transform-origin:left center}
+#nav,#mini,#blips,#speed,#bottom,#tools{transition:opacity .35s ease}
+@media (prefers-reduced-motion:reduce){body.nav.soon #dist{animation:none}#nav,#mini,#blips,#speed,#bottom,#tools{transition:none}}
+/* ---------- czysta szyba ---------- */
+body.glass.nav:not(.peek):not(.open) :is(#mini,#blips,#tools,#cam,#street,#near,#side,#head,#info,#go,.spot,.busTag){opacity:0!important;pointer-events:none!important}
+body.glass.nav:not(.peek):not(.open) #bottom{background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.glass.nav:not(.peek):not(.open) #speed{background:var(--ui-bg);border-radius:12px;padding:4px 10px}
+body.glass.three.nav:not(.peek):not(.open) #nav{border-radius:12px;border-bottom-color:var(--radar-frame);transform:translateY(calc(var(--radar-h) + 8px))}
+#glass[aria-pressed=true]{outline:1px solid var(--ui-cyan)}
