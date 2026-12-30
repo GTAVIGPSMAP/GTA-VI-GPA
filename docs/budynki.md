@@ -78,3 +78,7 @@ latarnie oświetlają ściany do 75 m; kawałki po 90 m.
 - Wysokość to mediana pomiaru z lotu dla całego obrysu, więc wieże i kominy wypadają za nisko. Brak liczby pięter: budynek powyżej 11,5 m bez danych z OSM nie dostaje okien.
 - Kolejny region: Actions → Budynki GUGiK, kod NUTS 2 (np. PL21). Dokłada się do istniejących.
 - `scripts/budynki.py` nadal działa dla paczek pobranych ręcznie z Geoportalu.
+
+### Wydanie 2024 (nakładka)
+
+Paczki LoD1 2024 pobiera się z polskiego łącza (`narzedzia/pobierz-gugik-2024.bat` albo Safari). `scripts/budynki.py` zamienia je na kafle, a `scripts/nakladka.py` nakłada na dane kraju: osobny katalog `gugik-2024-N` i wpis `nowe` w `manifest.json`. Surowe kafle 2024 są na gałęzi `gugik-2024`. Gotowe: 2466 Gliwice.

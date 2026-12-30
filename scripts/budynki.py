@@ -178,7 +178,8 @@ def main():
         if len(ring)<3 or abs(area(ring))<8 or measured and not 1.8<h<260:skipped+=1;continue
         ll=[to_wgs(*q) for q in ring]
         if not in_poland(*centre(ll)):skipped+=1;continue
-        b=dict(id=ident[-12:] or str(i),ring=ll,h=h,levels=min(n,99),kind=kind,measured=measured)
+        # początek numeru: końcówka bywa wspólna dla tysięcy budynków z jednej bazy
+        b=dict(id=re.sub(r'\W','',ident)[:20] or str(i),ring=ll,h=h,levels=min(n,99),kind=kind,measured=measured)
         # budynek na granicy trafia do kafla ze środkiem obrysu
         tiles[tile(*centre(ll))].append(b)
     if not tiles:sys.exit('Nie powstał żaden kafel. Sprawdź plik i --srodek (kolejność osi).')

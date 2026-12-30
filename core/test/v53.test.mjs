@@ -52,3 +52,9 @@ test('dane mapy z magazynu: tylko nasze ścieżki, bez powiązania zwykła odmow
   const r = await g('/mapa/budynki/eubucco-0.2/1/1.json'); assert.equal(r.status, 200); assert.equal(r.headers.get('Content-Encoding'), 'gzip'); assert.equal(r.headers.get('Access-Control-Allow-Origin'), '*'); assert.equal((await g('/mapa/ulice/okolica/14/2/2.json')).status, 404);
   assert.equal((await g('/mapa/inne/1.json')).status, 403); assert.equal((await g('/mapa/ulice/../sekret.json')).status, 403); assert.equal((await g('/mapa/ulice/1.json', { ORIGINS: '' })).status, 403); assert.equal(seen.length, 2);
 });
+test('budynki: część kafli z nowszego wydania', async () => {
+  const { geoportalProvider } = await import('../../buildings/providers/geoportal.js'), { createCache } = await import('../../buildings/cache.js'), { tilesAround } = await import('../../buildings/tiles.js');
+  const at = [18.67, 50.29], T = tilesAround(at, 600), all = {}, one = T[0]; for (const [x, y] of T) (all[x] ??= []).push(y); const got = [];
+  const m = { v: 1, wersja: 'stare', kafle: all, nowe: { wersja: 'nowe-1', kafle: { [one[0]]: [one[1]] } } }, P = geoportalProvider({ base: 'b', cache: createCache({ idb: null }), fetchJson: async (u) => { if (u.endsWith('manifest.json')) return m; got.push(u.split('/')[1]); return { v: 1, o: at, b: [] }; } });
+  assert.equal((await P.load(at)).covered, true); assert.equal(got.filter((v) => v === 'nowe-1').length, 1); assert.equal(got.filter((v) => v === 'stare').length, T.length - 1);
+});
