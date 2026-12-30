@@ -1,0 +1,24 @@
+# Uruchamiane tylko ręcznie. Podgląd otwartej bazy EUBUCCO v0.2 (budynki z danych urzędowych); niczego nie zapisuje.
+name: EUBUCCO podgląd
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  podglad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - run: |
+          pip install -q pyarrow
+          curl -fSL -sS --connect-timeout 25 --max-time 900 -w 'HTTP %{http_code}, %{size_download} B\n' -o p.parquet https://s3.eubucco.com/eubucco/v0.2/buildings/parquet/nuts_id=PL22/PL22.parquet
+          python3 - <<'P'
+          import pyarrow.parquet as q,pyarrow.compute as c
+          f=q.ParquetFile('p.parquet');print(f.schema_arrow);print(f.metadata.num_rows)
+          cols=[n for n in f.schema_arrow.names if n!='geometry'];t=f.read(columns=cols)
+          for n in cols:
+              if 'source' in n:print(n,sorted(((x['counts'],x['values']) for x in c.value_counts(t[n]).to_pylist()),key=lambda x:-x[0])[:8])
+          print(t.slice(0,4).to_pylist())
+          for n in ('height','floors'):
+              if n in cols:print(n,'puste',t[n].null_count,c.quantile(c.drop_null(t[n]),[.01,.1,.5,.9,.99,1]).to_pylist())
+          P
