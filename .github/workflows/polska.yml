@@ -1,0 +1,65 @@
+# Uruchamiane tylko ręcznie. Buduje dane całej Polski i wysyła je do magazynu Cloudflare R2.
+# Bez sekretów R2_KONTO, R2_KLUCZ i R2_SEKRET tylko mierzy rozmiar i czas, niczego nie zapisuje.
+name: Cała Polska
+on:
+  workflow_dispatch:
+    inputs:
+      co:
+        description: Co zbudować
+        type: choice
+        default: oba
+        options: [oba, ulice, budynki]
+permissions:
+  contents: read
+concurrency: cala-polska
+env:
+  R2_KONTO: ${{ secrets.R2_KONTO }}
+  RCLONE_CONFIG_R2_TYPE: s3
+  RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+  RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_KLUCZ }}
+  RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SEKRET }}
+  RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+jobs:
+  dane:
+    strategy:
+      fail-fast: false
+      matrix:
+        co: ${{ fromJSON(inputs.co == 'oba' && '["ulice","budynki"]' || format('["{0}"]', inputs.co)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zbuduj
+        env:
+          CO: ${{ matrix.co }}
+        run: |
+          set -eu
+          K=/tmp/kafle; mkdir -p $K
+          pobierz() { curl -fsSL --connect-timeout 25 --retry 8 --retry-delay 25 --retry-all-errors --max-time 2400 -o "$2" "$1"; }
+          if [ "$CO" = ulice ]; then
+            pip install -q osmium; V=$(date +%Y-%m-%d)
+            for r in dolnoslaskie kujawsko-pomorskie lodzkie lubelskie lubuskie malopolskie mazowieckie opolskie podkarpackie podlaskie pomorskie slaskie swietokrzyskie warminsko-mazurskie wielkopolskie zachodniopomorskie; do
+              pobierz "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf" /tmp/r.osm.pbf
+              /usr/bin/time -f '%M kB pamięci, %e s' python3 scripts/osm_kafle.py /tmp/r.osm.pbf --id "$r" --nazwa "$r" --wersja "$V" --out $K; rm /tmp/r.osm.pbf
+            done
+          else
+            pip install -q pyarrow shapely pyproj
+            for r in PL21 PL22 PL41 PL42 PL43 PL51 PL52 PL61 PL62 PL63 PL71 PL72 PL81 PL82 PL84 PL91 PL92; do
+              pobierz "https://s3.eubucco.com/eubucco/v0.2/buildings/parquet/nuts_id=$r/$r.parquet" /tmp/r.parquet
+              echo "$r"; /usr/bin/time -f '%M kB pamięci, %e s' python3 scripts/eubucco.py /tmp/r.parquet --wersja eubucco-0.2 --out $K; rm /tmp/r.parquet
+            done
+          fi
+          echo "WYNIK $CO: $(find $K -type f | wc -l) plików, $(find $K -type f -printf '%s\n' | awk '{s+=$1}END{printf "%.0f MB",s/1e6}')"
+          find $K -name '*.json' -print0 | xargs -0 -P4 -n200 gzip -9 -n
+          find $K -name '*.gz' -print0 | xargs -0 -P4 -n200 sh -c 'for f; do mv "$f" "${f%.gz}"; done' _
+          echo "WYNIK $CO po spakowaniu: $(find $K -type f -printf '%s\n' | awk '{s+=$1;if($1>m)m=$1}END{printf "%.0f MB, największy %.0f kB",s/1e6,m/1e3}')"
+      - name: Wyślij do R2
+        if: env.R2_KONTO != ''
+        env:
+          CO: ${{ matrix.co }}
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_KONTO }}.r2.cloudflarestorage.com
+        run: |
+          sudo apt-get install -y -q rclone >/dev/null
+          O="--transfers 64 --checkers 64 --s3-no-head --stats 60s --stats-one-line --header-upload Content-Encoding:gzip --header-upload Content-Type:application/json"
+          rclone copy /tmp/kafle "r2:mapa/$CO" --exclude manifest.json $O
+          rclone copyto /tmp/kafle/manifest.json "r2:mapa/$CO/manifest.json" $O

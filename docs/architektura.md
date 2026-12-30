@@ -211,7 +211,7 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 | `live.js`, `jazda.js`, `jazda.html` | przejazd na żywo i strona dla osoby z linkiem |
 | `depart.js` | godziny wyjazdu z prognozą ruchu (`depart_at`) |
 
-- Dane: gałąź `dane-osm` (śląskie, 30.12.2026, 673 MB, 6029 kafli). Odświeżanie: Actions → Kafle OSM. Kolejny region w obecnym zadaniu zastąpi poprzedni, bo gałąź powstaje od nowa.
+- Dane: gałąź `dane-osm` (30.12.2026, 1,5 GB). Odświeżanie: Actions → Kafle OSM. Gałąź powstaje od nowa ze wszystkich podanych województw (od v55: śląskie, małopolskie, opolskie).
 - Region sprawdzamy po obecności kafli, nie po prostokącie. Przy granicy pytamy inne źródło, w wersji sklepowej bierzemy to, co mamy.
 - `regions.crop` przycina kafle do promienia z zapytania Overpass; `safe()` w `city.js` pomija pojedynczy wadliwy obiekt zamiast porzucać miasto.
 - Drzewa: pełna korona do 0,4 zasięgu detali, dalej bryła o czterokrotnie mniejszej liczbie trójkątów.
