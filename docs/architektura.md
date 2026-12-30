@@ -59,3 +59,15 @@ Gdy sklep nie ma ulicy w danych („auchan rybnicka”), najpierw szukana jest o
 - `roadgeom.tapered()`: łagodne zwężenie, gdy sąsiednie odcinki mają różną liczbę pasów.
 - Podłoże 3D: zdjęcie satelitarne Mapboxa; ortofotomapa GUGiK, jeśli serwer pozwala przeglądarce ją pobrać (stan w `?debug`). Przycisk „Teren”.
 - Budynki na terenach handlowych i przemysłowych (`landuse`) to pawilony, nie domki.
+
+## Tylko prawdziwe dane (v33)
+
+`CONFIG.strictRealData:true`:
+- budynek VERIFIED = wysokość, liczba pięter albo kształt dachu w danych (OSM, Overture, Geoportal/BDOT, lidar); reszta to niski, ciemny obrys 2,4 m,
+- bez losowych aut, kominów, lukarn, balkonów, znaków, latarni, krzewów na rondach, wież kościelnych, pylonów i dorysowanych pawilonów,
+- chodnik, przejście, miejsce parkingowe, wiata tylko z tagów lub obrysu; szerokość jezdni z `width`, nawierzchnie z `area:highway`,
+- drzewa: pojedyncze i szpalery z OSM oraz las; układ drzew wewnątrz lasu jest umowny.
+
+`bridges.js`: niweleta z `bridge`, `layer`, `level`. Dane nie podają wysokości mostów, więc: 6,2 m na poziom nad drogą lub torem, 2,4 m, gdy dołem nic nie biegnie. Najazd = wysokość × 18, liczony po sieci dróg; droga pod mostem jest przypięta do ziemi. Auto, wstęga i kamera (`raiseCamera`) korzystają z tej samej wysokości.
+
+`audit.js` + `?debug`: liczniki źródeł, a po dotknięciu obiektu lista brakujących tagów i JSON do skopiowania.

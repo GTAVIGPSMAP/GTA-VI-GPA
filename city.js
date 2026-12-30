@@ -1,16 +1,18 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=32';
-import {laneInfo} from './lanes.js?v=32';
-import {CONFIG} from './config.js?v=32';
-import {pitchedRoof,inset} from './roofs.js?v=32';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=32';
-import {osmBuildings} from './buildings/providers/osm.js?v=32';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=33';
+import {offset as offsetOf} from './roadgeom.js?v=33';
+import {laneInfo} from './lanes.js?v=33';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=33';
+import {CONFIG} from './config.js?v=33';
+import {pitchedRoof,inset} from './roofs.js?v=33';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=33';
+import {osmBuildings} from './buildings/providers/osm.js?v=33';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=32';
-import {makeTrees} from './trees.js?v=32';
-import {LIGHT} from './atmosphere.js?v=32';
-import {makeCars} from './traffic.js?v=32';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=33';
+import {makeTrees} from './trees.js?v=33';
+import {LIGHT} from './atmosphere.js?v=33';
+import {makeCars} from './traffic.js?v=33';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -48,13 +50,13 @@ export function brandOf(tags){
 
 export const overpassQuery=(lng,lat,r=700)=>{
   const a=`(around:${r},${lat},${lng})`;
-  return `[out:json][timeout:25];(nwr${a}[amenity~"^(restaurant|fast_food|cafe)$"];nwr${a}[shop~"^(mall|department_store|supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];node${a}[natural=tree];way${a}[natural=tree_row];node${a}[highway=crossing];way${a}[barrier~"^(guard_rail|fence)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian)$"];out geom 5000;(way(around:600,${lat},${lng})[building];relation(around:600,${lat},${lng})[building];);out geom 5000;(way${a}[landuse~"^(retail|commercial|industrial)$"];);out geom 300;way(around:600,${lat},${lng})[railway~"^(rail|light_rail|tram)$"][bridge];out geom 200;`;
+  return `[out:json][timeout:25];(nwr${a}[amenity~"^(restaurant|fast_food|cafe)$"];nwr${a}[shop~"^(mall|department_store|supermarket|convenience|chemist|bakery|doityourself|butcher|greengrocer)$"];nwr${a}[amenity~"^(place_of_worship|parking|fuel|pharmacy|hospital|clinic)$"];nwr${a}[building~"^(church|chapel|hospital)$"];way${a}[leisure=pitch];node${a}[highway~"^(traffic_signals|bus_stop|street_lamp)$"];node${a}[natural=tree];way${a}[natural=tree_row];node${a}[highway=crossing];way${a}[barrier~"^(guard_rail|fence)$"];);out geom 1500;way(around:600,${lat},${lng})[highway~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|service|track|footway|pedestrian|cycleway|path)$"];out geom 5000;(way(around:600,${lat},${lng})[building];relation(around:600,${lat},${lng})[building];);out geom 5000;(way${a}[landuse~"^(retail|commercial|industrial)$"];);out geom 300;(way${a}[amenity=parking_space];way${a}["area:highway"];);out geom 700;way(around:600,${lat},${lng})[railway~"^(rail|light_rail|tram)$"][bridge];out geom 200;`;
 };
 
 /* ---------- zbieranie trójkątów z cieniowaniem w kolorach wierzchołków ---------- */
 const SUN=new THREE.Vector3(-.45,.75,.48).normalize();
 class Mesher{
-  constructor(shade){this.p=[];this.c=[];this.shade=shade;this.col=new THREE.Color()}
+  constructor(shade){this.dy=0;this.p=[];this.c=[];this.shade=shade;this.col=new THREE.Color()}
   tri(a,b,c,color){
     let k=1;
     if(this.shade){
@@ -64,7 +66,7 @@ class Mesher{
       if(Math.abs(n[1]/l)<.5)k=.62+.42*Math.max(0,(n[0]*SUN.x+n[2]*SUN.z)/l+.35);
     }
     this.col.set(color);
-    for(const q of [a,b,c]){this.p.push(...q);this.c.push(this.col.r*k,this.col.g*k,this.col.b*k)}
+    for(const q of [a,b,c]){this.p.push(q[0],q[1]+this.dy,q[2]);this.c.push(this.col.r*k,this.col.g*k,this.col.b*k)}
   }
   quad(a,b,c,d,color){this.tri(a,b,c,color);this.tri(a,c,d,color)}
   // graniastosłup z podstawy [[x,z],...]
@@ -207,9 +209,10 @@ export function styleOf(h){
 
 /* ---------- jezdnie i chodniki z danych o drogach ---------- */
 // szerokość i pasy: z tagu lanes, a gdy go brak, z rodzaju drogi
-export function roadSpec(t){
+export function roadSpec(t,strict=CONFIG.strictRealData){
   const hw=t.highway||'',base=hw.replace('_link',''),link=hw.endsWith('_link');
-  if(/^(footway|pedestrian)$/.test(hw))return {walk:true,w:hw==='pedestrian'?4:1.8};
+  const real=parseFloat(t.width);
+  if(/^(footway|pedestrian|cycleway|path)$/.test(hw))return {walk:true,w:real>=1&&real<=12?real:hw==='pedestrian'?4:hw==='cycleway'?2.2:1.8};
   const oneway=/^(yes|1|-1|true)$/.test(t.oneway)||t.junction==='roundabout'||base==='motorway';
   const main=/^(motorway|trunk|primary|secondary|tertiary)$/.test(base);
   const tagged=parseInt(t.lanes,10);
@@ -218,11 +221,12 @@ export function roadSpec(t){
   else if(hw==='service'){lanes=1;w=3.4}
   else if(hw==='track'){lanes=1;w=2.8}
   else{lanes=oneway?1:2;w=hw==='living_street'?4.6:oneway?3.8:5.4} // osiedlowe: wąskie, bez linii
+  if(real>=2.2*lanes&&real<=30)w=real; // zmierzona szerokość jezdni
   const side=s=>{
     const v=t['sidewalk:'+s]||t['sidewalk:both'];
     if(v)return v!=='no'&&v!=='separate';
     if(t.sidewalk)return t.sidewalk==='both'||t.sidewalk===s||t.sidewalk==='yes';
-    return !link&&/^(primary|secondary|tertiary|residential|unclassified)$/.test(hw);
+    return !strict&&!link&&/^(primary|secondary|tertiary|residential|unclassified)$/.test(hw); // bez tagu nie wiemy, czy chodnik istnieje
   };
   return {w,lanes,oneway,main,left:side('left'),right:side('right'),service:/service|track/.test(hw)};
 }
@@ -237,13 +241,6 @@ function disc(mesh,p,r,y,color){
 // przerywana (dash>0) albo ciągła linia wzdłuż łamanej; spans = odcinki poza skrzyżowaniami
 const PAINT='#d9d7cf';
 function band(mesh,pts,off,width,y,color){for(const [a,b,c,d] of ribbon(pts,off,width))mesh.quad([a[0],y,a[1]],[b[0],y,b[1]],[c[0],y,c[1]],[d[0],y,d[1]],color)}
-function marking(mesh,pts,spans,off,dash,gap,width=.13){
-  const cum=measure(pts);
-  for(const [a,b] of spans){
-    if(!dash)band(mesh,slice(pts,a,b,cum),off,width,.09,PAINT);
-    else for(let s=a;s<b-.8;s+=dash+gap)band(mesh,slice(pts,s,Math.min(b,s+dash),cum),off,width,.09,PAINT);
-  }
-}
 
 /* ---------- budowanie sceny ---------- */
 const run=g=>{let r;while(!(r=g.next()).done);return r.value};
@@ -254,8 +251,9 @@ export async function buildCityAsync(args,pause,budget=6){
   while(!(r=g.next()).done)if(performance.now()-start>limit()){await pause();start=performance.now()}
   return r.value;
 }
-function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
+function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,strict=CONFIG.strictRealData}){
   let step=0;
+  const audit={heights:{osm:0,overture:0,geoportal:0,lidar:0,mapbox:0},fallback:0,parkings:0,spaces:0,lanesTagged:0,lanesDefault:0,bridges:{found:0,drawn:0,rail:0},under:{buildings:0,lamps:0,trees:0}},things=[];
   const kx=Math.cos(origin[1]*D)*D*R,ky=D*R;
   const XZ=(lng,lat)=>[(lng-origin[0])*kx,-(lat-origin[1])*ky];
   const ringOf=r=>{const p=r.map(q=>XZ(q[0],q[1]));if(p.length>1&&Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.1)p.pop();return p};
@@ -290,11 +288,11 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   const colour=v=>/^(#[0-9a-f]{6}|#[0-9a-f]{3}|white|grey|gray|beige|yellow|orange|red|brown|green|blue|black|pink)$/i.test(v||'')?v.toLowerCase():null;
   // prepared = gotowa lista z buildings/index.js; bez niej OSM, a potem kafle mapy
   const osmOnly=prepared?null:osmBuildings(elements),raw=[];
-  for(const b of prepared?.buildings||osmOnly){if(++step%150===0)yield;const p=ringOf(b.ring);if(p.length>=3)raw.push({p,t:b.tags,h:b.h,type:b.kind,levels:b.levels,measured:b.measured,src:b.src})}
+  for(const b of prepared?.buildings||osmOnly){if(++step%150===0)yield;const p=ringOf(b.ring);if(p.length>=3)raw.push({p,t:b.tags,h:b.h,type:b.kind,levels:b.levels,measured:b.measured,src:b.src,hsrc:b.hsrc,ref:b.ref||b.id})}
   const complete=prepared?prepared.complete:raw.length>0;
   if(!prepared&&!complete)for(const f of buildings){
     const g=f.geometry,rings=g.type==='Polygon'?[g.coordinates[0]]:g.type==='MultiPolygon'?g.coordinates.map(p=>p[0]):[];
-    for(const r of rings){const p=ringOf(r);if(p.length>=3)raw.push({p,t:{},h:+f.properties.height||0,type:f.properties.type})}
+    for(const r of rings){const p=ringOf(r);if(p.length>=3)raw.push({p,t:{},h:+f.properties.height||0,type:f.properties.type,src:'mapbox'})}
   }
   const houses=[];
   for(const x of raw.map(x=>({...x,c:centroid(x.p),a:Math.abs(area(x.p))})).sort((a,b)=>b.a-a.a)){
@@ -303,8 +301,9 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     if(Math.hypot(...x.c)>600||x.a<8||houses.some(h=>Math.abs(h.c[0]-x.c[0])<80&&Math.abs(h.c[1]-x.c[1])<80&&inside(x.c[0],x.c[1],h.p)))continue;
     const t=x.t,type=t.building&&t.building!=='yes'?t.building:x.type||'',levels=parseFloat(t['building:levels'])||x.levels||0,height=x.measured?x.h:parseFloat(t.height);
     let hh=height>0?height:levels>0?levels*3:x.h>3.5?x.h:0;
-    if(!hh)hh=guessHeight(type,x.a,W(...x.c));
-    houses.push({p:x.p,c:x.c,a:x.a,h:hh,levels,measured:!!x.measured,type,o:obb(x.p),tags:t,brick:t['building:material']==='brick',colour:colour(t['building:colour']),roofColour:colour(t['roof:colour'])});
+    const known=hh>0,roofed=!!(t['roof:shape']||parseFloat(t['roof:height'])>0),verified=known||roofed;
+    if(!hh)hh=strict?3:guessHeight(type,x.a,W(...x.c));
+    houses.push({verified,known,src:x.src||'osm',hsrc:known?x.measured?'lidar':x.hsrc||x.src||'osm':'',ref:x.ref,p:x.p,c:x.c,a:x.a,h:hh,levels,measured:!!x.measured,type,o:obb(x.p),tags:t,brick:t['building:material']==='brick',colour:colour(t['building:colour']),roofColour:colour(t['roof:colour'])});
   }
   const skyline=new Mesher(false);
   for(const b of prepared?.far||[]){if(++step%40===0)yield;const p=ringOf(b.ring);if(p.length>=3)skyline.prism(p,0,b.h||b.levels*3,'#ffffff')}
@@ -324,6 +323,27 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const t=e.tags||{};if(e.type!=='way'||!t.highway||!e.geometry||/^(service|track|footway|pedestrian|path|cycleway)$/.test(t.highway))continue;
     const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
     if(pts.some(q=>Math.hypot(...q)<560))streets.push({pts,w:roadSpec(t).w});
+  }
+  /* niweleta: mosty, wiadukty i najazdy z tagów bridge, layer i level */
+  const net=[],lifted=new Map();
+  for(const e of elements){
+    const t=e.tags||{},rail=t.railway&&isBridge(t);if(e.type!=='way'||!e.geometry||!(t.highway||rail)||t.area==='yes'||isTunnel(t))continue;
+    const pts=e.geometry.map(q=>XZ(q.lon,q.lat));if(pts.length<2||!pts.some(p=>Math.hypot(...p)<620))continue;
+    const c=rail?{walk:true,w:5}:roadSpec(t,strict),w={e,pts,half:c.w/2,walk:!!c.walk,rail:!!rail,bridge:isBridge(t),layer:levelOf(t)};net.push(w);lifted.set(e,w);
+  }
+  yield;yield* elevateSteps(net);yield;
+  const decks=net.filter(w=>w.bridge&&w.pts.length>1);
+  for(const w of decks){w.cum=measure(w.pts);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,z] of w.pts){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}w.box=[a,b,c,d];audit.bridges.found++;if(w.rail)audit.bridges.rail++}
+  const underDeck=(p,m=0)=>decks.some(w=>{const k=w.half+m;return p[0]>w.box[0]-k&&p[0]<w.box[2]+k&&p[1]>w.box[1]-k&&p[1]<w.box[3]+k&&w.pts.some((b,i)=>i&&segDist(p,w.pts[i-1],b).d<k)});
+  if(decks.length)for(let i=houses.length;i--;){const h=houses[i];if(underDeck(h.c,.5)||h.p.some(q=>underDeck(q,-.4))){houses.splice(i,1);audit.under.buildings++}}
+  for(const h of houses){if(h.known)audit.heights[h.hsrc in audit.heights?h.hsrc:'osm']++;else if(!h.verified)audit.fallback++;things.push({kind:'budynek',ring:h.p,y:h.verified?h.h:2.4,ref:h.ref,src:h.src,tags:h.tags,info:{wysokosc:h.known?+h.h.toFixed(1)+' m':'brak danych',zrodloWysokosci:h.hsrc||'brak',status:h.verified?'VERIFIED':'UNVERIFIED'}})}
+  /* tryb ścisły: szyld z prawdziwą nazwą na prawdziwej ścianie, bez dobudowanych witryn, pylonów i logo na dachu */
+  function plaque(pt,house,b){
+    const list=edges(house.p).filter(e=>e.l>3);if(!list.length)return;
+    const big=house.a>400,e=big?list.sort((x,y)=>nearRoad(x.m).d-x.l*.4-(nearRoad(y.m).d-y.l*.4))[0]:list.sort((x,y)=>segDist(pt,x.a,x.b).d-segDist(pt,y.a,y.b).d)[0];
+    const H=house.verified?house.h+.7:2.4,u=[(e.b[0]-e.a[0])/e.l,(e.b[1]-e.a[1])/e.l],w=Math.min(e.l*.7,big?10:5),h=Math.min(w/4.5,H*.4,1.8),s=big?e.l/2:clamp((pt[0]-e.a[0])*u[0]+(pt[1]-e.a[1])*u[1],w/2,e.l-w/2);
+    const taken=house.plaques=(house.plaques||0)+1;if(taken>3)return;
+    sign(group,e.a[0]+u[0]*s+e.n[0]*.3,Math.max(h/2+.3,Math.min(big?H-.5-h/2:3.1,H-.25-h/2)),e.a[1]+u[1]*s+e.n[1]*.3,e.n,w,h,textTex(b.name,b.bg,b.fg));
   }
   /* sklep wolnostojący: cały budynek w barwach sieci */
   function store(p,h,b){
@@ -423,8 +443,15 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     for(const t of [-W,W])solid.quad(P(-L,t,y0),P(L,t,y0),P(L,0,y0+rise),P(-L,0,y0+rise),color);
     for(const s of [-o.len/2,o.len/2])solid.tri(P(s,-o.wid/2,y0),P(s,o.wid/2,y0),P(s,0,y0+rise*(o.wid/2)/W),wall);
   }
-  function church(p,h){
+  function church(p,h,house=null){
     const o=obb(p);if(!o||o.size<60)return;
+    if(strict){ // bryła z obrysu i wysokości; wieży dane nie opisują, więc jej nie zmyślamy
+      if(!house?.verified){outline(p);return}
+      const flat=house.tags?.['roof:shape']==='flat',H=Math.max(3,flat?h:h*.7),wall=house.colour||(house.brick?'#96523f':'#b5a68e'),g=flat?null:pitchedRoof(p,o.u,{y:0,pitch:.9,over:.3})||pitchedRoof(boxOf(o),o.u,{y:0,pitch:.9,over:.3});
+      exclude.push(grow(p,1));solid.prism(p,0,H,wall,g?null:'#6a625c');
+      if(g){for(const f of g.faces)for(let i=2;i<f.p.length;i++)solid.tri(...[f.p[0],f.p[i-1],f.p[i]].map(q=>[q[0],q[1]+H,q[2]]),house.roofColour||'#6e4038');for(const t of g.gables)solid.tri(...t.map(q=>[q[0],q[1]+H,q[2]]),wall)}
+      return;
+    }
     const H=clamp(Math.max(h+.8,o.wid*.6),8,14),brick='#a9473a',roof='#7c3438',copper='#5fa290',stone='#e8cdb4';
     exclude.push(grow(p,3));
     solid.prism(grow(p,.3),0,H,brick,'#8f4a42');
@@ -474,6 +501,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   const extra=[]; // ściany rysowane osobno (elewacje z teksturą)
   function cross(x,z,u,y,s){solid.box(x,z,u,s,s*.32,y,y+.35,'#e3202c');solid.box(x,z,u,s*.32,s,y,y+.36,'#e3202c')}
   function hospital(house,name){
+    if(strict){used.add(house);if(!house.verified)outline(house.p);else extra.push({h:house,style:'szpital',H:house.h+.7});plaque(house.c,house,{name,bg:'#d0121c',fg:'#ffffff'});return}
     used.add(house);exclude.push(grow(house.p,3));
     const H=Math.max(7,house.h+.7);extra.push({h:house,style:'szpital',H});
     solid.prism(grow(house.p,.35),H-.5,H+.25,'#d8303a',null);
@@ -483,12 +511,16 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     if(e)sign(group,e.m[0]+e.n[0]*.25,H-1.4,e.m[1]+e.n[1]*.25,e.n,Math.min(9,e.l*.7),1.5,textTex('✚ '+name,'#ffffff','#d0121c'));
   }
 
+  /* budynek bez danych o wysokości: niski, neutralny obrys */
+  function outline(p){solid.prism(p,0,2.4,'#3d4146','#4a4e54')}
+
   /* boisko */
   function pitch(p,tags){
     const o=obb(p);if(!o||o.size<120)return;
     const sport=tags.sport||'',hard=/basket|tennis|volley|multi/.test(sport);
     const base=sport.includes('tennis')?'#4a7396':hard?'#9c5a44':'#5f8248';
     exclude.push(grow(p,1.5));
+    if(strict){solid.prism(p,0,.05,base,base);return} // sama nawierzchnia z obrysu; linii i bramek dane nie opisują
     solid.prism(p,0,.12,base,base);
     const u=o.u,v=[-u[1],u[0]],L=o.len*.92,W=o.wid*.9;
     const at=(s,t)=>[o.c[0]+u[0]*s+v[0]*t,o.c[1]+u[1]*s+v[1]*t];
@@ -508,11 +540,13 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   }
 
   /* parking: asfalt, miejsca, zaparkowane auta, znak P */
-  function parking(p,tags){
-    if(tags.parking==='underground')return;
-    const o=obb(p);if(!o||o.size<60)return;
+  function parking(p,tags,ref){
+    if(/^(underground|multi-storey|rooftop)$/.test(tags.parking)||strict&&/^(street_side|lane|on_kerb|half_on_kerb)$/.test(tags.parking)&&!p.length)return;
+    const o=obb(p);if(!o||o.size<(strict?12:60))return;
     exclude.push(grow(p,.5));
-    solid.prism(p,0,.045,'#5d5f63','#5d5f63');
+    const paved=/^(gravel|fine_gravel|compacted|unpaved|dirt|ground|pebblestone)$/.test(tags.surface)?'#8d8574':/^(grass|grass_paver)$/.test(tags.surface)?'#7c8560':/^(paving_stones|sett|concrete|concrete:plates|cobblestone)$/.test(tags.surface)?'#85837e':'#5d5f63';
+    solid.prism(p,0,.045,paved,paved);audit.parkings++;things.push({kind:'parking',ring:p,y:.05,ref,src:'osm',tags});
+    if(strict)return; // miejsca tylko z obrysów parking_space, aut dane nie znają
     const u=o.u,v=[-u[1],u[0]];
     let cars=0;
     for(let t=-o.wid/2+2.8,row=0;t<o.wid/2-2;t+=row++%2?11:5.6){
@@ -537,10 +571,11 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const lit=Math.floor(spot(x,z)*3);
     ['#ff3b4f','#ffc233','#3dff9a'].forEach((c,i)=>glow.box(x-u[0]*.27,z-u[1]*.27,u,.06,.32,4.25-i*.45,4.57-i*.45,i===lit?c:'#2a2c30')); // lampy od strony nadjeżdżających
   }
-  function busStop(p){
+  function busStop(p,shelter){
     const road=nearRoad(p),u=road.u,d=road.d||1;
     let n=[(p[0]-road.q[0])/d,(p[1]-road.q[1])/d];if(road.d<.5)n=[-u[1],u[0]];
-    const x=road.q[0]+n[0]*Math.max(5.5,road.d),z=road.q[1]+n[1]*Math.max(5.5,road.d);
+    const off=strict?road.d:Math.max(5.5,road.d),x=road.q[0]+n[0]*off,z=road.q[1]+n[1]*off;
+    if(strict&&shelter!=='yes'){solid.box(x,z,u,.1,.1,0,2.6,'#8d9298');for(const s of [1,-1])sign(group,x+u[0]*.09*s,2.7,z+u[1]*.09*s,[u[0]*s,u[1]*s],.6,.6,textTex('BUS','#1560d4','#ffffff'));return}
     for(const s of [-1.9,1.9])solid.box(x+u[0]*s+n[0]*.6,z+u[1]*s+n[1]*.6,u,.14,.14,0,2.6,'#33373c');
     solid.box(x+n[0]*.6,z+n[1]*.6,u,3.9,.12,.5,2.2,'#9fb4bb');
     solid.box(x,z,u,4.3,1.7,2.6,2.78,'#3a3f45');
@@ -549,7 +584,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   }
 
   /* dane z OpenStreetMap */
-  const shops=[],lamps=[],signalNodes=[],osmTrees=[];
+  const bays=new Mesher(false),areas=[],canopies=[],shops=[],lamps=[],signalNodes=[],osmTrees=[];
   const insideRing=ring=>houses.filter(h=>!used.has(h)&&inside(h.c[0],h.c[1],ring)).sort((a,b)=>b.a-a.a);
   const medical=t=>/^(hospital|clinic)$/.test(t.amenity)||t.building==='hospital';
   const medName=t=>t.amenity==='clinic'?'PRZYCHODNIA':'SZPITAL';
@@ -560,11 +595,11 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
       const p=XZ(e.lon,e.lat);if(Math.hypot(...p)>(medical(tags)||tags.amenity==='place_of_worship'?600:420))continue;
       if(medical(tags)){const h=houseAt(p);if(h&&!used.has(h))hospital(h,medName(tags));continue}
       if(tags.highway==='traffic_signals')signalNodes.push({p,direction:tags['traffic_signals:direction']||tags.direction});
-      else if(tags.highway==='bus_stop')busStop(p);
-      else if(tags.highway==='street_lamp')lamps.push(p);
+      else if(tags.highway==='bus_stop')busStop(p,tags.shelter);
+      else if(tags.highway==='street_lamp')lamps.push(Object.assign(p,{onDeck:levelOf(tags)>0||parseInt(tags.layer,10)>0}));
       else if(tags.natural==='tree')osmTrees.push({x:p[0],z:p[1],needle:tags.leaf_type==='needleleaved'});
-      else if(tags.shop||/pharmacy|fuel|restaurant|fast_food|cafe/.test(tags.amenity))shops.push({p,tags});
-      else if(tags.amenity==='place_of_worship'){const h=houseAt(p);if(h&&!used.has(h)){used.add(h);church(h.p,h.h)}}
+      else if(tags.shop||/pharmacy|fuel|restaurant|fast_food|cafe/.test(tags.amenity))shops.push({p,tags,ref:'node/'+e.id});
+      else if(tags.amenity==='place_of_worship'){const h=houseAt(p);if(h&&!used.has(h)){used.add(h);church(h.p,h.h,h)}}
       continue;
     }
     if(tags.natural==='tree_row'){
@@ -573,23 +608,30 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
       continue;
     }
     const ring=osmRing(e);if(!ring)continue;
+    if(tags.amenity==='parking_space'){const c=centroid(ring);if(Math.hypot(...c)>300)continue;audit.spaces++;for(let i=0;i<ring.length;i++)strip(bays,ring[i],ring[(i+1)%ring.length],0,.1,.075,'#d4d3cd');continue}
+    if(tags['area:highway']){if(!isBridge(tags)&&!levelOf(tags)&&!isTunnel(tags)&&Math.hypot(...centroid(ring))<560)areas.push({ring,kind:tags['area:highway'],surface:tags.surface});continue}
+    if(tags.building==='roof'){canopies.push({ring,tags});if(!tags.shop&&tags.amenity!=='fuel')continue}
     const worship=tags.amenity==='place_of_worship'||/^(church|chapel)$/.test(tags.building);
     if(Math.hypot(...centroid(ring))>(worship||medical(tags)?600:420))continue;
     if(medical(tags)){ // obrys budynku albo całego terenu szpitala
       const found=tags.building?[houseAt(centroid(ring))].filter(Boolean):insideRing(ring).filter(h=>h.a>120).slice(0,6);
       found.forEach((h,i)=>{if(!used.has(h)){hospital(h,medName(tags));if(i)used.add(h)}});continue;
     }
-    if(worship&&!tags.building){const h=insideRing(ring)[0];if(h&&h.a>150){used.add(h);church(h.p,h.h)}continue}
+    if(worship&&!tags.building){const h=insideRing(ring)[0];if(h&&h.a>150){used.add(h);church(h.p,h.h,h)}continue}
     if(tags.leisure==='pitch')pitch(ring,tags);
-    else if(tags.amenity==='parking')parking(ring,tags);
+    else if(tags.amenity==='parking')parking(ring,tags,'way/'+e.id);
     else if(tags.amenity==='place_of_worship'&&tags.building||/^(church|chapel)$/.test(tags.building)){
-      const c=centroid(ring),h=houseAt(c);if(h&&used.has(h))continue;if(h)used.add(h);church(ring,h?h.h:9);
-    }else if(tags.shop||/pharmacy|fuel|restaurant|fast_food|cafe/.test(tags.amenity))shops.push({p:centroid(ring),ring,tags});
+      const c=centroid(ring),h=houseAt(c);if(h&&used.has(h))continue;if(h)used.add(h);church(ring,h?h.h:9,h);
+    }else if(tags.shop||/pharmacy|fuel|restaurant|fast_food|cafe/.test(tags.amenity))shops.push({p:centroid(ring),ring,tags,ref:'way/'+e.id});
   }
   // markety najpierw, żeby budynek przejęła duża sieć
   shops.sort((a,b)=>(b.tags.shop==='supermarket')-(a.tags.shop==='supermarket'));
   for(const s of shops){
     const b=brandOf(s.tags);if(!b)continue;
+    if(strict){ // szyld na budynku, w którym sklep naprawdę jest; bez budynku w danych nic nie stawiamy
+      if(s.tags.amenity==='fuel')continue; // stację pokazuje wiata z obrysu
+      const h=houseAt(s.p)||s.ring&&insideRing(s.ring)[0];if(h&&!used.has(h))plaque(s.p,h,b);continue;
+    }
     if(s.tags.amenity==='fuel'){fuelStation(s.p,s.ring,b);continue}
     const house=houseAt(s.p),ring=s.ring||house?.p;
     if(b.mall){if(ring)mall(ring,house,b);continue}
@@ -611,8 +653,17 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     else if(house)front(s.p,house,b);
   }
 
+  /* wiaty: dach z obrysu building=roof na słupach w narożach, w barwach stacji, jeśli do niej należy */
+  for(const {ring,tags} of canopies){
+    const c=centroid(ring);if(Math.hypot(...c)>420||ring.length>40||underDeck(c,1))continue;
+    const station=shops.find(s=>s.tags.amenity==='fuel'&&(Math.hypot(s.p[0]-c[0],s.p[1]-c[1])<28||s.ring&&inside(c[0],c[1],s.ring))),b=station&&brandOf(station.tags),H=parseFloat(tags.height)||(parseFloat(tags['building:levels'])||0)*3||4.6;
+    solid.prism(ring,H-.7,H,b?b.band:'#74787c','#8a8c8c');solid.prism(ring,H-.72,H-.7,'#c9cacb','#c9cacb');
+    const q=orient(ring);for(let i=0;i<q.length;i++){const p=q[i],a=q[(i+q.length-1)%q.length],n=q[(i+1)%q.length];if(Math.abs((p[0]-a[0])*(n[1]-p[1])-(p[1]-a[1])*(n[0]-p[0]))<4)continue;const d=Math.hypot(c[0]-p[0],c[1]-p[1])||1;solid.box(p[0]+(c[0]-p[0])/d*.8,p[1]+(c[1]-p[1])/d*.8,[1,0],.25,.25,0,H-.7,'#a9adb0')}
+    if(b)for(const e of edges(ring).filter(e=>e.l>4).sort((x,y)=>nearRoad(x.m).d-nearRoad(y.m).d).slice(0,2))sign(group,e.m[0]+e.n[0]*.08,H-.35,e.m[1]+e.n[1]*.08,e.n,Math.min(e.l*.6,4.5),.6,textTex(b.name,b.bg,b.fg));
+  }
+
   /* kościoły oznaczone tylko w danych mapy */
-  for(const h of houses)if(!used.has(h)&&/^(church|chapel|cathedral)$/.test(h.type)){used.add(h);church(h.p,h.h)}
+  for(const h of houses)if(!used.has(h)&&/^(church|chapel|cathedral)$/.test(h.type)){used.add(h);church(h.p,h.h,h)}
 
   /* budynki: elewacja i dach zależnie od rodzaju */
   const facades=facadeMesh(),wallColour=new THREE.Color(),trimColour=new THREE.Color(),shopTrim=new THREE.Color('#2f3338');
@@ -649,7 +700,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
         const j=(i+1)%ring.length,a=ring[i],b=ring[j],c=inner[j],d=inner[i];
         solid.quad([a[0],H,a[1]],[b[0],H,b[1]],[c[0],H,c[1]],[d[0],H,d[1]],'#8f8d89');solid.quad([d[0],H-tall,d[1]],[c[0],H-tall,c[1]],[c[0],H,c[1]],[d[0],H,d[1]],'#8a8378');
       }
-      const o=h.o;if(!o)return;
+      const o=h.o;if(!o||strict)return; // nadbudówek i kominów dane nie opisują
       if(style==='blok'){ // nadbudówki klatek, kominy wentylacyjne
         for(let s=-o.len/2+7;s<o.len/2-3;s+=16){
           const x=o.c[0]+o.u[0]*s,z=o.c[1]+o.u[1]*s;if(!inside(x,z,ring))continue;
@@ -667,6 +718,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     gableColour.set(dark?'#4a3230':h.colour&&!h.brick?h.colour:S.walls[v]);
     for(const t of g.gables)facades.face(t.map(up),[[.003,.03],[.02,.03],[.01,.05]],layerOf(style==='cegla'?'familok':style,1),gableColour,seed);
     for(const [a,b] of g.eaves){const A=up(a),B=up(b);D.quad([A[0],A[1]-.2,A[2]],[B[0],B[1]-.2,B[2]],[B[0],B[1]+.02,B[2]],[A[0],A[1]+.02,A[2]],'#3b3936')} // rynna
+    if(strict)return;
     for(const k of g.ridges){
       if(!k.main&&k.l<5)continue;
       const u=k.l>.5?[(k.b[0]-k.a[0])/k.l,(k.b[2]-k.a[2])/k.l]:h.o.u,n=k.main?Math.max(1,Math.round(k.l/11)):1;
@@ -694,6 +746,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   for(const h of near){
     if(used.has(h))continue;
     if(++step%2===0)yield;
+    if(strict&&!h.verified){outline(h.p);kinds.obrys=(kinds.obrys||0)+1;continue}
     const r=spot(h.c[0],h.c[1],3),r2=spot(h.c[1],h.c[0],3);
     const style=styleOf(h);kinds[style]=(kinds[style]||0)+1;
     if(style==='garaz'){solid.prism(grow(h.p,.15),0,h.h+.7,['#b9a9a2','#a6a49e','#c2b49a'][r*3|0],'#66645f');continue}
@@ -701,7 +754,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const S=STYLES[style],v=Math.floor(r*997)%S.walls.length,rough=h.h+.7,roof=h.roofColour||S.roofs[Math.floor(r*613)%S.roofs.length];
     const o=h.o;
     // „kostka”: kwadratowy dom z płaskim dachem, częsty w polskich miastach
-    const cube=style==='domek'&&o&&o.len/o.wid<1.25&&h.a>=70&&!h.tags?.['roof:shape']&&r2<.2;
+    const cube=!strict&&style==='domek'&&o&&o.len/o.wid<1.25&&h.a>=70&&!h.tags?.['roof:shape']&&r2<.2;
     const shape=h.tags?.['roof:shape']||'',flat=cube||shape==='flat'||!o||!/familok|cegla|domek|kamienica/.test(style)&&!/gabled|hipped|pyramidal|half-hipped|gambrel|mansard/.test(shape)||h.a>2600;
     const far=Math.hypot(...h.c)>LOD.roofs;
     // bryłę dachu liczymy od zera, potem podnosimy na wysokość okapu
@@ -711,7 +764,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const H=h.measured?Math.max(2.6,h.h-(roofing?roofing.rise/2:0)):rough;
     addWalls(h,style,H,v);
     roofOver(h,style,H,roofing,roof,S,v,r);
-    if(!o)continue;
+    if(!o||strict)continue;
     const D=detail(h.c[0],h.c[1]);
     if(style==='kamienica'){ // balkony; bloki mają loggie w teksturze
       const e=edges(h.p).filter(q=>q.l>9).sort((a,b)=>nearRoad(a.m).d-nearRoad(b.m).d)[0];
@@ -754,48 +807,62 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   };
   for(const e of elements){
     const t=e.tags||{};
-    if(e.type!=='way'||!t.highway||!e.geometry||t.area==='yes'||(t.bridge&&t.bridge!=='no')||(t.tunnel&&t.tunnel!=='no'))continue;
-    const pts=clean(e.geometry.map(q=>XZ(q.lon,q.lat)));
+    if(e.type!=='way'||!t.highway||!e.geometry||t.area==='yes'||isTunnel(t))continue;
+    const lift=lifted.get(e),pts=lift?lift.pts:clean(e.geometry.map(q=>XZ(q.lon,q.lat))),bridge=!!lift?.bridge;
     if(pts.length<2||!pts.some(p=>Math.hypot(...p)<520))continue;
     if(++step%12===0)yield;
-    const s=roadSpec(t);
-    if(!s.walk&&!s.service)driveWays.push({pts,w:s.w,oneway:s.oneway,reversed:t.oneway==='-1',roundabout:t.junction==='roundabout'});
-    if(s.walk){band(walk,pts,0,s.w,.03,'#a5a29c');continue}
+    const s=roadSpec(t,strict);
+    if(!s.walk&&!s.service&&!bridge)driveWays.push({pts,w:s.w,oneway:s.oneway,reversed:t.oneway==='-1',roundabout:t.junction==='roundabout'});
+    if(s.walk){if(bridge)continue;if(/^(cycleway|path)$/.test(t.highway)&&!t.surface)continue;band(walk,pts,0,s.w,.03,'#a5a29c');continue}
     if(s.right&&mapped(pts,s.w/2,1))s.right=false;if(s.left&&mapped(pts,s.w/2,-1))s.left=false;
-    drawn.push({pts,t,s,half:s.w/2,main:s.main,walks:s.left&&s.right,color:t.highway==='track'?'#8a7760':s.service?'#6b6b70':'#4e4f55'});
+    if(!s.service){if(parseInt(t.lanes,10)>0)audit.lanesTagged++;else audit.lanesDefault++}
+    const h=lift?.h||pts.map(()=>0);
+    drawn.push({pts,t,s,bridge,ref:'way/'+e.id,h,cum:measure(pts),high:h.some(v=>v>.02),half:s.w/2,main:s.main,walks:s.left&&s.right,color:t.highway==='track'?'#8a7760':s.service?'#6b6b70':'#4e4f55'});
   }
-  const nodeKey=p=>Math.round(p[0]*5)+':'+Math.round(p[1]*5),nodes=junctions(drawn.filter(r=>r.t.highway!=='track'),(r,i)=>nodeKey(r.pts[i]));
+  const nodes=junctions(drawn.filter(r=>r.t.highway!=='track'),(r,i)=>nodeKey(r.pts[i]));
   // dwa odcinki stykające się końcami mają mieć tę samą szerokość na styku
   const ends=new Map();
   for(const r of drawn)if(!r.s.service)for(const i of [0,r.pts.length-1]){const k=nodeKey(r.pts[i]);ends.has(k)?ends.get(k).push(r):ends.set(k,[r])}
   const meet=(r,p)=>{const k=nodeKey(p),e=ends.get(k);if(!e||e.length!==2||nodes.has(k)&&nodes.get(k).arms.some(a=>!a.road.s.service&&!e.includes(a.road)))return r.half;const o=e[0]===r?e[1]:e[0];return o===r?r.half:Math.min(r.half,o.half)};
   for(const r of drawn)r.t2=tapered(r.pts,r.half,meet(r,r.pts[0]),meet(r,r.pts.at(-1)));
-  const quads=(mesh,q,y,color)=>{for(const [a,b,c,d] of q)mesh.quad([a[0],y,a[1]],[b[0],y,b[1]],[c[0],y,c[1]],[d[0],y,d[1]],color)};
+  // części podniesione mają własne siatki z zapisem głębi, więc droga pod mostem nie przebija przez płytę
+  const asphaltUp=new Mesher(false),paintUp=new Mesher(false),walkUp=new Mesher(false),UP=new Map([[asphalt,asphaltUp],[paint,paintUp],[walk,walkUp]]);
+  const quads=(mesh,q,y,color,h)=>q.forEach(([a,b,c,d],i)=>{const p=h?h[i]:0,n=h?h[i+1]:0,m=p>.02||n>.02?UP.get(mesh):mesh;m.quad([a[0],y+p,a[1]],[b[0],y+n,b[1]],[c[0],y+n,c[1]],[d[0],y+p,d[1]],color)});
+  const liftOn=(r,s)=>r.high?heightAlong(r.cum,r.h,s):0;
+  // pas wzdłuż drogi od metra a do b, na wysokości jezdni
+  const lay=(r,mesh,a,b,off,width,y,color)=>{const P=clean(slice(r.pts,a,b,r.cum));if(P.length<2)return;if(!r.high){band(mesh,P,off,width,y,color);return}const c=measure(P),q=ribbon(P,off,width);quads(mesh,q,y,color,c.map(v=>liftOn(r,a+v)))};
+  const mark=(r,spans,off,dash,gap,width=.13)=>{for(const [a,b] of spans)if(!dash)lay(r,paint,a,b,off,width,.09,PAINT);else for(let s=a;s<b-.8;s+=dash+gap)lay(r,paint,s,Math.min(b,s+dash),off,width,.09,PAINT)};
   for(const r of drawn){
     if(++step%8===0)yield;
-    const {pts,t,s,half,color}=r,T=r.t2,side=(mesh,dir,d0,d1,y,col)=>quads(mesh,between(T.pts,T.half.map(h=>dir*(h+d0)),T.half.map(h=>dir*(h+d1))),y,col);
+    const {pts,t,s,half,color}=r,T=r.t2,rise=r.high?measure(T.pts).map(v=>liftOn(r,v)):null,side=(mesh,dir,d0,d1,y,col)=>quads(mesh,between(T.pts,T.half.map(h=>dir*(h+d0)),T.half.map(h=>dir*(h+d1))),y,col,rise);
     for(const [on,dir] of [[s.right,1],[s.left,-1]])if(on){
       side(walk,dir,.25,2.15,.03,'#a9a6a0');
       side(walk,dir,.03,.37,.04,'#cbc8c1'); // krawężnik
       side(walk,dir,-.015,.055,.045,'#26272b'); // cień krawężnika
     }
-    quads(asphalt,between(T.pts,T.half.map(h=>-h),T.half),.055,color);
-    disc(asphalt,pts[0],T.half[0],.055,color);disc(asphalt,pts.at(-1),T.half.at(-1),.055,color);
+    quads(asphalt,between(T.pts,T.half.map(h=>-h),T.half),.055,color,rise);
+    if(!(r.h[0]>.02))disc(asphalt,pts[0],T.half[0],.055,color);if(!(r.h.at(-1)>.02))disc(asphalt,pts.at(-1),T.half.at(-1),.055,color);
+    things.push({kind:r.bridge?'most':'droga',road:r,ref:r.ref,src:'osm',tags:t});
     const info=laneInfo(t,s);
-    for(let i=1;i<pts.length;i++)roadList.push({...info,a:pts[i-1],b:pts[i],w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,dark:t.lit==='no'||/^(motorway|trunk|track)/.test(t.highway)});
+    for(let i=1;i<pts.length;i++)roadList.push({...info,a:pts[i-1],b:pts[i],ha:r.h[i-1],hb:r.h[i],bridge:r.bridge,w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,dark:t.lit==='no'||/^(motorway|trunk|track)/.test(t.highway)});
   }
   /* skrzyżowania: wspólna tafla asfaltu, zaokrąglone naroża z krawężnikiem i chodnikiem */
   for(const n of nodes.values()){
     if(++step%10===0)yield;
     const wide=Math.max(...n.arms.map(a=>a.half));
-    if(n.arms.some(a=>!a.road.s.service))disc(asphalt,n.p,wide,.059,'#4e4f55');
+    // na najeździe tafla skrzyżowania nachyla się razem z drogami
+    const tilt=n.arms.map(a=>{const i=a.road.pts.findIndex(p=>Math.abs(p[0]-n.p[0])<.15&&Math.abs(p[1]-n.p[1])<.15);if(i<0||!a.road.high)return {d:a.d,h:0,k:0};let best=0;for(const j of [i-1,i+1]){const q=a.road.pts[j];if(!q)continue;const l=Math.hypot(q[0]-n.p[0],q[1]-n.p[1])||1;if(((q[0]-n.p[0])*a.d[0]+(q[1]-n.p[1])*a.d[1])/l>.99)best=(a.road.h[j]-a.road.h[i])/l}return {d:a.d,h:a.road.h[i],k:best}}),base=Math.max(...tilt.map(q=>q.h)),up=base>.02;
+    const yAt=p=>{if(!up)return 0;const x=p[0]-n.p[0],z=p[1]-n.p[1];let m=-1e9,k=0;for(const q of tilt){const v=x*q.d[0]+z*q.d[1];if(v>m){m=v;k=q.k}}return base+k*Math.max(0,m)};
+    const floor=up?asphaltUp:asphalt,side=up?walkUp:walk;
+    if(up)for(let i=0;i<16;i++){const c=v=>[n.p[0]+Math.cos(v/16*Math.PI*2)*wide*.98,n.p[1]+Math.sin(v/16*Math.PI*2)*wide*.98],A=c(i),B=c(i+1);floor.tri([n.p[0],.058+base,n.p[1]],[A[0],.058+yAt(A),A[1]],[B[0],.058+yAt(B),B[1]],'#4e4f55')}
+    else if(n.arms.some(a=>!a.road.s.service))disc(asphalt,n.p,wide,.059,'#4e4f55');
     for(const c of corners(n,n.arms.some(a=>a.main)?6:4.5)){
       for(let i=1;i<c.arc.length;i++){
         const a=c.arc[i-1],b=c.arc[i];
-        asphalt.tri([c.corner[0],.059,c.corner[1]],[a[0],.059,a[1]],[b[0],.059,b[1]],'#4e4f55');
+        floor.tri([c.corner[0],.059+yAt(c.corner),c.corner[1]],[a[0],.059+yAt(a),a[1]],[b[0],.059+yAt(b),b[1]],'#4e4f55');
         if(!c.walk)continue;
         const q=(p,d)=>{const k=Math.max(0,(c.r-d)/c.r);return [c.centre[0]+(p[0]-c.centre[0])*k,c.centre[1]+(p[1]-c.centre[1])*k]};
-        for(const [d0,d1,y,col] of [[.3,Math.min(c.r,2.15),.031,'#a9a6a0'],[.03,.37,.041,'#cbc8c1']]){const A=q(a,d0),B=q(b,d0),C=q(b,d1),E=q(a,d1);walk.quad([A[0],y,A[1]],[B[0],y,B[1]],[C[0],y,C[1]],[E[0],y,E[1]],col)}
+        for(const [d0,d1,y,col] of [[.3,Math.min(c.r,2.15),.031,'#a9a6a0'],[.03,.37,.041,'#cbc8c1']]){const A=q(a,d0),B=q(b,d0),C=q(b,d1),E=q(a,d1);side.quad([A[0],y+yAt(A),A[1]],[B[0],y+yAt(B),B[1]],[C[0],y+yAt(C),C[1]],[E[0],y+yAt(E),E[1]],col)}
       }
     }
   }
@@ -813,23 +880,83 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
       for(const dir of [1,-1]){ // dir: kierunek dojazdu do węzła wzdłuż łamanej
         const at=cum[i]-dir*reach;if(at<1||at>total-1||s.oneway&&dir!==(t.oneway==='-1'?-1:1))continue;
         const [a,b]=slice(pts,at-.18,at+.18,cum),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=[(b[0]-a[0])/l,(b[1]-a[1])/l],q=[-u[1]*dir,u[0]*dir];
-        for(let o=s.oneway?-half+.35:.35;o<half-.5;o+=.9)strip(paint,[a[0]+q[0]*(o+.28),a[1]+q[1]*(o+.28)],[b[0]+q[0]*(o+.28),b[1]+q[1]*(o+.28)],0,.55,.09,PAINT);
+        for(let o=s.oneway?-half+.35:.35;o<half-.5;o+=.9)strip(r.high?paintUp:paint,[a[0]+q[0]*(o+.28),a[1]+q[1]*(o+.28)],[b[0]+q[0]*(o+.28),b[1]+q[1]*(o+.28)],0,.55,.09+liftOn(r,at),PAINT);
       }
     });
     const spans=without(total,gaps);
-    if(s.main)for(const [a,b] of without(total,gaps.map(g=>[g[0]-3,g[1]+3])))for(const d of [1,-1])band(asphalt,slice(pts,a,b,cum),d*(half-.14),.28,.058,'#3d3e43'); // rynsztok urywa się przed łukiem
-    if(!s.main){if(!s.oneway&&s.w>=5.2)marking(paint,pts,spans.filter(([a,b])=>b-a>25),0,1.6,5.5,.09);continue} // osiedlowe: ledwo zaznaczona oś
+    if(s.main)for(const [a,b] of without(total,gaps.map(g=>[g[0]-3,g[1]+3])))for(const d of [1,-1])lay(r,asphalt,a,b,d*(half-.14),.28,.058,'#3d3e43'); // rynsztok urywa się przed łukiem
+    if(!s.main){if(!s.oneway&&s.w>=5.2)mark(r,spans.filter(([a,b])=>b-a>25),0,1.6,5.5,.09);continue} // osiedlowe: ledwo zaznaczona oś
     const lw=s.w/s.lanes,info=laneInfo(t,s);
-    for(const edge of [-1,1])marking(paint,pts,spans,edge*(half-.3),0,0,.12);
+    for(const edge of [-1,1])mark(r,spans,edge*(half-.3),0,0,.12);
     for(let i=1;i<s.lanes;i++){
       const off=-half+i*lw;
-      if(!s.oneway&&(s.lanes>=3&&info.fwd+info.back===s.lanes&&i===info.back||t.overtaking==='no'&&s.lanes===2)){marking(paint,pts,spans,off-.14,0,0);marking(paint,pts,spans,off+.14,0,0)}
-      else marking(paint,pts,spans,off,3,s.oneway?6:4.5);
+      if(!s.oneway&&(s.lanes>=3&&info.fwd+info.back===s.lanes&&i===info.back||t.overtaking==='no'&&s.lanes===2)){mark(r,spans,off-.14,0,0);mark(r,spans,off+.14,0,0)}
+      else mark(r,spans,off,3,s.oneway?6:4.5);
     }
   }
 
+  /* konstrukcja: płyta, balustrady, podpory, przyczółki, skarpy najazdów */
+  const lower=roadList.filter(q=>!q.bridge||q.ha<9),deckSolid=new Mesher(true),STONE='#6f7072',DARK='#4b4d50';
+  const onLower=(p,m,top)=>lower.some(q=>Math.max(q.ha,q.hb)<top-2.5&&Math.abs(q.a[0]-p[0])<400&&segDist(p,q.a,q.b).d<q.w/2+m);
+  const flank=(P,o0,o1,y0,y1,color)=>{const A=offsetOf(P,o0),B=offsetOf(P,o1);for(let i=1;i<P.length;i++)deckSolid.quad([A[i-1][0],y0[i-1],A[i-1][1]],[A[i][0],y0[i],A[i][1]],[B[i][0],y1[i],B[i][1]],[B[i-1][0],y1[i-1],B[i-1][1]],color)};
+  const rails=(P,h,off,posts=true)=>{
+    const c=measure(P),L=c.at(-1),E=offsetOf(P,off);
+    flank(P,off,off,h.map(v=>v+.04),h.map(v=>v+.34),'#8b8d8e');
+    for(const [a,b] of [[1.02,1.12],[.62,.68]])flank(P,off,off,h.map(v=>v+a),h.map(v=>v+b),'#9aa0a4');
+    if(posts)for(let s=.4;s<L;s+=2.5){const p=slice(E,s*measure(E).at(-1)/L,s*measure(E).at(-1)/L)[0],y=heightAlong(c,h,s);deckSolid.quad([p[0]-.05,y+.3,p[1]-.05],[p[0]+.05,y+.3,p[1]+.05],[p[0]+.05,y+1.12,p[1]+.05],[p[0]-.05,y+1.12,p[1]-.05],'#8b9094')}
+  };
+  for(const w of decks){
+    yield;
+    const near=w.pts.some(p=>Math.hypot(...p)<540);if(!near)continue;
+    audit.bridges.drawn++;
+    const r=drawn.find(q=>q.ref==='way/'+w.e.id),extra=r&&(r.s.left||r.s.right)?2.3:.45,half=w.half+extra,P=w.pts,h=w.h,L=w.cum.at(-1),thick=Math.min(.95,Math.max(.35,Math.min(...h)-.1)),low=h.map(v=>v-thick);
+    const top=h.map(v=>v+.02);
+    flank(P,-half,half,top,top,STONE);flank(P,-half,half,low,low,DARK);for(const d of [-half,half])flank(P,d,d,low,h.map(v=>v+.1),STONE);
+    if(w.walk&&!w.rail)flank(P,-w.half,w.half,h.map(v=>v+.05),h.map(v=>v+.05),'#8f8c86');
+    if(w.rail)for(const d of [-.72,.72])flank(P,d-.05,d+.05,h.map(v=>v+.16),h.map(v=>v+.16),'#a3a7aa');
+    for(const d of [-1,1])rails(P,h,d*(half-.12));
+    // podpory co ok. 22 m, nigdy na jezdni pod spodem
+    if(L>26)for(let n=Math.max(1,Math.round(L/22)-1),k=1;k<=n;k++)for(const shift of [0,3,-3,6,-6,9,-9]){
+      const s=L*k/(n+1)+shift;if(s<4||s>L-4)continue;
+      const [c]=slice(P,s,s,w.cum),[q]=slice(P,s+.5,s+.5,w.cum),l=Math.hypot(q[0]-c[0],q[1]-c[1])||1,u=[(q[0]-c[0])/l,(q[1]-c[1])/l],y=heightAlong(w.cum,h,s)-thick,feet=half>4.6?[-half*.55,half*.55]:[0],at=d=>[c[0]-u[1]*d,c[1]+u[0]*d];
+      if(y<1.2||feet.some(d=>onLower(at(d),1.1,y)))continue;
+      deckSolid.box(c[0],c[1],u,1.2,half*2-.8,y-.7,y,STONE);for(const d of feet){const f=at(d);deckSolid.box(f[0],f[1],u,.95,1.15,0,y-.6,'#7d7e7f')}
+      break;
+    }
+    for(const [i,j] of [[0,1],[P.length-1,P.length-2]]){ // przyczółek tylko tam, gdzie most się kończy
+      if(decks.some(o=>o!==w&&[o.pts[0],o.pts.at(-1)].some(q=>nodeKey(q)===nodeKey(P[i]))))continue;
+      const l=Math.hypot(P[j][0]-P[i][0],P[j][1]-P[i][1])||1;deckSolid.box(P[i][0],P[i][1],[(P[j][0]-P[i][0])/l,(P[j][1]-P[i][1])/l],1,half*2,0,low[i],'#7d7e7f');
+    }
+  }
+  for(const r of drawn){ // najazdy: skarpa, a obok innej drogi pionowa ściana oporowa
+    if(!r.high||r.bridge)continue;
+    for(const dir of [-1,1]){
+      const m=r.half+(dir>0?r.s.right:r.s.left?1:0)*2.2+.35;
+      for(let i=1;i<r.pts.length;i++){
+        const a=r.h[i-1],b=r.h[i];if(a<.05&&b<.05)continue;
+        if(++step%3===0)yield;
+        const P=[r.pts[i-1],r.pts[i]],E=offsetOf(P,dir*m),l=Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1])||1,n=[-(P[1][1]-P[0][1])/l*dir,(P[1][0]-P[0][0])/l*dir],h=Math.max(a,b),mid=[(E[0][0]+E[1][0])/2+n[0]*h*.75,(E[0][1]+E[1][1])/2+n[1]*h*.75];
+        const busy=roadList.some(q=>Math.max(q.ha,q.hb)<h-.3&&segDist(mid,q.a,q.b).d<q.w/2+h*.75)||houseAt(mid),k=busy?.02:1.5,joint=roadList.some(q=>q.a!==P[0]&&q.b!==P[1]&&q.ha>.02&&Math.abs(q.ha-h)<1&&segDist([(E[0][0]+E[1][0])/2+n[0]*.6,(E[0][1]+E[1][1])/2+n[1]*.6],q.a,q.b).d<q.w/2);
+        if(joint)continue; // tu odchodzi inna droga na tej samej wysokości
+        const F=[[E[0][0]+n[0]*a*k,E[0][1]+n[1]*a*k],[E[1][0]+n[0]*b*k,E[1][1]+n[1]*b*k]],c=offsetOf(P,dir*(r.half-.3));
+        deckSolid.quad([c[0][0],a+.02,c[0][1]],[c[1][0],b+.02,c[1][1]],[E[1][0],b+.02,E[1][1]],[E[0][0],a+.02,E[0][1]],'#77766f');
+        deckSolid.quad([E[0][0],a+.02,E[0][1]],[E[1][0],b+.02,E[1][1]],[F[1][0],-.05,F[1][1]],[F[0][0],-.05,F[0][1]],busy?'#7d7e7f':'#69714f');
+      }
+      // bariera na wysokim nasypie
+      let run=[];const flush=()=>{if(run.length>1)rails(run.map(i=>r.pts[i]),run.map(i=>r.h[i]),dir*(m-.15));run=[]};
+      r.pts.forEach((p,i)=>{r.h[i]>2.2&&!nodes.has(nodeKey(p))?run.push(i):flush()});flush();
+    }
+  }
+  // wysokość jezdni przy punkcie: dla sygnalizatorów i przejść na najeździe
+  const riseAt=p=>{let best=null;for(const q of roadList){if(q.ha<.02&&q.hb<.02)continue;const g=segDist(p,q.a,q.b),d=g.d-q.w/2;if(d<3&&(!best||d<best.d)){const l=Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1])||1,t=Math.hypot(g.q[0]-q.a[0],g.q[1]-q.a[1])/l;best={d,h:q.ha+(q.hb-q.ha)*t,bridge:q.bridge}}}return best&&!(best.bridge&&onLower(p,3,best.h))?best.h:0};
+  const raised=(h,draw)=>{solid.dy=glow.dy=h;draw();solid.dy=glow.dy=0};
+  for(const q of areas){ // prawdziwy obrys nawierzchni z area:highway
+    const col=/^(footway|pedestrian|path|cycleway)$/.test(q.kind)?'#a5a29c':/^(traffic_island|emergency)$/.test(q.kind)?'#a9a6a0':'#4e4f55',m=/^(footway|pedestrian|path|cycleway|traffic_island|emergency)$/.test(q.kind)?walk:asphalt;
+    if(++step%10===0)yield;const P=orient(q.ring);for(const [i,j,k] of THREE.ShapeUtils.triangulateShape(P.map(v=>new THREE.Vector2(v[0],v[1])),[]))m.tri([P[i][0],.052,P[i][1]],[P[k][0],.052,P[k][1]],[P[j][0],.052,P[j][1]],col);
+  }
+
   /* sygnalizatory: przy prawej krawędzi, jeden na wlot */
-  const lightsAt=[];for(const s of placeSignals(signalNodes,driveWays)){signalPole(s.p,s.u);lightsAt.push({p:s.p,kind:'światła'})}
+  const lightsAt=[];for(const s of placeSignals(signalNodes,driveWays)){raised(riseAt(s.p),()=>signalPole(s.p,s.u));lightsAt.push({p:s.p,kind:'światła'})}
 
   /* rynsztok, przejścia, znaki, bariery, auta w zatokach */
   const pole=(x,z,u,h)=>{solid.box(x,z,u,.07,.07,0,h,'#8d9298');solid.box(x,z,u,.2,.2,0,.09,'#77746e')}; // słupek w stopie betonowej
@@ -841,6 +968,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     for(const d of [-.2,.2])solid.box(x,z,u,.1,size*.34,y+d*size-.02,y+d*size+.02,'#777c82');
   };
   const signs=[...lightsAt],signAt=(p,u,half,tex,kind,gap,size)=>{
+    if(strict)return; // położenia znaków dane nie podają
     const r=[-u[1],u[0]],q=[p[0]+r[0]*(half+1),p[1]+r[1]*(half+1)];
     if(Math.hypot(...q)>330||signs.some(o=>{const d=Math.hypot(o.p[0]-q[0],o.p[1]-q[1]);return d<(o.kind==='światła'?4:8)||o.kind===kind&&d<gap})||houseAt(q)||pushOff(q,streets,.5)?.[0]!==q[0])return;
     signs.push({p:q,kind});plate(q[0],q[1],u,tex,2.4,size);
@@ -853,9 +981,10 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const t=e.tags||{};
     if(e.type==='node'&&t.highway==='crossing'&&t.crossing!=='unmarked'){
       const p=XZ(e.lon,e.lat);if(Math.hypot(...p)>380)continue;
-      const road=roadList.find(q=>!q.service&&segDist(p,q.a,q.b).d<1.5);if(!road)continue;
+      const road=roadList.find(q=>!q.service&&segDist(p,q.a,q.b).d<1.5);if(!road||strict&&!/marked|zebra|traffic_signals|uncontrolled/.test(t.crossing||t['crossing:markings']||''))continue;
+      const rise=riseAt(p);
       const u=segDist(p,road.a,road.b).u,r=[-u[1],u[0]];
-      for(let k=-road.w/2+.5;k<road.w/2-.3;k+=1){const c=[p[0]+r[0]*k,p[1]+r[1]*k];strip(paint,[c[0]-u[0]*1.6,c[1]-u[1]*1.6],[c[0]+u[0]*1.6,c[1]+u[1]*1.6],0,.5,.1,'#eceae4')}
+      for(let k=-road.w/2+.5;k<road.w/2-.3;k+=1){const c=[p[0]+r[0]*k,p[1]+r[1]*k];strip(rise>.02?paintUp:paint,[c[0]-u[0]*1.6,c[1]-u[1]*1.6],[c[0]+u[0]*1.6,c[1]+u[1]*1.6],0,.5,.1+rise,'#eceae4')}
       for(const d of [1,-1]){const du=[u[0]*d,u[1]*d];signAt([p[0]-du[0]*2,p[1]-du[1]*2],du,road.w/2,crossingTex(),'x'+d,25,.75)}
     }
     if(e.type==='way'&&/^(guard_rail|fence)$/.test(t.barrier)&&e.geometry){
@@ -876,7 +1005,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     if(limit&&spec.main&&pts.length>1&&!repeated(e)){const l=Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1])||1;signAt(pts[0],[(pts[1][0]-pts[0][0])/l,(pts[1][1]-pts[0][1])/l],spec.w/2,limitTex(limit),'v'+limit,320,.75)}
     // auta tylko tam, gdzie mapa mówi, że się parkuje przy jezdni
     const bay=side=>/^(lane|street_side|on_kerb|half_on_kerb|parallel)$/.test(t['parking:'+side]||t['parking:both']||t['parking:lane:'+side]||t['parking:lane:both']||'');
-    for(const [side,dir] of [['right',1],['left',-1]])if(bay(side))for(let i=1;i<pts.length;i++){
+    for(const [side,dir] of [['right',1],['left',-1]])if(!strict&&bay(side))for(let i=1;i<pts.length;i++){
       const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=[(b[0]-a[0])/l,(b[1]-a[1])/l],r=[-u[1],u[0]];
       for(let d=6;d<l-6;d+=6.2){
         const x=a[0]+u[0]*d+r[0]*dir*(spec.w/2+1.1),z=a[1]+u[1]*d+r[1]*dir*(spec.w/2+1.1),h=spot(x,z);
@@ -884,25 +1013,6 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
         if(++step%10===0)yield;
         parked.push({p:[x,z],u:[u[0]*dir,u[1]*dir],color:h*97|0});
       }
-    }
-  }
-
-  /* wiadukty kolejowe nad ulicami */
-  for(const e of elements){
-    const t=e.tags||{};if(e.type!=='way'||!t.railway||!t.bridge||!e.geometry)continue;
-    const pts=e.geometry.map(q=>XZ(q.lon,q.lat));
-    for(let i=1;i<pts.length;i++){
-      const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5||Math.hypot(...a)>500)continue;
-      const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
-      solid.box(x,z,u,l+.3,5,4.7,5.1,'#77756f');
-      for(const s of [-2.6,2.6]){
-        solid.box(x-u[1]*s,z+u[0]*s,u,l+.3,.3,5.1,5.35,'#7d8a86');solid.box(x-u[1]*s,z+u[0]*s,u,l+.3,.2,6.2,6.4,'#7d8a86');
-        for(let d=-l/2;d<=l/2;d+=2.2)solid.box(x+u[0]*d-u[1]*s,z+u[1]*d+u[0]*s,u,.2,.2,5.3,6.3,'#7d8a86');
-      }
-    }
-    for(const p of [pts[0],pts.at(-1)]){
-      const q=pts[0]===p?pts[1]:pts.at(-2),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;
-      solid.box(p[0],p[1],[(q[0]-p[0])/l,(q[1]-p[1])/l],1.6,5.6,0,4.7,'#a89a94');
     }
   }
 
@@ -915,6 +1025,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     const r=pts.reduce((s,p)=>s+Math.hypot(p[0]-c[0],p[1]-c[1]),0)/pts.length-roadSpec(t).w/2;
     if(r<2.5||r>60)continue;
     const circle=rad=>Array.from({length:28},(_,i)=>[c[0]+Math.cos(i/28*Math.PI*2)*rad,c[1]+Math.sin(i/28*Math.PI*2)*rad]);
+    if(strict)continue; // co rośnie na wyspie, widać na zdjęciu terenu; dane tego nie opisują
     solid.prism(circle(r),0,.14,'#aeaaa4','#aeaaa4');
     solid.prism(circle(Math.max(1,r-1.6)),.14,.45,'#77726c','#3f5a38');
     for(let i=0;i<14;i++){const a=hash(i,Math.round(r*9))*Math.PI*2,d=hash(Math.round(r*7),i)*Math.max(0,r-3),s=.8+hash(i,i)*1.2;solid.box(c[0]+Math.cos(a)*d,c[1]+Math.sin(a)*d,[Math.cos(a),Math.sin(a)],s,s,.45,.45+s*.9,i%3?'#35502c':'#5c6b38')}
@@ -925,8 +1036,8 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
 
   /* latarnie: z OpenStreetMap, a gdy ich tam brak, po jednej stronie ulicy */
   const halo={k:[],g:[]},heads=[],spots=[];
-  for(const q of roadList){
-    if(q.service||q.dark)continue;if(++step%40===0)yield;
+  if(!strict)for(const q of roadList){
+    if(q.service||q.dark||q.bridge)continue;if(++step%40===0)yield;
     const dx=q.b[0]-q.a[0],dz=q.b[1]-q.a[1],len=Math.hypot(dx,dz);if(len<1)continue;
     for(let t=Math.min(12,len/2);t<len;t+=40){
       const n=[-dz/len,dx/len],p=[q.a[0]+dx*t/len+n[0]*(q.w/2+2.4),q.a[1]+dz*t/len+n[1]*(q.w/2+2.4)];
@@ -935,29 +1046,37 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
       spots.push({p,to:[-n[0],-n[1]]});
     }
   }
-  for(const p of lamps){const road=nearRoad(p),d=road.d||1;spots.push({p,to:[(road.q[0]-p[0])/d,(road.q[1]-p[1])/d]})}
+  for(const p of lamps){
+    const road=nearRoad(p),d=road.d||1;let h=0;
+    const deck=decks.find(w=>w.pts.some((b,i)=>i&&segDist(p,w.pts[i-1],b).d<w.half+2.6));
+    if(deck){ // przy krawędzi płyty stoi na moście, głębiej pod nim zostaje pominięta
+      const g=Math.min(...deck.pts.slice(1).map((b,i)=>segDist(p,deck.pts[i],b).d));
+      if(!p.onDeck&&g<deck.half-.6){audit.under.lamps++;continue}h=deck.H;
+    }else h=riseAt(p);
+    spots.push({p,h,to:[(road.q[0]-p[0])/d,(road.q[1]-p[1])/d]});
+  }
   const onAsphalt=(p,m)=>roadList.length?roadList.some(q=>segDist(p,q.a,q.b).d<q.w/2+m):segs.some(q=>segDist(p,q.a,q.b).d<3+m);
   const placed=[];
   // kolejność niezależna od pozycji auta, żeby latarnie nie zmieniały miejsc po przebudowie
   for(const q of spots)q.k=spot(q.p[0],q.p[1],2);spots.sort((a,b)=>a.k-b.k);
-  for(const {p,to} of spots){
+  for(const {p,to,h=0} of spots){
     if(++step%20===0)yield;
     if(placed.length>=260)break;
-    if(Math.hypot(...p)>360||placed.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<22)||houseAt(p)||onAsphalt(p,.6))continue;
-    placed.push(p);
+    if(Math.hypot(...p)>360||placed.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<(strict?4:22))||houseAt(p)||!strict&&onAsphalt(p,.6))continue;
+    placed.push(p);solid.dy=glow.dy=h;
     solid.box(p[0],p[1],to,.18,.18,0,3,'#6f7378');solid.box(p[0],p[1],to,.11,.11,3,7,'#7c8086');
     solid.box(p[0]+to[0]*.65,p[1]+to[1]*.65,to,1.3,.08,6.92,7,'#7c8086');
     const x=p[0]+to[0]*1.45,z=p[1]+to[1]*1.45;
     solid.box(x,z,to,.62,.3,6.9,7.06,'#565a60');glow.box(x,z,to,.45,.22,6.85,6.9,'#ffedc8');
-    heads.push([x,z]);
-    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){halo.k.push(a,b);halo.g.push(x,6.85,z)}
+    solid.dy=glow.dy=0;heads.push([x,z]);
+    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){halo.k.push(a,b);halo.g.push(x,6.85+h,z)}
   }
 
   /* drzewa: z OpenStreetMap oraz w parkach, lasach i na cmentarzach */
   const found=[...osmTrees];
   const GAP={wood:8,scrub:11,park:14,cemetery:13};
   for(const f of land){
-    const gap=GAP[f.properties.class],g=f.geometry;if(!gap)continue;
+    const gap=GAP[f.properties.class],g=f.geometry;if(!gap||strict&&f.properties.class!=='wood')continue; // las jest w danych, układ drzew w nim jest umowny
     for(const r of g.type==='Polygon'?[g.coordinates[0]]:g.type==='MultiPolygon'?g.coordinates.map(q=>q[0]):[]){
       const ring=r.map(q=>XZ(q[0],q[1])),X=ring.map(q=>q[0]),Z=ring.map(q=>q[1]);
       // siatka przyczepiona do świata, nie do auta
@@ -973,7 +1092,8 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     if(treeList.length>=900)break;
     const q=[t.x,t.z];
     if(++step%25===0)yield;
-    if(Math.hypot(...q)>420||onAsphalt(q,1.6)||houses.some(h=>Math.abs(h.c[0]-t.x)<40&&Math.abs(h.c[1]-t.z)<40&&inside(t.x,t.z,grow(h.p,1.5)))||exclude.some(r=>inside(t.x,t.z,r))||treeList.some(o=>Math.abs(o.x-t.x)<3&&Math.abs(o.z-t.z)<3))continue;
+    if(decks.length&&underDeck(q,3)){audit.under.trees++;continue}
+    if(Math.hypot(...q)>420||onAsphalt(q,1.6)||riseAt(q)>.3||houses.some(h=>Math.abs(h.c[0]-t.x)<40&&Math.abs(h.c[1]-t.z)<40&&inside(t.x,t.z,grow(h.p,1.5)))||exclude.some(r=>inside(t.x,t.z,r))||treeList.some(o=>Math.abs(o.x-t.x)<3&&Math.abs(o.z-t.z)<3))continue;
     t.k||=W(t.x,t.z).map(v=>Math.round(v*2));treeList.push(t);
   }
   yield;
@@ -993,7 +1113,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
       vertexShader:`attribute vec2 corner;uniform vec3 eye;varying vec2 vC;varying float vF;void main(){vC=corner;float d=distance(position,eye);${vertex}}`,
       fragmentShader:`varying vec2 vC;varying float vF;void main(){float r2=dot(vC,vC);if(r2>1.0||vF<.004)discard;float edge=(1.0-r2)*(1.0-r2);${fragment}\n#include <colorspace_fragment>\n}`});
     // plama na ziemi: dzwon bez widocznego brzegu, z daleka gaśnie
-    haloMesh.add(new THREE.Mesh(g,lampMaterial('vF=1.0-smoothstep(70.0,170.0,d);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x+corner.x*7.0,.12,position.z+corner.y*7.0,1.0);','gl_FragColor=vec4(vec3(1.0,.70,.38)*edge*exp(-r2*2.2)*.17*vF,1.0);')));
+    haloMesh.add(new THREE.Mesh(g,lampMaterial('vF=1.0-smoothstep(70.0,170.0,d);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x+corner.x*7.0,position.y-6.73,position.z+corner.y*7.0,1.0);','gl_FragColor=vec4(vec3(1.0,.70,.38)*edge*exp(-r2*2.2)*.17*vF,1.0);')));
     // poświata przy kloszu: mała, przodem do kamery, wysunięta przed słup, żeby nic jej nie przecinało
     haloMesh.add(new THREE.Mesh(g,lampMaterial('vF=1.0-smoothstep(60.0,190.0,d);mat4 m=projectionMatrix*modelViewMatrix;vec4 q=m*vec4(position+(eye-position)/d*min(.6,d*.2),1.0);vec2 k=vec2(length(vec3(m[0][0],m[1][0],m[2][0])),length(vec3(m[0][1],m[1][1],m[2][1])));q.xy+=corner*k*(.62+d*.0035);gl_Position=q;','gl_FragColor=vec4(vec3(1.0,.82,.56)*edge*(exp(-r2*7.0)*.34+exp(-r2*70.0)*.6)*vF,1.0);')));
   }
@@ -1006,10 +1126,15 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
   const shadeMesh=shade.mesh({transparent:true,opacity:.26,depthWrite:false});group.add(shadeMesh);
   yield;
   const flat=[walk,asphalt,paint].map((m,i)=>{const mesh=m.mesh({depthWrite:false});if(m===asphalt){mesh.material.dispose();mesh.material=sheen}mesh.renderOrder=i-3;group.add(mesh);return mesh});
+  const deckMesh=deckSolid.mesh(),upMeshes=[[walkUp,0,0],[asphaltUp,-1,-1],[paintUp,-2,-4],[bays,-2,-4]].filter(([m])=>m.p.length).map(([m,f,u])=>{
+    const mesh=m.mesh({polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:u});
+    if(m===asphaltUp){mesh.material.dispose();const mat=asphaltMaterial();mat.uniforms=sheen.uniforms;mat.depthWrite=true;mat.polygonOffset=true;mat.polygonOffsetFactor=f;mat.polygonOffsetUnits=u;mesh.material=mat}
+    group.add(mesh);return mesh});
+  if(deckSolid.p.length)group.add(deckMesh);
   yield;facadeMaterial(haze).dispose();yield; // za pierwszym razem rysuje teksturę elewacji
   const walls=yield* facades.meshSteps(haze);group.add(walls);yield;
   for(const c of chunks)hazed(c.mesh.material,haze,{show:c.show});
-  for(const m of [solidMesh.material,...flat.map(m=>m.material).filter(m=>m!==sheen),...trees.crowns,trees.bark].filter(Boolean))hazed(m,haze);
+  for(const m of [solidMesh.material,deckMesh.material,...upMeshes.map(m=>m.material).filter(m=>m.uniforms!==sheen.uniforms),...flat.map(m=>m.material).filter(m=>m!==sheen),...trees.crowns,trees.bark].filter(Boolean))hazed(m,haze);
   let hazeMax=.8;
   /** k: 0–1, przy widoku z góry mgła znika, bo liczy się od auta */
   const setHaze=k=>{haze.hazeRange.value.z=hazeMax*k};
@@ -1018,7 +1143,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     solidMesh.material.color.set(l.tint);for(const c of chunks)c.mesh.material.color.set(l.tint);shadeMesh.material.opacity=l.name==='night'?.2:.3;
     for(const m of trees.crowns)m.color.set(l.crown);trees.bark?.color.set('#5c4636').multiply(new THREE.Color(l.tint));
     for(const m of stands.paint)m.color.set(l.tint);
-    for(const m of flat)if(m.material!==sheen)m.material.color.set(l.tint);
+    for(const m of [...flat,...upMeshes])if(m.material.color)m.material.color.set(l.tint);deckMesh.material.color.set(l.tint);
     sheen.uniforms.tint.value.set(l.tint);sheen.uniforms.sheen.value.fromArray(l.sheen);
     const dark=l.name==='night'||l.name==='tunnel';
     haloMesh.visible=dark;
@@ -1052,9 +1177,22 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null}){
     return busy;
   };
   const setPhase=phase=>setLight({name:{day:'midday',dusk:'golden',night:'night'}[phase],...LIGHT[{day:'midday',dusk:'golden',night:'night'}[phase]]});
+  for(const q of shops)things.push({kind:'sklep',at:q.p,y:0,ref:q.ref,src:'osm',tags:q.tags});
+  /** Obiekt wskazany promieniem z oka kamery: budynek, most, droga, parking. */
+  const pick=(eye,dir)=>{
+    const solids=things.filter(o=>o.ring&&o.kind==='budynek').map(o=>({...o,c:centroid(o.ring),r:Math.max(...o.ring.map(q=>Math.hypot(q[0]-centroid(o.ring)[0],q[1]-centroid(o.ring)[1])))})),roadsAll=things.filter(o=>o.road);
+    for(let t=0;t<700;t+=.6){
+      const x=eye[0]+dir[0]*t,y=eye[1]+dir[1]*t,z=eye[2]+dir[2]*t;if(y>60)continue;
+      const b=solids.find(o=>y<=o.y&&Math.hypot(x-o.c[0],z-o.c[1])<=o.r&&inside(x,z,o.ring));if(b){const shop=things.find(o=>o.kind==='sklep'&&inside(o.at[0],o.at[1],b.ring));return shop?{...b,info:{...b.info,sklep:shop.tags.name||shop.tags.brand||shop.ref}}:b}
+      const w=roadsAll.find(o=>{const r=o.road;if(!r.high&&y>.4)return false;for(let i=1;i<r.pts.length;i++){const h=Math.max(r.h[i-1],r.h[i]);if(y<=h+.3&&y>=h-1.6&&segDist([x,z],r.pts[i-1],r.pts[i]).d<=r.half)return true}return false});
+      if(w)return {...w,info:{pasy:w.road.s.lanes,szerokosc:w.road.s.w.toFixed(1)+' m',wysokoscNadTerenem:Math.max(...w.road.h).toFixed(1)+' m'}};
+      if(y<=0){const p=things.find(o=>o.kind==='parking'&&inside(x,z,o.ring));return p||null}
+    }
+    return null;
+  };
   const lngLat=r=>r.map(([x,z])=>[origin[0]+x/kx,origin[1]-z/ky]);
   const ll=p=>[origin[0]+p[0]/kx,origin[1]-p[1]/ky];
-  return {group,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
+  return {group,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,ha:s.ha,hb:s.hb,bridge:s.bridge,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),audit,pick,stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
 }
 
 /** Miękkie wtopienie w horyzont i płynne wyrastanie nowych obiektów; wspólne uniformy, więc zmiana nie przebudowuje materiałów. */

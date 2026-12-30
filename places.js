@@ -1,10 +1,11 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
 import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './vice/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './vice/adapters/osm.js';
+import {CONFIG} from './config.js?v=33';
 import {isOpen} from './vice/poi/openingHours.js';
 import {distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=32';
-import {thin} from './drive-ui.js?v=32';
+import {offRoadLngLat} from './roadside.js?v=33';
+import {thin} from './drive-ui.js?v=33';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
@@ -94,13 +95,13 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
     busy=true;
     try{
       const g=[Math.round(here[0]/.02)*.02,Math.round(here[1]/.013)*.013],k=g.map(v=>v.toFixed(3)).join('/');
-      if(k!==nearKey){near=await ask('poi/'+k,poiQuery(g));nearKey=k}
+      if(k!==nearKey){near=await ask('poi2/'+k,poiQuery(g));nearKey=k}
       const route=getRoute();
       if(route){ // korytarz w odcinkach po 20 km, następny pobieramy zawczasu
         const part=Math.floor((getAlong()+4000)/20000),id=route.coords.length+':'+Math.round(route.total)+':'+part;
         if(id!==corrKey){
           const a=route.cum.findIndex(c=>c>=part*20000),b=route.cum.findIndex(c=>c>=(part+1.3)*20000),line=route.coords.slice(Math.max(0,a-1),b<0?undefined:b+1);
-          if(line.length>1){const slim=thin(line,90);let h=0;for(const ch of slim.map(p=>p[0].toFixed(3)+p[1].toFixed(3)).join())h=(h*31+ch.charCodeAt(0))>>>0;along=await ask('poi/trasa/'+h,corridorQuery(slim))}
+          if(line.length>1){const slim=thin(line,90);let h=0;for(const ch of slim.map(p=>p[0].toFixed(3)+p[1].toFixed(3)).join())h=(h*31+ch.charCodeAt(0))>>>0;along=await ask('poi2/trasa/'+h,corridorQuery(slim))}
           corrKey=id;
         }
       }else{along=[];corrKey=''}
@@ -157,7 +158,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
       const sel=selected&&all().find(p=>p.id===selected);if(sel)items=[{poi:sel,d:distance(here,sel.position)},...items.filter(x=>x.poi!==sel)];
     }
     const w=innerWidth,h=innerHeight;
-    const placed=declutter(items.map(x=>{const at=offRoadLngLat(x.poi.position,getElements()),p=map.project?.(at)||{x:0,y:0};return {...x,at,x:p.x,y:p.y}}).filter(p=>p.x>(d3?80:10)&&p.x<w-(d3?80:10)&&p.y>(d3?60:20)&&p.y<h-120),d3?130:54,d3?2:12);
+    const placed=declutter(items.map(x=>{const at=CONFIG.strictRealData?x.poi.position:offRoadLngLat(x.poi.position,getElements()),p=map.project?.(at)||{x:0,y:0};return {...x,at,x:p.x,y:p.y}}).filter(p=>p.x>(d3?80:10)&&p.x<w-(d3?80:10)&&p.y>(d3?60:20)&&p.y<h-120),d3?130:54,d3?2:12);
     for(const p of placed){
       const id=p.poi.id;let m=markers.get(id);
       if(!m){

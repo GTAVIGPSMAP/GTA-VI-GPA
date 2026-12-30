@@ -194,3 +194,7 @@ body.nav[data-theme=day] #mini{--radar-glass:rgba(20,27,51,.86)}
 #results button>span{min-width:0}#results button strong,#results button small{overflow:hidden;text-overflow:ellipsis}
 #results .mark{flex:none}
 #q,#busQ,#busL{color:var(--ui-text)}#q::placeholder{color:var(--ui-muted)}
+
+#inspect{position:fixed;z-index:10;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);max-height:46vh;overflow:auto;padding:12px;border-radius:14px;background:rgba(14,16,20,.96);color:#f2f4f7;font-size:13px}
+#inspect[hidden]{display:none}#inspect p{margin:6px 0;color:#ffb020}#inspect pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:11px/1.4 monospace;color:#b9c2cc;user-select:text;-webkit-user-select:text}
+#inspect button,#inspect a{display:inline-block;margin:4px 8px 0 0;padding:9px 12px;border-radius:10px;border:0;background:#ffffff1c;color:#f2f4f7;text-decoration:none;font:600 13px var(--ui-font)}

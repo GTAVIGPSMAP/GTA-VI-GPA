@@ -21,7 +21,7 @@ export function osmBuildings(elements){
     const t=e.tags;if(!t?.building||t.building==='no'||t.building==='roof')continue;
     for(const g of e.type==='relation'?joinRings(e.members):e.type==='way'&&e.geometry?[e.geometry]:[]){
       if(g.length<4)continue;
-      out.push({id:'osm'+e.type[0]+e.id+(out.length),ring:g.map(p=>[p.lon,p.lat]),h:parseFloat(t.height)||0,levels:parseFloat(t['building:levels'])||0,kind:t.building==='yes'?'':t.building,measured:false,tags:t,src:'osm'});
+      out.push({id:'osm'+e.type[0]+e.id+(out.length),ring:g.map(p=>[p.lon,p.lat]),h:parseFloat(t.height)||0,levels:parseFloat(t['building:levels'])||0,kind:t.building==='yes'?'':t.building,measured:false,tags:t,src:'osm',ref:e.type+'/'+e.id});
     }
   }
   return out;

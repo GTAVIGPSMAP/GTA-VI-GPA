@@ -11,8 +11,8 @@ export const STYLES={
   domek:{walls:['#e8e1d3','#f0ede7','#d9c7a3','#c9c4bc','#dccbb5','#bfc4c2','#e3d6bd','#a9a29a'],trims:['#f7f5f0','#6b4a35','#3f4348'],bay:3.4,floor:2.8,ground:2.8,top:.3,lit:.34,roofs:['#8c4535','#6e3b30','#4a4744','#5a3f36','#97503c','#3d3c40']},
   blok:{walls:['#d8b991','#b7bec6','#d9d2c3','#cfae9e','#c3c9b8','#e0d6c4'],trims:['#f3f0ea','#9c5d48','#5f7486','#7f8f6e'],bay:3.2,floor:2.8,ground:2.9,top:.9,lit:.36,roofs:['#4d4a48','#5b5753']},
   kamienica:{walls:['#c4a07a','#b08780','#a89a88','#9ca3a6','#cbb89a','#b7a27f'],trims:['#eadfca','#d8cdbb'],bay:2.8,floor:3.4,ground:3.9,top:1,lit:.32,roofs:['#74433a','#4f4a4a']},
-  hala:{walls:['#cfc8c4','#b9bfc9','#d6c2ae','#aeb6b9'],trims:['#7d8790','#4f6d8a'],bay:5,floor:4,ground:4.2,top:.8,lit:.12,roofs:['#6b6478']},
-  szpital:{walls:['#f1efeb'],trims:['#9fb8c9'],bay:3,floor:3.2,ground:3.4,top:.9,lit:.6,roofs:['#a9a4b0']},
+  hala:{walls:['#cfc8c4','#b9bfc9','#d6c2ae','#aeb6b9'],trims:['#7d8790','#4f6d8a'],bay:5,floor:4,ground:4.2,top:.8,lit:.12,roofs:['#66686a']},
+  szpital:{walls:['#f1efeb'],trims:['#9fb8c9'],bay:3,floor:3.2,ground:3.4,top:.9,lit:.6,roofs:['#a4a5a6']},
 };
 const NAMES=Object.keys(STYLES),SHOP=NAMES.length*3;
 export const layerOf=(style,part)=>NAMES.indexOf(style)*3+part; // 0 parter, 1 piętro, 2 zwieńczenie

@@ -34,16 +34,16 @@ export function createLaneFinder(roads){
     const a=xy(r.a),b=xy(r.b),s={r,a,b},n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/20)),seen=new Set();
     for(let i=0;i<=n;i++){const k=Math.floor((a[0]+(b[0]-a[0])*i/n)/C)+':'+Math.floor((a[1]+(b[1]-a[1])*i/n)/C);if(!seen.has(k)){seen.add(k);grid.has(k)?grid.get(k).push(s):grid.set(k,[s])}}
   }
-  return (p,heading,want)=>{
+  return (p,heading,want,prev=null)=>{
     const [x,y]=xy(p),h=heading*D,ux=Math.sin(h),uy=Math.cos(h),cx=Math.floor(x/C),cy=Math.floor(y/C);let best=null;
     for(const i of [-1,0,1])for(const j of [-1,0,1])for(const s of grid.get((cx+i)+':'+(cy+j))||[]){
       const dx=s.b[0]-s.a[0],dy=s.b[1]-s.a[1],l=Math.hypot(dx,dy);if(l<.1)continue;
       const along=(dx*ux+dy*uy)/l;if(Math.abs(along)<.9)continue;
       const reversed=along<0;if(s.r.oneway&&!(reversed?s.r.back:s.r.fwd))continue;
-      const t=Math.max(0,Math.min(1,((x-s.a[0])*dx+(y-s.a[1])*dy)/(l*l))),vx=s.a[0]+dx*t-x,vy=s.a[1]+dy*t-y,d=Math.hypot(vx,vy),cost=d+(s.r.service?3:0);
-      if(d<9&&(!best||cost<best.cost))best={cost,s,reversed,side:vx*uy-vy*ux};
+      const t=Math.max(0,Math.min(1,((x-s.a[0])*dx+(y-s.a[1])*dy)/(l*l))),vx=s.a[0]+dx*t-x,vy=s.a[1]+dy*t-y,d=Math.hypot(vx,vy),rise=(s.r.ha||0)+((s.r.hb||0)-(s.r.ha||0))*t,cost=d+(s.r.service?3:0)+(prev===null?0:Math.abs(rise-prev)*1.5); // na wiadukcie trzymamy się tego samego poziomu
+      if(d<9&&(!best||cost<best.cost))best={cost,s,reversed,rise,side:vx*uy-vy*ux};
     }
-    return best&&{shift:best.side+laneOffset(best.s.r,best.reversed,want),road:best.s.r};
+    return best&&{shift:best.side+laneOffset(best.s.r,best.reversed,want),lift:best.rise,road:best.s.r};
   };
 }
 /** Uzupełnia luki najbliższą wartością i wygładza zmiany pasa (okno w próbkach). */

@@ -17,7 +17,8 @@ export function mergeBuildings(main,osm){
       hit=true;
       b.tags={...o.tags,...b.tags};
       if(!b.kind||o.kind&&/church|chapel|hospital|retail|supermarket|commercial|terrace|detached/.test(o.kind))b.kind=o.kind||b.kind;
-      b.levels||=o.levels;if(!b.h)b.h=o.h;
+      if(!b.h&&!b.levels&&(o.h||o.levels))b.hsrc=o.src; // skąd naprawdę pochodzi wysokość
+      b.levels||=o.levels;if(!b.h)b.h=o.h;b.ref||=o.ref;
     }
     if(!hit)added.push(o); // nowy budynek, którego nie ma jeszcze w danych państwowych
   }

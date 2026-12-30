@@ -1,6 +1,6 @@
 // Wstęga trasy: półprzezroczysta, z obrysem, poświatą i strzałkami płynącymi w kierunku jazdy.
 import * as THREE from 'three';
-import {RAMP} from './drive-ui.js?v=32';
+import {RAMP} from './drive-ui.js?v=33';
 export function makeRibbon(){
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
     uniforms:{phase:{value:0},start:{value:0},color:{value:new THREE.Color('#ff3d9e')},edge:{value:new THREE.Color('#ffd1ea')},ramp:{value:RAMP.slice(1).map(r=>new THREE.Color(r[1]))},at:{value:RAMP.slice(1).map(r=>r[0])}},
@@ -27,13 +27,13 @@ export function makeRibbon(){
       }`});
   const mesh=new THREE.Mesh(new THREE.BufferGeometry(),material);mesh.frustumCulled=false;
   /** pts: [[x,z]] w metrach od kotwicy; lane: odsunięcie na prawo; flow: natężenie 0–1 w każdym punkcie */
-  function set(pts,lane=0,width=3,flow=[]){
+  function set(pts,lane=0,width=3,flow=[],lift=[]){
     for(let k=0;k<3;k++)pts=pts.map((p,i)=>i&&i<pts.length-1?[(pts[i-1][0]+2*p[0]+pts[i+1][0])/4,(pts[i-1][1]+2*p[1]+pts[i+1][1])/4]:p); // łagodne łuki zamiast kantów
     const pos=[],across=[],along=[],jam=[],idx=[];let run=0;
     for(let i=0;i<pts.length;i++){
       const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,r=[-(b[1]-a[1])/l,(b[0]-a[0])/l];
       if(i)run+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
-      for(const k of [-1,1]){pos.push(pts[i][0]+r[0]*(lane+k*width/2),.22,pts[i][1]+r[1]*(lane+k*width/2));across.push(k);along.push(run);jam.push(flow[i]||0)}
+      for(const k of [-1,1]){pos.push(pts[i][0]+r[0]*(lane+k*width/2),.22+(lift[i]||0),pts[i][1]+r[1]*(lane+k*width/2));across.push(k);along.push(run);jam.push(flow[i]||0)}
       if(i){const n=i*2;idx.push(n-2,n-1,n,n-1,n+1,n)}
     }
     mesh.geometry.dispose();
