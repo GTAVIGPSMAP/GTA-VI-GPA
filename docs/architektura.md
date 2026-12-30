@@ -1,4 +1,4 @@
-# Architektura warstwy jazdy (v29)
+# Architektura warstwy jazdy (v30)
 
 | Moduł | Rola |
 |---|---|
@@ -40,3 +40,10 @@ STOP: spadek prędkości albo postój w czasie prowadzenia. Cofanie: `createReve
 ## Logotypy
 
 `assets/brands/<id>.svg` + wpis w `assets/brands/index.json`. Bez pliku: monogram marki → inicjały galerii → ikona kategorii.
+
+## Płynność (v30)
+
+- `area.js` + `area-worker.js` + `area-client.js`: pobieranie, rozpakowanie i łączenie danych w osobnym wątku; wynik przycięty do 620 m (dalej tylko wysokie sylwetki do 1 km).
+- `quality.js`: poziomy `CONFIG.lod.levels` (gęstość obrazu i zasięg detali) dobierane z czasu klatki i opóźnienia karty graficznej; ostatni poziom pamięta `viceQuality`.
+- `upload()` w `mapbox.html`: nowe miasto trafia do karty graficznej po ok. 0,6 MB, dopiero potem podmiana.
+- Kamera auta ma prawdziwą pozycję (`eyeOf`), bo od niej zależą odbicia i światło na lakierze.

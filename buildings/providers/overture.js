@@ -1,8 +1,8 @@
 // Overture Maps: jeden publiczny plik na cały świat, czytany fragmentami. Bez klucza i bez własnego serwera.
-import {tilesAround,cornerOf} from '../tiles.js?v=29';
-import {getJson} from '../net.js?v=29';
-import {tileId,parseHeader,parseDirectory,findEntry,unpack,fetchRange} from '../pmtiles.js?v=29';
-import {decodePolygons} from '../mvt.js?v=29';
+import {tilesAround,cornerOf} from '../tiles.js?v=30';
+import {getJson} from '../net.js?v=30';
+import {tileId,parseHeader,parseDirectory,findEntry,unpack,fetchRange} from '../pmtiles.js?v=30';
+import {decodePolygons} from '../mvt.js?v=30';
 const DAY=864e5,num=v=>{const n=parseFloat(v);return n>0?n:0};
 const SUBTYPE={commercial:'retail',industrial:'industrial',education:'school',medical:'hospital',outbuilding:'shed'};
 export function toBuilding(f,ring,i){

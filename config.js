@@ -11,7 +11,8 @@ export const CONFIG={
     detail:190,              // detale rysowane do tej odległości od auta
     roofs:400,               // dalej dach upraszczamy do jednej bryły
     lamps:75,                // z tylu metrów latarnie oświetlają ściany (najwyżej 6 naraz)
-    levels:[190,120,70],     // kolejne poziomy, gdy klatka trwa ponad slowMs
+    // poziomy jakości: dpr = gęstość obrazu (iPhone ma 3), detail = zasięg detali; aplikacja sama schodzi niżej, gdy telefon nie nadąża
+    levels:[{dpr:2,detail:190},{dpr:1.6,detail:130},{dpr:1.25,detail:80}],
     growMs:300,farMs:1100,fadeMs:220,    // wyrastanie nowych budynków i drzew, przenikanie detali
     buildMs:6,buildTurnMs:3,  // ile ms na klatkę wolno budować miasto; w zakręcie mniej
     slowMs:38,fastMs:22        // 38 ms, bo tryb oszczędzania baterii w iPhonie sam ogranicza do 30 klatek

@@ -146,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=29">
+<link rel="stylesheet" href="./ui.css?v=30">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -205,31 +205,33 @@ window.viceErrors=[];
 addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
 if(new URLSearchParams(location.search).has('debug')){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 29\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 30\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=29';
-import {radarMarker,paintRadar} from './radar.js?v=29';
-import {streetName} from './street.js?v=29';
-import * as ui from './drive-ui.js?v=29';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=29';
-import {createCache} from './buildings/cache.js?v=29';
-import {getJson} from './buildings/net.js?v=29';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=29';
-import {lighting} from './atmosphere.js?v=29';
-import {makeRibbon} from './ribbon.js?v=29';
-import {makeTraffic} from './traffic.js?v=29';
-import {createGpsFilter,parallel} from './gps.js?v=29';
-import {roundaboutSvg} from './roadside.js?v=29';
-import {initBus} from './bus.js?v=29';
-import {makeCar,carEnv} from './car.js?v=29';
-import {initPlaces,declutter} from './places.js?v=29';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=29';
-import {createTrail,createParkWatch} from './trail.js?v=29';
-import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=29';
+import {CONFIG} from './config.js?v=30';
+import {radarMarker,paintRadar} from './radar.js?v=30';
+import {streetName} from './street.js?v=30';
+import * as ui from './drive-ui.js?v=30';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=30';
+import {createCache} from './buildings/cache.js?v=30';
+import {getJson} from './buildings/net.js?v=30';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=30';
+import {lighting} from './atmosphere.js?v=30';
+import {makeRibbon} from './ribbon.js?v=30';
+import {makeTraffic} from './traffic.js?v=30';
+import {createGpsFilter,parallel} from './gps.js?v=30';
+import {roundaboutSvg} from './roadside.js?v=30';
+import {initBus} from './bus.js?v=30';
+import {makeCar,carEnv} from './car.js?v=30';
+import {createAreaClient} from './area-client.js?v=30';
+import {createQuality} from './quality.js?v=30';
+import {initPlaces,declutter} from './places.js?v=30';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=30';
+import {createTrail,createParkWatch} from './trail.js?v=30';
+import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=30';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -283,6 +285,10 @@ function preset(){
   const el=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(ha))/D;
   return el>7?'day':el>-6?'dusk':'night';
 }
+/* Jakość obrazu: Mapbox rysuje z gęstością window.devicePixelRatio, więc podajemy mu niższą niż 3 z iPhone'a. */
+const LV=CONFIG.lod.levels,quality=createQuality(LV,{start:(()=>{try{return +(localStorage.getItem('viceQuality')??1)}catch(e){return 1}})(),slowMs:CONFIG.lod.slowMs,fastMs:CONFIG.lod.fastMs});
+const nativeDpr=window.devicePixelRatio||1;
+try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>Math.min(nativeDpr,quality.value.dpr)})}catch(e){}
 const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:pos,zoom:saved?17:5.4,pitch:saved?70:0,maxPitch:85,
   projection:'mercator',antialias:true,language:'pl',
   config:{basemap:{lightPreset:'day',show3dObjects:true,show3dBuildings:false,show3dTrees:false,show3dLandmarks:true,show3dFacades:false,showPointOfInterestLabels:false,showPedestrianRoads:false,showTransitLabels:true}}});
@@ -440,17 +446,15 @@ function applyLook(){
   const quiet=city?.roads.length&&!busView?{day:'#e2cfc6',dusk:'#533c72',night:'#272a33'}[p]:null;
   const plan=p==='night'?{...CONFIG.map2d,...CONFIG.map2dNight}:CONFIG.map2d;
   const flat=!view3d&&!busView;
+  const custom=!plain&&!busView&&!flat;
   for(const [k,v] of Object.entries(L.map))map.setConfigProperty('basemap',k,flat&&plan[k]?plan[k]:quiet&&!plain&&(k==='colorRoads'||k==='colorTrunks')?quiet:plain&&k==='colorBuildings'?PLAIN[p]:v);
   map.setConfigProperty('basemap','show3dBuildings',plain||flat);map.setConfigProperty('basemap','show3dTrees',plain);map.setConfigProperty('basemap','show3dFacades',plain);
+  // w jeździe 3D nazwy i modele z mapy bazowej i tak giną we mgle, a kosztują klatki
+  for(const k of ['showPlaceLabels','showTransitLabels','show3dLandmarks'])map.setConfigProperty('basemap',k,!custom);
   // własne miasto (sklepy, familoki) tylko wokół Ciebie; w widoku autobusów kolorowe bloki wszędzie, bez czekania
-  const custom=!plain&&!busView&&!flat;
   if(city)city.group.visible=custom;
   for(const id of ['vice-walls','vice-roofs'])if(map.getLayer(id)){
-    if(custom&&city?.complete){
-      map.setFilter(id,['==',['literal',1],0]); // zostaje, gdyby filtr po odległości nie był obsługiwany
-      try{map.setFilter(id,['all',['==',['get','extrude'],'true'],['>',['distance',{type:'Point',coordinates:cityOrigin}],560]],{validate:false})}catch(e){}
-    }else map.setFilter(id,['==',['get','extrude'],'true']);
-    map.setLayoutProperty(id,'visibility',plain||flat?'none':'visible');
+    map.setLayoutProperty(id,'visibility',plain||flat||(custom&&city?.complete)?'none':'visible');
   }
   if(map.getLayer('vice-trees'))map.setLayoutProperty('vice-trees','visibility',plain||flat||(custom&&city)?'none':'visible');
   city?.setPhase(p);
@@ -514,6 +518,10 @@ function makeRider(bike){
   return g;
 }
 
+// prawdziwe położenie kamery w układzie warstwy: punkt, który macierz rzutuje w środek rzutu
+const eyeV=new THREE.Vector4(),invM=new THREE.Matrix4();
+function eyeOf(M,out){eyeV.set(0,0,1,0).applyMatrix4(invM.copy(M).invert());return out.set(eyeV.x/eyeV.w,eyeV.y/eyeV.w,eyeV.z/eyeV.w)}
+const cityEye=new THREE.Vector3();
 const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
   onAdd(m,gl){
     this.camera=new THREE.Camera();this.scene=new THREE.Scene();
@@ -532,7 +540,7 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
     this.car.visible=mode==='car';
     for(const [k,r] of Object.entries(this.riders)){r.visible=mode===k;r.rotation.y=-shownHeading*D;if(r.visible)r.userData.animate(performance.now()/1000,speed)}
     const l=lightNow;
-    const dim=l.name==='night';this.hemi.intensity=dim?1.25:l.hemiI;this.hemi.color.set(dim?'#8a7f76':l.sky);this.hemi.groundColor.set(l.ground);this.sun.intensity=l.sunI;this.sun.color.set(l.sun);
+    const dim=l.name==='night';this.hemi.intensity=dim?1.6:l.hemiI;this.hemi.color.set(dim?'#8a7f76':l.sky);this.hemi.groundColor.set(l.ground);this.sun.intensity=l.sunI;this.sun.color.set(l.sun);
     if(this.env!==l.name){this.env=l.name;this.scene.environment=carEnv(l.name)} // odbicia w lakierze zależne od pory dnia
     if(dim&&city&&view3d){
       const k=Math.cos(cityOrigin[1]*D)*D*R,x=(carAt[0]-cityOrigin[0])*k,z=-(carAt[1]-cityOrigin[1])*D*R,near=city.lampsNear(x,z);
@@ -542,7 +550,9 @@ const carLayer={id:'vice-car',type:'custom',renderingMode:'3d',slot:'top',
     this.auto.update({dt,speed,steer:steerNow,roll:tilt.roll,pitch:tilt.pitch,stop:braking,signal:signalNow,blink:blinkOn(),reverse:reversing,light:l});
     this.car.rotation.set(0,-shownHeading*D,0);
     const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s*size,-s*size,s*size)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
-    this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
+    // kamera z właściwą pozycją: bez tego odbicia i światło na lakierze liczą się tak, jakby widz siedział w środku auta
+    const M=new THREE.Matrix4().fromArray(matrix).multiply(model),cam=this.camera;
+    eyeOf(M,cam.position);cam.lookAt(0,0,0);cam.updateMatrixWorld();cam.projectionMatrix.copy(M).multiply(cam.matrixWorld);
     this.renderer.resetState();this.renderer.render(this.scene,this.camera);this.renderer.resetState();
     if(mode!=='car'&&speed>.4)map.triggerRepaint();
   }
@@ -561,7 +571,7 @@ const cityLayer={id:'vice-city',type:'custom',renderingMode:'3d',slot:'middle',
     const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
     this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
     const local=ll=>[(ll[0]-cityOrigin[0])*Math.cos(cityOrigin[1]*D)*D*R,-(ll[1]-cityOrigin[1])*D*R];
-    const me=local(carAt),h=shownHeading*D;city.setEye(me[0]-Math.sin(h)*11,4.5,me[1]+Math.cos(h)*11);city.setHaze(clamp((map.getZoom()-17)/2.5,0,1));
+    const me=local(carAt),h=shownHeading*D;eyeOf(this.camera.projectionMatrix,cityEye);city.setEye(cityEye.x,cityEye.y,cityEye.z,me[0]-Math.sin(h)*11,me[1]+Math.cos(h)*11);city.setHaze(clamp((map.getZoom()-17)/2.5,0,1));
     const now=performance.now();if(city.tick(Math.min(.1,(now-this.at)/1000)))map.triggerRepaint();
     traffic.group.visible=cars&&!plain&&!busView&&view3d;
     if(traffic.group.visible){
@@ -609,26 +619,15 @@ const ribbonLayer={id:'vice-ribbon',type:'custom',renderingMode:'3d',slot:'middl
 // źródła budynków i cache: buildings/ (opis: docs/budynki.md)
 const store=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6});
 const buildings=createBuildings({mode:sourceFromUrl(location.search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache:store});
-const warm=createBuildings({mode:sourceFromUrl(location.search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache:store}); // osobno, żeby nie mieszać w ramce debug
-const areaKey=o=>`osm2/${o[0].toFixed(3)}/${o[1].toFixed(3)}`;
-// odpowiedź Overpass dla okolicy, z cache albo z sieci
-function areaText(origin,server=0){
-  const servers=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-  return store.get(areaKey(origin),async()=>{
-    const text=await getJson(servers[server%2],{method:'POST',timeout:30000,text:true,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(overpassQuery(origin[0],origin[1]))});
-    const j=JSON.parse(text);
-    if(j.remark&&!j.elements?.length)throw Error(j.remark); // Overpass zgłasza przeciążenie z kodem 200
-    return text;
-  },CONFIG.buildings.osmDays*864e5);
-}
+const areas=createAreaClient(location.search);
 const driveState=()=>({pos:shown,heading:shownHeading,speed:bus.followed()?0:speed,route:driving?route:null,along:alongNow});
-const prefetcher=createPrefetcher({idle:()=>!cityBusy&&!document.hidden&&ready,load:async o=>{const r=await areaText(o);await warm.load(o,{elements:[],radius:600});return r.from==='sieć'}});
+const prefetcher=createPrefetcher({idle:()=>!cityBusy&&!document.hidden&&ready,load:async o=>(await areas.load({origin:o,query:overpassQuery(o[0],o[1]),only:true})).fresh});
 setInterval(()=>prefetcher.tick(driveState()),1500);
 async function fetchCity(origin){
   cityBusy=true;
   try{
-    const {data}=await areaText(origin,cityTries);
-    cityData={origin,elements:JSON.parse(data).elements||[]};cityAt=origin;cityBuilds=0;cityNext=0;cityTries=0;
+    const a=await areas.load({origin,query:overpassQuery(origin[0],origin[1]),server:cityTries});
+    cityData={origin,elements:a.elements,prepared:a.prepared};Object.assign(buildings.state,a.state);cityAt=origin;cityBuilds=0;cityNext=0;cityTries=0;
   }catch(e){console.warn('[miasto]',e);cityTries++;await new Promise(f=>setTimeout(f,Math.min(60000,5000*cityTries)))}
   cityBusy=false;
 }
@@ -640,28 +639,37 @@ function updateCity(){
   if(!cityData||cityBuilding||cityBuilds>=3||Date.now()<cityNext)return;
   buildNext();
 }
-// przesuwa granicę „dalekich” budynków razem z miastem (sam filtr, bez przeładowania stylu)
-function farBuildings(){
-  if(plain||busView)return;
-  for(const id of ['vice-walls','vice-roofs'])if(map.getLayer(id))try{map.setFilter(id,['all',['==',['get','extrude'],'true'],['>',['distance',{type:'Point',coordinates:cityOrigin}],560]],{validate:false})}catch(e){}
+// Nowe miasto trafia do karty graficznej po kawałku, jeszcze niewidoczne; potem podmiana trwa jedną klatkę.
+async function upload(group,scene){
+  const list=[],ranges=new Map();group.traverse(o=>{if(o.isMesh)list.push([o,o.visible])});
+  for(const [o] of list){o.visible=false;const g=o.geometry;if(!ranges.has(g)){ranges.set(g,{...g.drawRange});g.setDrawRange(0,0)}}
+  scene.add(group);let bytes=0;
+  for(const [o] of list){
+    o.visible=true;for(const a of Object.values(o.geometry.attributes))bytes+=a.array.byteLength;
+    if(bytes>6e5){bytes=0;map.triggerRepaint();await nextFrame();await nextFrame()}
+  }
+  map.triggerRepaint();await nextFrame();await nextFrame();
+  for(const [o,v] of list)o.visible=v;
+  for(const [g,d] of ranges)g.setDrawRange(d.start,d.count);
 }
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
 async function buildNext(){
   const data=cityData,q=l=>map.querySourceFeatures('vice-streets',{sourceLayer:l});
   cityBuilding=true;cityBuilds++;cityNext=Date.now()+(cityBuilds===1?3000:8000);
   try{
-    const prepared=await buildings.load(data.origin,{elements:data.elements,radius:600,features:()=>q('building')});
+    const ready3d=data.prepared?.buildings.length?data.prepared:null,prepared=ready3d||await buildings.load(data.origin,{elements:data.elements,radius:600,features:()=>q('building')});
     $('credit').textContent=/overture/.test(prepared.used)?'© OpenStreetMap, Overture Maps Foundation':'';
     const next=await buildCityAsync({origin:data.origin,elements:data.elements,prepared,roads:q('road'),land:q('landuse')},nextFrame,()=>Math.abs(steerNow)>.12?CONFIG.lod.buildTurnMs:CONFIG.lod.buildMs);
+    await upload(next.group,cityLayer.scene);
     const prev=city;
     if(prev){
       cityLayer.scene.remove(prev.group);setTimeout(()=>disposeCity(prev),1500); // zwalniamy później: shadery przechodzą na nowe miasto bez ponownej kompilacji
       const k=Math.cos(data.origin[1]*D)*D*R;next.seen([(cityOrigin[0]-data.origin[0])*k,-(cityOrigin[1]-data.origin[1])*D*R],500);
     }
-    city=next;city.setDetail(CONFIG.lod.levels[level]);cityOrigin=data.origin;city.setPhase(preset());city.setLight(lightNow);traffic.setRoads(city.ways);cityLayer.scene.add(city.group);
+    city=next;city.setDetail(quality.value.detail);cityOrigin=data.origin;city.setPhase(preset());city.setLight(lightNow);traffic.setRoads(city.ways);
     city.group.visible=!plain&&!busView&&view3d;
     // cały styl mapy przeładowujemy tylko, gdy coś się w nim faktycznie zmienia (to też zacina)
-    if(!prev||prev.complete!==city.complete||city.complete){treesAt=null;lookNow=prev?.complete===city.complete?lookNow:'';applyLook();if(city.complete)farBuildings()}
+    if(!prev||prev.complete!==city.complete||city.complete){treesAt=null;lookNow=prev?.complete===city.complete?lookNow:'';applyLook()}
     if(city.complete&&data===cityData)cityBuilds=3;
     map.triggerRepaint();
   }catch(e){console.error('[miasto]',e)}
@@ -1061,7 +1069,7 @@ $('status').onclick=recenter;
 window.viceState=()=>`zoom ${map.getZoom?.()?.toFixed?.(2)} pitch ${map.getPitch?.()?.toFixed?.(0)} mapbox ${mapboxgl.version}
 styl ${ready?'wczytany':'jeszcze nie'} śledzenie ${follow} palec ${touching}
 GPS ${hasFix?'jest':'brak'} ${gpsError}
-klatka ${avg.toFixed(0)} ms, detale do ${CONFIG.lod.levels[level]} m
+klatka ${quality.avg.toFixed(0)} ms, grafika ${quality.gpu.toFixed(0)} ms, jakość ${quality.level}: obraz x${(map.getCanvas?.()?.width/innerWidth||0).toFixed(2)}, detale ${quality.value.detail} m, wątek ${areas.threaded?'tak':'nie'}
 ${buildings.describe()}`;
 
 /* ---------- limit prędkości i marki (vice-app.js) ---------- */
@@ -1089,10 +1097,10 @@ setInterval(()=>{
 let last=performance.now(),miniAt=0,rideBearing=0,blend=1,prevHeading=0,prevSpeed=0,tilt={roll:0,pitch:0};
 function frame(now){
   requestAnimationFrame(frame);
-  if(view3d)watchFps(now-last);
+  if(view3d)watchFps(now-last,now);
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
   if(testing&&route){
-    const ahead=route.steps.find(q=>q.at>testAt+1),calm=ahead&&ahead.at-testAt<45?MODES[mode].test*.45:MODES[mode].test;
+    const ahead=route.steps.find(q=>q.at>testAt+1),calm=ahead&&ahead.at-testAt<45?MODES[mode].test*.45:Math.min(MODES[mode].test,mode==='car'&&+$('limit').textContent>0?+$('limit').textContent/3.6-.6:99);
     speed+=clamp(calm-speed,-3.2*dt,2.2*dt);testAt=Math.min(route.total,testAt+speed*dt);
     let i=1;while(i<route.cum.length-1&&route.cum[i]<testAt)i++;
     const a=route.coords[i-1],b=route.coords[i],t=(testAt-route.cum[i-1])/(route.cum[i]-route.cum[i-1]||1);
@@ -1123,7 +1131,7 @@ function frame(now){
       padding:{top:h*mix(C.top.flat,wide?C.top.wide:C.top.portrait),bottom:wide?10:mix(110,10),left:0,right:0}});
   }else map.triggerRepaint();
   const lit=signalNow&&blinkOn()?'1':'';if(document.body.dataset.blink!==lit)document.body.dataset.blink=lit;
-  if(view3d&&(hasFix||saved||route)&&now-miniAt>150){miniAt=now;me.setLngLat(shown);drawRadar()}
+  if(view3d&&(hasFix||saved||route)&&now-miniAt>220){miniAt=now;me.setLngLat(shown);drawRadar()}
 }
 // auto stoi na 3/4 wysokości okienka, reszta pokazuje drogę przed maską i za najbliższym zakrętem
 let radarZoomNow=CONFIG.radar.zoom;const blips=new Map();let blipsAt=0,blipPick=new Map();
@@ -1156,13 +1164,21 @@ $('mini').onclick=()=>$('cam').onclick();
 map.on('click',()=>{document.body.classList.add('peek');clearTimeout(recenter.t);recenter.t=setTimeout(()=>document.body.classList.remove('peek'),6000)});
 $('bottom').addEventListener('pointerdown',()=>{document.body.classList.add('peek');clearTimeout(recenter.t);recenter.t=setTimeout(()=>document.body.classList.remove('peek'),6000)});
 // gdy telefon nie nadąża, zmniejszamy zasięg detali; gdy ma zapas, wracają
-let slow=0,quick=0,level=0,avg=16;
-function watchFps(ms){
-  if(ms>250||document.hidden)return;
-  avg+=(ms-avg)*.04;const L=CONFIG.lod;
-  if(avg>L.slowMs){slow+=ms;quick=0}else if(avg<L.fastMs){quick+=ms;slow=0}else slow=quick=0;
-  if(slow>4000&&level<L.levels.length-1){level++;slow=0}else if(quick>25000&&level>0){level--;quick=0}else return;
-  city?.setDetail(L.levels[level]);
+let fence=null,fenceAt=0;
+function applyQuality(){
+  try{localStorage.setItem('viceQuality',quality.level)}catch(e){}
+  city?.setDetail(quality.value.detail);
+  // Mapbox zmienia rozdzielczość tylko przy zmianie rozmiaru, więc ruszamy szerokość o piksel i wracamy
+  const el=map.getContainer();el.style.width='calc(100% + 1px)';map.resize();el.style.width='';map.resize();
+}
+function watchFps(ms,now){
+  if(document.hidden)return;
+  const gl=renderer?.getContext();
+  if(gl?.fenceSync){ // ile karta graficzna ma zaległości
+    if(fence){const st=gl.clientWaitSync(fence,0,0);if(st===gl.ALREADY_SIGNALED||st===gl.CONDITION_SATISFIED){quality.latency(now-fenceAt);gl.deleteSync(fence);fence=null}}
+    else if(now-fenceAt>500){fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);fenceAt=now;gl.flush()}
+  }
+  if(quality.frame(ms))applyQuality();
 }
 requestAnimationFrame(frame);
 locate();

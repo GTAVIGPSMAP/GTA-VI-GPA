@@ -3,8 +3,8 @@ import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './vice/brands/regist
 import {poisFromOsm,poiQuery,corridorQuery} from './vice/adapters/osm.js';
 import {isOpen} from './vice/poi/openingHours.js';
 import {distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=29';
-import {thin} from './drive-ui.js?v=29';
+import {offRoadLngLat} from './roadside.js?v=30';
+import {thin} from './drive-ui.js?v=30';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
@@ -82,6 +82,7 @@ const NAME={fuel:'Stacja paliw',mall:'Galeria handlowa',restaurant:'Restauracja'
 export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,addStop,exact,is3d,quiet,driving}){
   const $=id=>document.getElementById(id);
   loadLogos(getJson);
+  let radarAt=0,radarNow=[];
   let near=[],along=[],nearKey='',corrKey='',busy=false,retry=0,filter='all',selected=null,markers=new Map(),on=true,exactCache=new Map();
   try{on=localStorage.getItem('viceBrands')!=='0'}catch(e){}
   const label=()=>$('brands').textContent=on?'Miejsca: wł.':'Miejsca: wył.';label();
@@ -144,10 +145,10 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
 
   /* piny: w 3D najwyżej 2 przed autem, w 2D do 12, bez nakładania */
   function draw(){
-    const here=getPos(),r=getRoute(),d3=is3d(),next=new Map();let items=[];
+    radarAt=0;const here=getPos(),r=getRoute(),d3=is3d(),next=new Map();let items=[];
     if(on&&here&&!quiet()){
       if(d3){
-        const base=r?stopsAhead(all(),r,getAlong(),{corridor:130,reach:900}).filter(s=>s.poi.brandId||s.poi.category==='mall'||s.poi.category==='rest_area').map(s=>({poi:s.poi,d:s.ahead,eta:s.eta}))
+        const base=r?stopsAhead(all(),r,getAlong(),{corridor:130,reach:450}).filter(s=>s.poi.brandId||s.poi.category==='mall'||s.poi.category==='rest_area').map(s=>({poi:s.poi,d:s.ahead,eta:s.eta}))
           :all().filter(p=>p.brandId).map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<260&&x.d>25).sort((a,b)=>a.d-b.d);
         items=base.slice(0,6);
       }else{
@@ -156,7 +157,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
       const sel=selected&&all().find(p=>p.id===selected);if(sel)items=[{poi:sel,d:distance(here,sel.position)},...items.filter(x=>x.poi!==sel)];
     }
     const w=innerWidth,h=innerHeight;
-    const placed=declutter(items.map(x=>{const at=offRoadLngLat(x.poi.position,getElements()),p=map.project?.(at)||{x:0,y:0};return {...x,at,x:p.x,y:p.y}}).filter(p=>p.x>10&&p.x<w-10&&p.y>(d3?60:20)&&p.y<h-120),d3?130:54,d3?2:12);
+    const placed=declutter(items.map(x=>{const at=offRoadLngLat(x.poi.position,getElements()),p=map.project?.(at)||{x:0,y:0};return {...x,at,x:p.x,y:p.y}}).filter(p=>p.x>(d3?80:10)&&p.x<w-(d3?80:10)&&p.y>(d3?60:20)&&p.y<h-120),d3?130:54,d3?2:12);
     for(const p of placed){
       const id=p.poi.id;let m=markers.get(id);
       if(!m){
@@ -176,10 +177,12 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
     const html=`${mark(b.poi)}<span><b>${esc(b.poi.name)}</b>${fmt(b.d)}</span>`;if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html;el.onclick=()=>show(b.poi)}el.hidden=false;
   }
   setInterval(()=>{load();if(!document.hidden)draw()},1500);setInterval(badge,700);
-  const radar=(n=7,r=900)=>{
+  const radarList=(n=7,r=900)=>{
     if(!on||quiet())return [];const here=getPos();
     return all().filter(p=>p.brandId||p.category==='mall'||p.category==='rest_area').map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<r).sort((a,b)=>(a.d-(WEIGHT[a.poi.category]||0)*90)-(b.d-(WEIGHT[b.poi.category]||0)*90)).slice(0,n*2)
       .map(({poi})=>{const b=brandOf(poi),f=CATEGORY_FALLBACK[poi.category];return {p:poi.position,bg:b?b.colors.primary:f.color,fg:b?b.colors.onPrimary:'#fff',text:b?b.logo.monogram:initials(poi.name)||'•'}});
   };
+  // radar pyta kilka razy na sekundę, a lista zmienia się wolno
+  const radar=(n,r)=>{if(Date.now()-radarAt>1000){radarAt=Date.now();radarNow=radarList(n,r)}return radarNow};
   return {close,radar,refresh:draw,show,search:text=>matchBrand(text)};
 }
