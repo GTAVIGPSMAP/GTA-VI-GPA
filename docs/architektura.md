@@ -264,3 +264,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - `junction.js`: pas z opisu skrzyżowania (Mapbox `lanes`), przy kilku dobrych ten pod następny manewr; zmiana pasa 120–400 m wcześniej zależnie od limitu; „potem” na karcie; kamera wyżej i szerzej przy rondach i trudnych skrzyżowaniach (`CONFIG.camera.drive.junction`).
 - `blackbox.js`: ostatnie 3 przejazdy w IndexedDB `przejazdy`. Przy wysyłaniu wycinamy 300 m wokół startu, celu i końców trasy. Analiza: `node scripts/analiza_jazdy.mjs plik.txt`.
 - Szyldy w jednej teksturze i siatce (`packSigns` w `city.js`): około połowy mniej wywołań rysowania. Dobór stylów okolic działa w kawałkach, żeby nie zatrzymywał obrazu.
+
+## Wersja 70: płynne skręcanie
+
+- `drivepath.js`: jeden gładki tor środkiem pasa (punkty co metr, załamania zamienione na łuki). Po nim jedzie auto i po nim rysowana jest wstęga trasy. Kierunek auta wynika z położenia przedniej i tylnej osi.
+- Tor przeliczamy co 30 m na stałej siatce, więc auto nie zmienia miejsca. Po zmianie trasy albo zjechaniu z niej różnica (`carGap`) znika płynnie.
+- Kamera ma własny kierunek (`camYaw`): patrzy kilka metrów przed auto i obraca się łagodniej, więc na łuku widać skręcające auto.

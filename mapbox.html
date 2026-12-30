@@ -148,8 +148,8 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=69">
-<link rel="stylesheet" href="./hub.css?v=69">
+<link rel="stylesheet" href="./ui.css?v=70">
+<link rel="stylesheet" href="./hub.css?v=70">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three-0.159.0.module.min.js"}}</script>
 </head>
@@ -237,75 +237,76 @@ addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src
 try{window.navDebug=new URLSearchParams(location.search).has('debug')||localStorage.getItem('navDebug')==='1'}catch(e){window.navDebug=new URLSearchParams(location.search).has('debug')}
 if(window.navDebug){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 69\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 70\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {icon,turnIcon,paint,has} from './icons.js?v=69';
-import {CONFIG} from './config.js?v=69';
-import {radarMarker,paintRadar} from './radar.js?v=69';
-import {streetName} from './street.js?v=69';
-import * as ui from './drive-ui.js?v=69';
-import {cameraTarget,createSpring,blendView} from './camera.js?v=69';
-import {nearTurn} from './hud.js?v=69';
-import * as ev from './events.js?v=69';
-import {createGuide,polishVoices} from './voice.js?v=69';
-import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=69';
-import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=69';
+import {icon,turnIcon,paint,has} from './icons.js?v=70';
+import {CONFIG} from './config.js?v=70';
+import {radarMarker,paintRadar} from './radar.js?v=70';
+import {streetName} from './street.js?v=70';
+import * as ui from './drive-ui.js?v=70';
+import {cameraTarget,createSpring,blendView} from './camera.js?v=70';
+import {nearTurn} from './hud.js?v=70';
+import * as ev from './events.js?v=70';
+import {createGuide,polishVoices} from './voice.js?v=70';
+import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=70';
+import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=70';
 import {limitAt as limitOn} from './lib/drive/speed.js';
 import {worthSwitching} from './lib/routing/alternatives.js';
 import {createTripRecorder} from './lib/comfort/tripSummary.js';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=69';
-import {createCache} from './buildings/cache.js?v=69';
-import {getJson,guard} from './buildings/net.js?v=69';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=69';
-import {lighting} from './atmosphere.js?v=69';
-import {makeRibbon} from './ribbon.js?v=69';
-import {makeTraffic} from './traffic.js?v=69';
-import {createGpsFilter,parallel} from './gps.js?v=69';
-import {roundaboutSvg} from './roadside.js?v=69';
-import {initBus} from './bus.js?v=69';
-import {makeCar,carEnv} from './car.js?v=69';
-import {makeLorry} from './lorry.js?v=69';
-import * as tr from './truck.js?v=69';
-import {createLive,linkOf} from './live.js?v=69';
-import * as dep from './depart.js?v=69';
-import {createTripStore,isOffline,along as alongLine,backText} from './offline.js?v=69';
-import * as jm from './jams.js?v=69';
-import {makeJamRoad} from './jamroad.js?v=69';
-import * as st from './stops.js?v=69';
-import * as cm from './commute.js?v=69';
-import * as en from './energy.js?v=69';
-import {createPhotos,photoDate} from './photos.js?v=69';
-import * as hl from './haulage.js?v=69';
-import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=69';
-import {runWelcome,stepsFor} from './welcome.js?v=69';
-import {createAreaClient} from './area-client.js?v=69';
-import {createQuality} from './quality.js?v=69';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=70';
+import {createCache} from './buildings/cache.js?v=70';
+import {getJson,guard} from './buildings/net.js?v=70';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=70';
+import {lighting} from './atmosphere.js?v=70';
+import {makeRibbon} from './ribbon.js?v=70';
+import {makeTraffic} from './traffic.js?v=70';
+import {createGpsFilter,parallel} from './gps.js?v=70';
+import {roundaboutSvg} from './roadside.js?v=70';
+import {initBus} from './bus.js?v=70';
+import {makeCar,carEnv} from './car.js?v=70';
+import {makeLorry} from './lorry.js?v=70';
+import * as tr from './truck.js?v=70';
+import {createLive,linkOf} from './live.js?v=70';
+import * as dep from './depart.js?v=70';
+import {createTripStore,isOffline,along as alongLine,backText} from './offline.js?v=70';
+import * as jm from './jams.js?v=70';
+import {makeJamRoad} from './jamroad.js?v=70';
+import * as st from './stops.js?v=70';
+import * as cm from './commute.js?v=70';
+import * as en from './energy.js?v=70';
+import {createPhotos,photoDate} from './photos.js?v=70';
+import * as hl from './haulage.js?v=70';
+import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=70';
+import {runWelcome,stepsFor} from './welcome.js?v=70';
+import {createAreaClient} from './area-client.js?v=70';
+import {createQuality} from './quality.js?v=70';
 import {matchBrand} from './lib/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=69';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=69';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=69';
-import {makeSky} from './sky.js?v=69';
-import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=69';
-import {createRecorder,rideStore,trim as trimRide,label as rideLabel} from './blackbox.js?v=69';
-import {laneReach,laneChoice,thenStep,difficulty,junctionView} from './junction.js?v=69';
-import {createOffRoute,createRejoin,movingParams,laneWidth} from './offroute.js?v=69';
-import {createGlide} from './motion.js?v=69';
-import {createSignal,makeSession,readSession,createTaps} from './lifecycle.js?v=69';
-import {friendly} from './guard.js?v=69';
-import {flagsFor,cityLook} from './features.js?v=69';
-import {createEntitlements} from './entitlements.js?v=69';
-import {createRegions,createPacks,packDb} from './regions.js?v=69';
-import {initPro} from './pro-ui.js?v=69';
-import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=69';
-import {createSearch} from './search.js?v=69';
-import {initPlaces,declutter,mark} from './places.js?v=69';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=69';
-import {createTrail,createParkWatch} from './trail.js?v=69';
-import {initLimit,speedLimitsFromLegs} from './limit.js?v=69';
+import {raiseCamera} from './bridges.js?v=70';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=70';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=70';
+import {makeSky} from './sky.js?v=70';
+import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=70';
+import {createRecorder,rideStore,trim as trimRide,label as rideLabel} from './blackbox.js?v=70';
+import {laneReach,laneChoice,thenStep,difficulty,junctionView} from './junction.js?v=70';
+import {drivePath,poseAt,gridFrom,covers as onPath,createYaw} from './drivepath.js?v=70';
+import {createOffRoute,createRejoin,movingParams,laneWidth} from './offroute.js?v=70';
+import {createGlide} from './motion.js?v=70';
+import {createSignal,makeSession,readSession,createTaps} from './lifecycle.js?v=70';
+import {friendly} from './guard.js?v=70';
+import {flagsFor,cityLook} from './features.js?v=70';
+import {createEntitlements} from './entitlements.js?v=70';
+import {createRegions,createPacks,packDb} from './regions.js?v=70';
+import {initPro} from './pro-ui.js?v=70';
+import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=70';
+import {createSearch} from './search.js?v=70';
+import {initPlaces,declutter,mark} from './places.js?v=70';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=70';
+import {createTrail,createParkWatch} from './trail.js?v=70';
+import {initLimit,speedLimitsFromLegs} from './limit.js?v=70';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -763,6 +764,7 @@ function laneWant(d){
   if(s&&s.at-d<=reach){const b=S[i+1],c=laneChoice(s,b,b?b.at-s.at:Infinity);if(c)return c}
   return wantAt(S,d,reach);
 }
+let pathNow=null,pathWas=null,carGap=[0,0],pathHeading=null,alongWas=0,freeWas=null;const camYaw=createYaw();
 const ribbonLayer={id:'nav-ribbon',type:'custom',renderingMode:'3d',slot:'middle',
   onAdd(m,gl){
     this.camera=new THREE.Camera();this.scene=new THREE.Scene();this.scene.add(ribbon.mesh);this.key=null;
@@ -775,18 +777,18 @@ const ribbonLayer={id:'nav-ribbon',type:'custom',renderingMode:'3d',slot:'middle
     const at=driving||testing?alongNow:nearest(carAt).at,key=route.coords.length+':'+route.total+':'+route.stamp+':'+Math.round(at/30)+':'+mode+':'+laneStamp;
     if(key!==this.key){
       this.key=key;this.origin=carAt.slice();
-      const kx=Math.cos(this.origin[1]*D)*D*R,ky=D*R,pts=[],jams=[],from=Math.max(0,at-30),to=Math.min(route.total,at+500);
+      const kx=Math.cos(this.origin[1]*D)*D*R,ky=D*R,pts=[],jams=[],from=gridFrom(at,30),to=Math.min(route.total,at+500);
       const point=d=>{let i=1;while(i<route.cum.length-1&&route.cum[i]<d)i++;const a=route.coords[i-1],b=route.coords[i],t=clamp((d-route.cum[i-1])/(route.cum[i]-route.cum[i-1]||1),0,1);return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
       const raw=[],high=[];let level=null;for(let d=from;d<to;d+=4){const p=point(d),q=point(Math.min(to,d+3)),o=point(Math.max(0,d-3)),f=laneFinder(p,bearing(o,q),laneWant(d),level);
         if(f)level=f.lift;high.push(f?f.lift:null);if(mode==='car')raw.push(f?.shift??null);jams.push(ui.flowAt(route.flow,d));pts.push([(p[0]-this.origin[0])*kx,-(p[1]-this.origin[1])*ky])}
       this.from=from;
       const v=mode==='car'&&raw.length>1?smoothShifts(raw,MODES.car.lane):pts.map(()=>MODES[mode].lane);for(let i=0;i<high.length;i++)high[i]??=high[i-1]??high.slice(i).find(x=>x!=null)??0;
       const h=high.map((x,i)=>i&&i<high.length-1?(high[i-1]+2*x+high[i+1])/4:x);laneTable={route,from,v,h};
-      const path=shiftPath(pts,v),flow=path.keep.map(i=>jams[i]);
-      if(path.pts.length>1)ribbon.set(path.pts,0,mode==='car'?2.6:1.6,flow,path.keep.map(i=>h[i]));
+      const P=drivePath(pts,v,from,4,mode==='car'?4.2:2);pathNow=P&&{...P,route,kx,ky,o:this.origin}; // auto jedzie dokładnie po tej linii
+      if(P){const line=[],flow=[],lift=[];for(let i=0;i<P.xy.length;i+=2){const k=Math.min(jams.length-1,Math.round(i/4));line.push(P.xy[i]);flow.push(jams[k]);lift.push(h[k])}ribbon.set(line,0,mode==='car'?2.6:1.6,flow,lift)}
     }
     const now=performance.now(),jam=ui.flowAt(route.flow,at+60);
-    this.v=(this.v??6.5)+(ui.arrowSpeed(jam)-(this.v??6.5))*.05;ribbon.tick(Math.min(.1,(now-(this.t||now))/1000),still?0:this.v,at-this.from);this.t=now;
+    this.v=(this.v??6.5)+(ui.arrowSpeed(jam)-(this.v??6.5))*.05;ribbon.tick(Math.min(.1,(now-(this.t||now))/1000),still?0:this.v,pathNow&&onPath(pathNow,at)?poseAt(pathNow,at).run:at-this.from);this.t=now;
     const c=mapboxgl.MercatorCoordinate.fromLngLat(this.origin,0),s=c.meterInMercatorCoordinateUnits();
     this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));
     renderer.resetState();renderer.render(this.scene,this.camera);renderer.resetState();
@@ -998,7 +1000,17 @@ function placeCar(dt){
   const to=mode==='car'&&!route&&near&&near.d<12&&speed>2?[near.point[0]-shown[0],near.point[1]-shown[1]]:[0,0],k=1-Math.exp(-dt*4);
   snap=[snap[0]+(to[0]-snap[0])*k,snap[1]+(to[1]-snap[1])*k];
   const base=[shown[0]+snap[0],shown[1]+snap[1]],h=shownHeading*D;
-  carAt=[base[0]+Math.cos(h)*lane/(Math.cos(base[1]*D)*D*R),base[1]-Math.sin(h)*lane/(D*R)];
+  const P=pathNow,free=[base[0]+Math.cos(h)*lane/(Math.cos(base[1]*D)*D*R),base[1]-Math.sin(h)*lane/(D*R)];
+  if(P&&driving&&route&&P.route===route&&!reversing&&(testing||glide.along!==null)&&onPath(P,alongNow)){
+    // na trasie: położenie i kierunek z toru jazdy; po zmianie toru różnica znika płynnie zamiast przeskoku
+    const ll=p=>[P.o[0]+p[0]/P.kx,P.o[1]-p[1]/P.ky],q=poseAt(P,alongNow,truck?5:mode==='car'?2.7:1),to=ll(q.p);
+    if(pathWas!==P){const was=Math.abs(alongNow-alongWas)<6&&onPath(P,alongWas)?ll(poseAt(P,alongWas).p):to;carGap=[(carAt[0]-was[0])*P.kx,(carAt[1]-was[1])*P.ky];if(Math.hypot(...carGap)>40)carGap=[0,0];pathWas=P}
+    const f=Math.exp(-dt*1.4);carGap=[carGap[0]*f,carGap[1]*f];carAt=[to[0]+carGap[0]/P.kx,to[1]+carGap[1]/P.ky];pathHeading=q.heading;lane=laneNow(alongNow);
+  }else{
+    if(pathWas){const was=freeWas||free;carGap=[(carAt[0]-was[0])*Math.cos(free[1]*D)*D*R,(carAt[1]-was[1])*D*R];if(Math.hypot(...carGap)>40)carGap=[0,0];pathWas=null}
+    pathHeading=null;const f=Math.exp(-dt*1.4);carGap=[carGap[0]*f,carGap[1]*f];carAt=[free[0]+carGap[0]/(Math.cos(free[1]*D)*D*R),free[1]+carGap[1]/(D*R)];
+  }
+  alongWas=alongNow;freeWas=free;
 }
 map.on('style.load',()=>{ready=true;try{addBuildings();addTrees()}catch(e){console.error('[wygląd]',e)}try{addGround()}catch(e){console.warn('[teren]',e)}lookNow='';treesAt=null;applyMode();if(!map.getLayer('nav-sky'))map.addLayer(skyLayer);if(!map.getLayer('nav-city'))map.addLayer(cityLayer);if(!map.getLayer('nav-ribbon'))map.addLayer(ribbonLayer);if(!map.getLayer('nav-car'))map.addLayer(carLayer);applyLook();if(route)drawRoute();drawJams()});miniMap.on('load',drawJams);
 // przesunięcie palcem wyłącza śledzenie auta, ◎ włącza je z powrotem
@@ -1649,7 +1661,7 @@ $('veh').onclick=()=>{const on=document.body.classList.toggle('vehs');$('veh').s
 for(const b of document.querySelectorAll('[data-tap]'))b.onclick=()=>{const to=b.dataset.tap;if(b.id!=='quietRow')showMenu(false);$(to).click()};
 $('menuOpen').onclick=()=>showMenu(true);$('menuClose').onclick=()=>showMenu(false);
 $('setHome').onclick=()=>{showMenu(false);askSlot('home')};$('setWork').onclick=()=>{showMenu(false);askSlot('work')};
-addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);$('photos').hidden=true}});$('ver').textContent=CONFIG.app.name+', wersja 69';
+addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);$('photos').hidden=true}});$('ver').textContent=CONFIG.app.name+', wersja 70';
 $('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
 $('clear').onclick=()=>{stop();walkOn=null;$('truckNote').hidden=true;truckAvoid=[];$('share').hidden=true;route=null;dest=null;showPin();follow=true;via=[];routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='Szukaj';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent=CONFIG.app.name;$('title').textContent=$('sub').textContent='';document.body.classList.remove('vehs');document.body.classList.remove('open')};
@@ -1894,8 +1906,9 @@ function frame(now){
     shown=go.at;if(!reversing)course=go.heading;
     if(go.along!==null&&route&&driving){alongNow=go.along;if(now-navAt>200){navAt=now;updateNav(go.along)}}
   }else if(hav(shown,pos)>150)shown=pos.slice();else shown=[shown[0]+(pos[0]-shown[0])*ease,shown[1]+(pos[1]-shown[1])*ease];
-  shownHeading+=(((course-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*5));
+  if(pathHeading===null)shownHeading+=(((course-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*5));
   placeCar(dt);
+  if(pathHeading!==null)shownHeading+=(((pathHeading-shownHeading)%360+540)%360-180)*(1-Math.exp(-dt*20));
   if(dt>0){ // przechył w zakręcie i nurkowanie przy hamowaniu
     const yaw=((((shownHeading-prevHeading)%360+540)%360)-180)*D/dt,acc=(speed-prevSpeed)/dt,k=1-Math.exp(-dt*6);
     prevHeading=shownHeading;prevSpeed+=(speed-prevSpeed)*(1-Math.exp(-dt*8));
@@ -1904,6 +1917,8 @@ function frame(now){
     braking+=((mode==='car'&&((acc<-.8&&speed>.5)||(driving&&!testing&&hasFix&&speed<.4))?1:0)-braking)*k; // na postoju kierowca trzyma hamulec
     $('fx').style.opacity=(lightNow.vignette+clamp((speed-12)/60,0,.3)).toFixed(2);
   }
+  // kamera patrzy tam, dokąd droga prowadzi za chwilę, i skręca łagodniej niż auto
+  const eyeAt=alongNow+3+clamp(speed*.55,0,12);camYaw.step(pathHeading!==null&&view3d&&onPath(pathNow,eyeAt)?poseAt(pathNow,eyeAt,6).heading:shownHeading,dt);
   blend=viewSpring.step(view3d?1:0,dt);
   const goal=feat.camera&&driving&&mode==='car'?cameraTarget({speed:prevSpeed,toTurn:toTurnNow,junction:junctionView({hard:jx.hard,toTurn:toTurnNow,speed:prevSpeed,since:alongNow-jx.at,lastHard:jx.lastHard})},CONFIG.camera.drive):{zoom:0,pitch:0,ahead:0};
   camZoom.step(goal.zoom,dt);camPitch.step(goal.pitch,dt);camAhead.step(goal.ahead,dt);
@@ -1914,14 +1929,14 @@ function frame(now){
     // patrzymy kawałek przed auto; blend: 0 = widok 2D, 1 = widok 3D
     const C=CONFIG.camera,M=MODES[mode],mix=(a,b)=>a+(b-a)*blend;
     const T=truck&&mode==='car'?C.truck:{zoom:0,pitch:0,ahead:0},base=mix(C.zoom2d,M.zoom+camZoom.value+T.zoom),tiltNow=mix(C.pitch2d,M.pitch+camPitch.value+T.pitch),rise=ride?{zoom:0,ahead:0}:raiseCamera({zoom:base,pitch:tiltNow,lift:carLift*blend,height:h,lat:carAt[1]});
-    const ahead=ride?0:mix(0,C.ahead[mode]+camAhead.value+T.ahead)+rise.ahead,hr=shownHeading*D,look=[carAt[0]+Math.sin(hr)*ahead/(Math.cos(carAt[1]*D)*D*R),carAt[1]+Math.cos(hr)*ahead/(D*R)];
+    const ahead=ride?0:mix(0,C.ahead[mode]+camAhead.value+T.ahead)+rise.ahead,hr=camYaw.value*D,look=[carAt[0]+Math.sin(hr)*ahead/(Math.cos(carAt[1]*D)*D*R),carAt[1]+Math.cos(hr)*ahead/(D*R)];
     if(!camHeld){camHeld=true;const c=map.getCenter(),d=hav([c.lng,c.lat],look);camBack=!ride&&d<1500&&d>1?{at:now,center:[c.lng,c.lat],zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()}:null}
-    let view={center:ride?.ll||look,bearing:ride?rideBearing+=(((ride.heading-rideBearing)%360+540)%360-180)*(1-Math.exp(-dt*3)):shownHeading,zoom:ride?(view3d?18.4:16.3):rise.zoom,pitch:ride?(view3d?64:45):tiltNow};
+    let view={center:ride?.ll||look,bearing:ride?rideBearing+=(((ride.heading-rideBearing)%360+540)%360-180)*(1-Math.exp(-dt*3)):camYaw.value,zoom:ride?(view3d?18.4:16.3):rise.zoom,pitch:ride?(view3d?64:45):tiltNow};
     if(camBack){const t=(now-camBack.at)/C.returnMs;if(t>=1||ride)camBack=null;else view=blendView(camBack,view,t)}
     moveCamera({...view,padding:{top:h*mix(C.top.flat,wide?C.top.wide:C.top.portrait),bottom:wide?10:mix(110,10),left:0,right:0}},h,now);
   }else{camHeld=false;lastView=null;still=false;map.triggerRepaint()}
   const lit=signalNow&&blinkOn()?'1':'';if(document.body.dataset.blink!==lit)document.body.dataset.blink=lit;
-  if(view3d&&(hasFix||saved||route)&&now-miniAt>220){miniAt=now;me.setLngLat(shown);drawRadar()}
+  if(view3d&&(hasFix||saved||route)&&now-miniAt>220){miniAt=now;me.setLngLat(shown);me.setRotation?.(shownHeading-camYaw.value);drawRadar()}
 }
 // auto stoi na 3/4 wysokości okienka, reszta pokazuje drogę przed maską i za najbliższym zakrętem
 let radarZoomNow=CONFIG.radar.zoom;const blips=new Map();let blipsAt=0,blipPick=new Map();
@@ -1930,12 +1945,12 @@ function drawRadar(){
   const next=route?.steps.find(s=>s.at>alongNow+8),cy=h*CONFIG.radar.car;
   const want=ui.radarZoom(ui.radarReach({speed,toTurn:next?next.at-alongNow:Infinity}),cy-10,shown[1]);
   radarZoomNow+=(want-radarZoomNow)*.12;
-  miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:radarZoomNow,padding:{top:(cy-h/2)*2,bottom:0,left:0,right:0}});
+  miniMap.jumpTo({center:shown,bearing:camYaw.value,zoom:radarZoomNow,padding:{top:(cy-h/2)*2,bottom:0,left:0,right:0}});
   const items=[...poi.radar(CONFIG.radar.pois).map(x=>({p:x.p,key:x.p.join(),bg:x.bg,fg:x.fg,ring:'#ffffff88',text:x.text,shop:true})),
     ...(route?.alerts||[]).filter(a=>a.at>alongNow-20&&a.at<alongNow+3000).filter(a=>a.kind!=='bump').slice(0,5).map(a=>({p:a.position,key:'a'+a.id,bg:ev.KINDS[a.kind].bg,fg:ev.KINDS[a.kind].fg||'#111',ring:'#111',text:a.kind,svg:true}))];
   if(dest)items.push({p:dest,key:'cel',bg:'#ff3d9e',fg:'#fff',ring:'#fff',text:'flag',svg:true});
   if(parkSpot&&!driving)items.push({p:parkSpot.ll,key:'park',bg:'#1b4fa0',fg:'#fff',ring:'#fff',text:'P'});
-  const spots=items.map(x=>({...x,s:ui.radarSpot(x.p,shown,shownHeading,radarZoomNow,[w,h],[w/2,cy])})).map(x=>({...x,x:x.s.x,y:x.s.y}));
+  const spots=items.map(x=>({...x,s:ui.radarSpot(x.p,shown,camYaw.value,radarZoomNow,[w,h],[w/2,cy])})).map(x=>({...x,x:x.s.x,y:x.s.y}));
   // cel, parking i ostrzeżenia mają pierwszeństwo; marki skupiamy, a wybór zmieniamy najwyżej co sekundę, żeby nie migały
   const first=spots.filter(x=>!x.shop);
   if(Date.now()-blipsAt>1000){blipsAt=Date.now();blipPick=new Map(declutter([{x:w/2,y:cy,key:'me'},...first,...spots.filter(x=>x.shop&&!x.s.edge)],26).filter(x=>x.shop).slice(0,CONFIG.radar.pois).map(x=>[x.key,x.count]))}
