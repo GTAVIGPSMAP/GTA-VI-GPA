@@ -1,27 +1,27 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=66';
-import {offset as offsetOf} from './roadgeom.js?v=66';
-import {laneInfo} from './lanes.js?v=66';
-import {arrowShape,arrowSpots} from './arrows.js?v=66';
-import {parseSign,mountSign} from './signs.js?v=66';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=66';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=66';
-import {CONFIG} from './config.js?v=66';
-import {verifyBuilding} from './buildings/verify.js?v=66';
-import {pitchedRoof,inset} from './roofs.js?v=66';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=66';
-import {osmBuildings} from './buildings/providers/osm.js?v=66';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=67';
+import {offset as offsetOf} from './roadgeom.js?v=67';
+import {laneInfo} from './lanes.js?v=67';
+import {arrowShape,arrowSpots} from './arrows.js?v=67';
+import {parseSign,mountSign} from './signs.js?v=67';
+import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=67';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=67';
+import {CONFIG} from './config.js?v=67';
+import {verifyBuilding} from './buildings/verify.js?v=67';
+import {pitchedRoof,inset} from './roofs.js?v=67';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=67';
+import {osmBuildings} from './buildings/providers/osm.js?v=67';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=66';
-import {splitMesh} from './sectors.js?v=66';
-import {makeTrees,treeHint} from './trees.js?v=66';
-import {LIGHT} from './atmosphere.js?v=66';
-import {createClock} from './clock.js?v=66';
-import * as lm from './landmarks.js?v=66';
-import {churchPlan,isChurch,inscribed} from './church.js?v=66';
-import {brandOf,isShop} from './brands.js?v=66';
-import {makeCars} from './traffic.js?v=66';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=67';
+import {splitMesh} from './sectors.js?v=67';
+import {makeTrees,treeHint} from './trees.js?v=67';
+import {LIGHT} from './atmosphere.js?v=67';
+import {createClock} from './clock.js?v=67';
+import * as lm from './landmarks.js?v=67';
+import {churchPlan,isChurch,inscribed} from './church.js?v=67';
+import {brandOf,isShop} from './brands.js?v=67';
+import {makeCars} from './traffic.js?v=67';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -842,7 +842,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     ringUp(T,2.75,K+.75,2.55,K+4.2,'#77766f');{const a=oct(T,2.68);for(let i=0;i<8;i++){const j=(i+1)%8,m=[(a[i][0]+a[j][0])/2,(a[i][1]+a[j][1])/2],d=Math.hypot(m[0]-T[0],m[1]-T[1]),k=[(m[0]-T[0])/d,(m[1]-T[1])/d];slit(m,[-k[1],k[0]],k,.85,K+1.3,K+3.7)}}
     ringUp(T,3.1,K+4.1,2.95,K+4.5,C.metal);ringUp(T,2.95,K+4.5,1.35,K+9.2,C.metal);ringUp(T,1.35,K+9.2,1.3,K+10.3,'#4c5251');ringUp(T,1.6,K+10.3,.05,K+11.4,C.metal);cross(T,K+11.2,1.15);
     // wejście z boku wieży
-    clock=createClock(dials.splice(0),2.1);group.add(clock.group);
+    clock=createClock(dials.splice(0),2.3);group.add(clock.group);
     const D=[T[0]+e[0]*(S+3)-f[0]*(S-.2),T[1]+e[1]*(S+3)-f[1]*(S-.2)],hit=edges(front).filter(g=>g.l>1.5).sort((x,y)=>segDist(D,x.a,x.b).d-segDist(D,y.a,y.b).d)[0];if(hit){const u=[(hit.b[0]-hit.a[0])/hit.l,(hit.b[1]-hit.a[1])/hit.l];solid.box(hit.m[0]+hit.n[0]*.08,hit.m[1]+hit.n[1]*.08,u,1.9,.2,0,2.9,'#5a2f28')}
   }
   if(known)safe(function island(){ // zieleń i maszt na Rondzie Jana Pawła II
