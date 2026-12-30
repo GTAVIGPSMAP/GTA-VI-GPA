@@ -87,3 +87,7 @@ Dane mają zwykle tylko obrys całego placu. Gdy podłożem jest zdjęcie lotnic
 - `roofcolor.js`: kolor dachu odczytany z ortofotomapy GUGiK (jedno zdjęcie okolicy, w wątku roboczym, wynik w cache 90 dni); tag `roof:colour` ma pierwszeństwo.
 - `brands.js`: barwy ok. 80 sieci (przybliżone, bez logotypów). Budynek zajęty przez jedną sieć dostaje jej ściany i pas pod dachem, pozostałe lokale szyld na najbliższej ścianie.
 - Ściany: `building:colour`, potem barwy sieci, potem odcień neutralny. Z góry ich nie widać, więc nie da się ich odczytać ze zdjęcia.
+
+## Pusta jezdnia (v37)
+
+`depth(p)` w `city.js` mówi, jak głęboko w jezdni leży punkt. Usuwane są: budynki do 400 m² ze środkiem na jezdni, małe (do 90 m²) zachodzące ponad 0,5 m, latarnie, murki, płoty, żywopłoty i słupy wiat. Większe budynki zostają, bo to zwykle przejazdy bramne. Obiekty do 45 m² bez wysokości mają ok. 2,5 m. Licznik „usunięte z jezdni” jest w `?debug`.

@@ -146,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=36">
+<link rel="stylesheet" href="./ui.css?v=37">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -205,38 +205,38 @@ window.viceErrors=[];
 addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
 if(new URLSearchParams(location.search).has('debug')){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 36\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 37\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=36';
-import {radarMarker,paintRadar} from './radar.js?v=36';
-import {streetName} from './street.js?v=36';
-import * as ui from './drive-ui.js?v=36';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=36';
-import {createCache} from './buildings/cache.js?v=36';
-import {getJson} from './buildings/net.js?v=36';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=36';
-import {lighting} from './atmosphere.js?v=36';
-import {makeRibbon} from './ribbon.js?v=36';
-import {makeTraffic} from './traffic.js?v=36';
-import {createGpsFilter,parallel} from './gps.js?v=36';
-import {roundaboutSvg} from './roadside.js?v=36';
-import {initBus} from './bus.js?v=36';
-import {makeCar,carEnv} from './car.js?v=36';
-import {createAreaClient} from './area-client.js?v=36';
-import {createQuality} from './quality.js?v=36';
+import {CONFIG} from './config.js?v=37';
+import {radarMarker,paintRadar} from './radar.js?v=37';
+import {streetName} from './street.js?v=37';
+import * as ui from './drive-ui.js?v=37';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=37';
+import {createCache} from './buildings/cache.js?v=37';
+import {getJson} from './buildings/net.js?v=37';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=37';
+import {lighting} from './atmosphere.js?v=37';
+import {makeRibbon} from './ribbon.js?v=37';
+import {makeTraffic} from './traffic.js?v=37';
+import {createGpsFilter,parallel} from './gps.js?v=37';
+import {roundaboutSvg} from './roadside.js?v=37';
+import {initBus} from './bus.js?v=37';
+import {makeCar,carEnv} from './car.js?v=37';
+import {createAreaClient} from './area-client.js?v=37';
+import {createQuality} from './quality.js?v=37';
 import {matchBrand} from './vice/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=36';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=36';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=36';
-import {createSearch} from './search.js?v=36';
-import {initPlaces,declutter,mark} from './places.js?v=36';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=36';
-import {createTrail,createParkWatch} from './trail.js?v=36';
-import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=36';
+import {raiseCamera} from './bridges.js?v=37';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=37';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=37';
+import {createSearch} from './search.js?v=37';
+import {initPlaces,declutter,mark} from './places.js?v=37';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=37';
+import {createTrail,createParkWatch} from './trail.js?v=37';
+import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=37';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -688,11 +688,12 @@ const areas=createAreaClient(location.search);
 const driveState=()=>({pos:shown,heading:shownHeading,speed:bus.followed()?0:speed,route:driving?route:null,along:alongNow});
 const prefetcher=createPrefetcher({idle:()=>!cityBusy&&!document.hidden&&ready,load:async o=>(await areas.load({origin:o,query:overpassQuery(o[0],o[1]),only:true})).fresh});
 setInterval(()=>prefetcher.tick(driveState()),1500);
+let roofsLate=null;const roofsAsked=new Set(); // zdjęcie dachów przyszło po czasie: raz dobieramy je z cache
 async function fetchCity(origin){
   cityBusy=true;
   try{
     const a=await areas.load({origin,query:overpassQuery(origin[0],origin[1]),server:cityTries});
-    cityData={origin,elements:a.elements,prepared:a.prepared};Object.assign(buildings.state,a.state);cityAt=origin;cityBuilds=0;cityNext=0;cityTries=0;
+    cityData={origin,elements:a.elements,prepared:a.prepared};Object.assign(buildings.state,a.state);cityAt=origin;roofsLate=a.state?.late&&!roofsAsked.has(origin.join())?{origin,t:Date.now()+9000}:null;cityBuilds=0;cityNext=0;cityTries=0;
   }catch(e){console.warn('[miasto]',e);cityTries++;await new Promise(f=>setTimeout(f,Math.min(60000,5000*cityTries)))}
   cityBusy=false;
 }
@@ -702,6 +703,7 @@ function updateCity(){
   const at=bus.followed()?.ll||(c?[c.lng,c.lat]:null);if(!at&&!follow&&!driving&&map.isMoving?.())return; // w trakcie przelotu nic nie pobieramy
   const want=areaOf(at||leadPoint(driveState())); // środek miasta trzymamy przed autem
   if(!cityBusy&&!cityBuilding&&(hasFix||saved||route||at)&&(!cityAt||hav(cityAt,want)>(speed>22?330:190)))fetchCity(want);
+  if(roofsLate&&!cityBusy&&!cityBuilding&&Date.now()>roofsLate.t){const o=roofsLate.origin;roofsLate=null;if(cityAt===o){roofsAsked.add(o.join());fetchCity(o)}}
   // jedna budowa na paczkę danych; powtórki tylko, gdy OSM nie ma budynków i czekamy na kafle mapy
   if(!cityData||cityBuilding||cityBuilds>=3||Date.now()<cityNext)return;
   buildNext();

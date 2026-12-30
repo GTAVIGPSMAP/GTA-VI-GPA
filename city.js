@@ -1,19 +1,19 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=36';
-import {offset as offsetOf} from './roadgeom.js?v=36';
-import {laneInfo} from './lanes.js?v=36';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=36';
-import {CONFIG} from './config.js?v=36';
-import {pitchedRoof,inset} from './roofs.js?v=36';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=36';
-import {osmBuildings} from './buildings/providers/osm.js?v=36';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=37';
+import {offset as offsetOf} from './roadgeom.js?v=37';
+import {laneInfo} from './lanes.js?v=37';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=37';
+import {CONFIG} from './config.js?v=37';
+import {pitchedRoof,inset} from './roofs.js?v=37';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=37';
+import {osmBuildings} from './buildings/providers/osm.js?v=37';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=36';
-import {makeTrees} from './trees.js?v=36';
-import {LIGHT} from './atmosphere.js?v=36';
-import {brandOf,isShop} from './brands.js?v=36';
-import {makeCars} from './traffic.js?v=36';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=37';
+import {makeTrees} from './trees.js?v=37';
+import {LIGHT} from './atmosphere.js?v=37';
+import {brandOf,isShop} from './brands.js?v=37';
+import {makeCars} from './traffic.js?v=37';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -228,7 +228,7 @@ export async function buildCityAsync(args,pause,budget=6){
 }
 function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,strict=CONFIG.strictRealData}){
   let step=0;texAge++;
-  const audit={colours:{photo:0,roofTag:0,wallTag:0,brand:0,signs:0},heights:{osm:0,overture:0,geoportal:0,lidar:0,mapbox:0},fallback:0,guess:{near:0,kind:0},parkings:0,spaces:0,lanesTagged:0,lanesDefault:0,bridges:{found:0,drawn:0,rail:0},under:{buildings:0,lamps:0,trees:0}},things=[];
+  const audit={colours:{photo:0,roofTag:0,wallTag:0,brand:0,signs:0},heights:{osm:0,overture:0,geoportal:0,lidar:0,mapbox:0},fallback:0,guess:{near:0,kind:0},parkings:0,spaces:0,lanesTagged:0,lanesDefault:0,bridges:{found:0,drawn:0,rail:0},onRoad:{buildings:0,other:0},under:{buildings:0,lamps:0,trees:0}},things=[];
   const kx=Math.cos(origin[1]*D)*D*R,ky=D*R;
   const XZ=(lng,lat)=>[(lng-origin[0])*kx,-(lat-origin[1])*ky];
   const ringOf=r=>{const p=r.map(q=>XZ(q[0],q[1]));if(p.length>1&&Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.1)p.pop();return p};
@@ -314,6 +314,18 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   for(const w of decks){w.cum=measure(w.pts);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,z] of w.pts){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}w.box=[a,b,c,d];audit.bridges.found++;if(w.rail)audit.bridges.rail++}
   const underDeck=(p,m=0)=>decks.some(w=>{const k=w.half+m;return p[0]>w.box[0]-k&&p[0]<w.box[2]+k&&p[1]>w.box[1]-k&&p[1]<w.box[3]+k&&w.pts.some((b,i)=>i&&segDist(p,w.pts[i-1],b).d<k)});
   if(decks.length)for(let i=houses.length;i--;){const h=houses[i];if(underDeck(h.c,.5)||h.p.some(q=>underDeck(q,-.4))){houses.splice(i,1);audit.under.buildings++}}
+  /* jezdnia ma być pusta: żaden budynek, mur, słup ani drzewo nie może na niej stać */
+  const lanesOnly=net.filter(w=>!w.walk&&!w.rail&&!w.bridge&&w.pts.length>1);
+  for(const w of lanesOnly){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,z] of w.pts){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}w.box=[a-w.half,b-w.half,c+w.half,d+w.half]}
+  // ile metrów w głąb jezdni leży punkt; ujemne = poza jezdnią
+  const depth=p=>{let m=-1e9;for(const w of lanesOnly){if(p[0]<w.box[0]||p[0]>w.box[2]||p[1]<w.box[1]||p[1]>w.box[3])continue;for(let i=1;i<w.pts.length;i++){const v=w.half-segDist(p,w.pts[i-1],w.pts[i]).d;if(v>m)m=v}}return m};
+  const blocks=(p,m=.15)=>{if(depth(p)<=m)return false;audit.onRoad.other++;return true};
+  for(let i=houses.length;i--;){
+    if(++step%20===0)yield;const h=houses[i];if(h.a>400)continue; // wielki budynek nad ulicą to przejazd bramny, a nie błąd
+    const probe=h.p.concat(h.p.map((a,k)=>{const b=h.p[(k+1)%h.p.length];return [(a[0]+b[0])/2,(a[1]+b[1])/2]}));
+    // małe obiekty (kioski, fałszywe obrysy aut) wystarczy, że zachodzą; dom przytnie tylko środek na jezdni
+    if(depth(h.c)>0||(h.a<90?probe.some(q=>depth(q)>.5):probe.filter(q=>depth(q)>1.2).length>=probe.length*.3)){houses.splice(i,1);audit.onRoad.buildings++}
+  }
   /* bez wysokości w danych: szacunek z sąsiednich, opisanych domów podobnej wielkości, a gdy ich brak, z rodzaju budynku */
   const low=h=>strict&&!h.verified&&CONFIG.unverified==='outline';
   if(strict&&CONFIG.unverified!=='outline'){
@@ -321,7 +333,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     for(const h of houses){
       if(h.verified)continue;if(++step%25===0)yield;
       const by=sure.filter(q=>q.a>h.a*.5&&q.a<h.a*2&&Math.hypot(q.c[0]-h.c[0],q.c[1]-h.c[1])<100).map(q=>q.h).sort((a,b)=>a-b);
-      const near=by.length>1&&h.a>=45&&!odd.test(h.type);h.guess=near?'sąsiedzi':'rodzaj';h.h=near?by[(by.length-1)>>1]:guessHeight(h.type,h.a,W(...h.c));
+      const near=by.length>1&&h.a>=45&&!odd.test(h.type);h.guess=near?'sąsiedzi':'rodzaj';h.h=near?by[(by.length-1)>>1]:h.a<45?2.2+hash(...W(...h.c).map(Math.round))*.4:guessHeight(h.type,h.a,W(...h.c));
       h.colour||='#c8c2b7';h.roofColour||='#6a625d';audit.guess[h.guess==='rodzaj'?'kind':'near']++; // neutralnie, bez wymyślonych kolorów
     }
   }
@@ -572,7 +584,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   function busStop(p,shelter){
     const road=nearRoad(p),u=road.u,d=road.d||1;
     let n=[(p[0]-road.q[0])/d,(p[1]-road.q[1])/d];if(road.d<.5)n=[-u[1],u[0]];
-    const off=strict?road.d:Math.max(5.5,road.d),x=road.q[0]+n[0]*off,z=road.q[1]+n[1]*off;
+    const off=strict?(depth(p)>-.6?road.d+depth(p)+.8:road.d):Math.max(5.5,road.d),x=road.q[0]+n[0]*off,z=road.q[1]+n[1]*off;
     if(strict&&shelter!=='yes'){solid.box(x,z,u,.1,.1,0,2.6,'#8d9298');for(const s of [1,-1])sign(group,x+u[0]*.09*s,2.7,z+u[1]*.09*s,[u[0]*s,u[1]*s],.6,.6,textTex('BUS','#1560d4','#ffffff'));return}
     for(const s of [-1.9,1.9])solid.box(x+u[0]*s+n[0]*.6,z+u[1]*s+n[1]*.6,u,.14,.14,0,2.6,'#33373c');
     solid.box(x+n[0]*.6,z+n[1]*.6,u,3.9,.12,.5,2.2,'#9fb4bb');
@@ -663,7 +675,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     const c=centroid(ring);if(Math.hypot(...c)>420||ring.length>40||underDeck(c,1))continue;
     const station=shops.find(s=>s.tags.amenity==='fuel'&&(Math.hypot(s.p[0]-c[0],s.p[1]-c[1])<28||s.ring&&inside(c[0],c[1],s.ring))),b=station&&brandOf(station.tags),H=parseFloat(tags.height)||(parseFloat(tags['building:levels'])||0)*3||4.6;
     solid.prism(ring,H-.7,H,b?b.band:'#74787c','#8a8c8c');solid.prism(ring,H-.72,H-.7,'#c9cacb','#c9cacb');
-    const q=orient(ring);for(let i=0;i<q.length;i++){const p=q[i],a=q[(i+q.length-1)%q.length],n=q[(i+1)%q.length];if(Math.abs((p[0]-a[0])*(n[1]-p[1])-(p[1]-a[1])*(n[0]-p[0]))<4)continue;const d=Math.hypot(c[0]-p[0],c[1]-p[1])||1;solid.box(p[0]+(c[0]-p[0])/d*.8,p[1]+(c[1]-p[1])/d*.8,[1,0],.25,.25,0,H-.7,'#a9adb0')}
+    const q=orient(ring);for(let i=0;i<q.length;i++){const p=q[i],a=q[(i+q.length-1)%q.length],n=q[(i+1)%q.length];if(Math.abs((p[0]-a[0])*(n[1]-p[1])-(p[1]-a[1])*(n[0]-p[0]))<4)continue;const d=Math.hypot(c[0]-p[0],c[1]-p[1])||1;if(blocks(p,.2))continue;solid.box(p[0]+(c[0]-p[0])/d*.8,p[1]+(c[1]-p[1])/d*.8,[1,0],.25,.25,0,H-.7,'#a9adb0')}
     if(b)for(const e of edges(ring).filter(e=>e.l>4).sort((x,y)=>nearRoad(x.m).d-nearRoad(y.m).d).slice(0,2))sign(group,e.m[0]+e.n[0]*.08,H-.35,e.m[1]+e.n[1]*.08,e.n,Math.min(e.l*.6,4.5),.6,textTex(b.name,b.bg,b.fg));
   }
 
@@ -997,7 +1009,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     if(e.type==='way'&&/^(kerb|hedge|wall|retaining_wall)$/.test(t.barrier)&&e.geometry){
       const pts=e.geometry.map(q=>XZ(q.lon,q.lat)),real=parseFloat(t.height),[wide,high,col]=t.barrier==='kerb'?[.2,t.kerb==='flush'?.03:t.kerb==='lowered'?.05:.13,'#b9b6af']:t.barrier==='hedge'?[.8,real||1.2,'#4b5e38']:[.3,real||1.8,'#8f8b83'];
       for(let i=1;i<pts.length;i++){
-        const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.15||Math.hypot(...a)>300)continue;if(++step%30===0)yield;
+        const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.15||Math.hypot(...a)>300||t.barrier!=='kerb'&&blocks([(a[0]+b[0])/2,(a[1]+b[1])/2])||t.barrier==='kerb'&&blocks([(a[0]+b[0])/2,(a[1]+b[1])/2],1))continue;if(++step%30===0)yield;
         solid.box((a[0]+b[0])/2,(a[1]+b[1])/2,[(b[0]-a[0])/l,(b[1]-a[1])/l],l+wide*.5,wide,0,high,col);
       }
       continue;
@@ -1005,7 +1017,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     if(e.type==='way'&&/^(guard_rail|fence)$/.test(t.barrier)&&e.geometry){
       const pts=e.geometry.map(q=>XZ(q.lon,q.lat)),rail=t.barrier==='guard_rail';
       for(let i=1;i<pts.length;i++){
-        const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5||Math.hypot(...a)>300)continue;
+        const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5||Math.hypot(...a)>300||blocks([(a[0]+b[0])/2,(a[1]+b[1])/2]))continue;
         if(++step%30===0)yield;
         const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
         for(const y of rail?[.55]:[.5,1.05])solid.box(x,z,u,l,.08,y,y+(rail?.3:.06),rail?'#a7adb4':'#4a4c50');
@@ -1077,7 +1089,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   for(const {p,to,h=0} of spots){
     if(++step%20===0)yield;
     if(placed.length>=260)break;
-    if(Math.hypot(...p)>360||placed.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<(strict?4:22))||houseAt(p)||!strict&&onAsphalt(p,.6))continue;
+    if(Math.hypot(...p)>360||placed.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<(strict?4:22))||houseAt(p)||(strict?!h&&blocks(p):onAsphalt(p,.6)))continue;
     placed.push(p);solid.dy=glow.dy=h;
     solid.box(p[0],p[1],to,.18,.18,0,3,'#6f7378');solid.box(p[0],p[1],to,.11,.11,3,7,'#7c8086');
     solid.box(p[0]+to[0]*.65,p[1]+to[1]*.65,to,1.3,.08,6.92,7,'#7c8086');

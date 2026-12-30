@@ -199,3 +199,4 @@ body.nav[data-theme=day] #mini{--radar-glass:rgba(20,27,51,.86)}
 #inspect[hidden]{display:none}#inspect p{margin:6px 0;color:#ffb020}#inspect pre{margin:6px 0;white-space:pre-wrap;word-break:break-word;font:11px/1.4 monospace;color:#b9c2cc;user-select:text;-webkit-user-select:text}
 #inspect button,#inspect a{display:inline-block;margin:4px 8px 0 0;padding:9px 12px;border-radius:10px;border:0;background:#ffffff1c;color:#f2f4f7;text-decoration:none;font:600 13px var(--ui-font)}
 #destPin{width:40px;height:52px;cursor:grab;filter:drop-shadow(0 4px 6px #0008);touch-action:none}#destPin svg{display:block;width:100%;height:100%}
+#status{color:#fff!important} /* pasek jest zawsze ciemny */
