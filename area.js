@@ -1,10 +1,10 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=37';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=37';
-import {getJson} from './buildings/net.js?v=37';
-import {roofColours,roofKey} from './roofcolor.js?v=37';
-import {CONFIG} from './config.js?v=37';
+import {createCache} from './buildings/cache.js?v=38';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=38';
+import {getJson} from './buildings/net.js?v=38';
+import {roofColours,roofKey} from './roofcolor.js?v=38';
+import {CONFIG} from './config.js?v=38';
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */

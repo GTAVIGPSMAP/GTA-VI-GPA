@@ -91,3 +91,9 @@ Dane mają zwykle tylko obrys całego placu. Gdy podłożem jest zdjęcie lotnic
 ## Pusta jezdnia (v37)
 
 `depth(p)` w `city.js` mówi, jak głęboko w jezdni leży punkt. Usuwane są: budynki do 400 m² ze środkiem na jezdni, małe (do 90 m²) zachodzące ponad 0,5 m, latarnie, murki, płoty, żywopłoty i słupy wiat. Większe budynki zostają, bo to zwykle przejazdy bramne. Obiekty do 45 m² bez wysokości mają ok. 2,5 m. Licznik „usunięte z jezdni” jest w `?debug`.
+
+## Dwa miasta i zdjęcie terenu (v38)
+
+- Podgląd celu wczytuje miasto przy pinezce, a miasto przy aucie czeka w `homeCity`; `restoreHome()` przywraca je od razu po JEDŹ. Pobieranie i budowa dla miejsca, którego już nie oglądamy, są porzucane (`fetchSeq`, `stale`).
+- Teren: satelita Mapboxa ma `maxzoom` 16 (tyle jest wszędzie), ortofotomapa GUGiK 18. Nieudane sprawdzenie GUGiK ponawiane co 45 s. Parkingi i jezdnie z danych odsłaniamy dopiero, gdy zdjęcie się wczytało (`photoSeen`).
+- Błąd kafla terenu nie kasuje już tokenu Mapboxa.
