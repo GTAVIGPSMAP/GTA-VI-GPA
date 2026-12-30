@@ -245,3 +245,8 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - `offroute.js`: zjazd wykrywany po odległości (16–34 m zależnie od dokładności) i kierunku jazdy, zwykle w 2 odczytach. Zapytanie o nową trasę niesie kierunek jazdy (`bearings`) i `avoid_maneuver_radius`, a powtórki są ograniczone. Dalszy odcinek starej trasy przyjmujemy dopiero po dwóch zgodnych odczytach.
 - `church.js`: obrys i wysokość z danych; podział na nawę i prezbiterium, wysokość wieży, hełm i okna są szacowane. Wieża powstaje, gdy widać ją w obrysie albo potwierdza ją opis (`KNOWN`), w innych miejscach jest mała sygnaturka.
 
+
+## Wersja 65: miejsca opisane przez kierowcę
+
+- `landmarks.js`: wygląd, którego nie ma w danych (Knurów: kościół św. Cyryla i Metodego, osiedle robotnicze przy Mickiewicza, Przychodnia Bracka, Zieleniak, wyspa ronda). Obrysy i wysokości nadal z GUGiK i OSM. Kolory i detale dobrane na oko ze zdjęć; żadne zdjęcie nie trafia do repozytorium.
+- Długie domy z krzywym końcem dostają dach na największym prostokącie wpisanym w obrys (`inscribed` w `church.js`).

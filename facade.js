@@ -13,6 +13,7 @@ export const STYLES={
   kamienica:{walls:['#c4a07a','#b08780','#a89a88','#9ca3a6','#cbb89a','#b7a27f'],trims:['#eadfca','#d8cdbb'],bay:2.8,floor:3.4,ground:3.9,top:1,lit:.32,roofs:['#74433a','#4f4a4a']},
   hala:{walls:['#cfc8c4','#b9bfc9','#d6c2ae','#aeb6b9'],trims:['#7d8790','#4f6d8a'],bay:5,floor:4,ground:4.2,top:.8,lit:.12,roofs:['#66686a']},
   szpital:{walls:['#f1efeb'],trims:['#9fb8c9'],bay:3,floor:3.2,ground:3.4,top:.9,lit:.6,roofs:['#a4a5a6']},
+  kolonia:{walls:['#cfc7b6','#b9b4ae'],trims:['#f4f2ec'],bay:3,floor:2.9,ground:3.1,top:.3,lit:.32,roofs:['#a4523c','#8c4738','#b25c40','#7d4538']}, // osiedle robotnicze: okna ze szprosami, na parterze okiennice
   market:{walls:['#d9d8d4'],trims:['#6f767d'],bay:5,floor:4.2,ground:3.7,top:.6,lit:.25,roofs:['#77797b']}, // market albo galeria: gładkie płyty, bez bram magazynowych
 };
 const NAMES=Object.keys(STYLES),SHOP=NAMES.length*3;
@@ -70,7 +71,7 @@ function draw(){
   const put=(name,part,layer)=>{
     skin(name,part);
     if(part===2){ // gzyms albo attyka
-      R(TRIM(name==='blok'||name==='hala'||name==='market'?.8:1.1),0,0,W,name==='domek'?18:30);R(WALL(.55),0,name==='domek'?18:30,W,10);
+      R(TRIM(name==='blok'||name==='hala'||name==='market'?.8:1.1),0,0,W,name==='domek'||name==='kolonia'?18:30);R(WALL(.55),0,name==='domek'||name==='kolonia'?18:30,W,10);
       if(name==='kamienica')for(let i=0;i<W;i+=16)R(TRIM(.86),i,40,9,16);
       if(name==='cegla')for(let i=0;i<W;i+=16)R(WALL(.72),i,42,8,22);
     }else for(let i=0;i<BAYS;i++){
@@ -85,6 +86,7 @@ function draw(){
       }
       else if(name==='kamienica')window_(l+38,part?22:26,52,part?80:70,{band:part===1,cross:true});
       else if(name==='szpital')window_(l+16,30,96,56,{panes:3});
+      else if(name==='kolonia'){if(!part&&i===1){door(l+44,36,42);continue}if(!part&&i!==3){R(TRIM(.2),l+22,34,19,58);R(TRIM(.2),l+87,34,19,58);for(let r=40;r<90;r+=6){R(TRIM(.3),l+24,r,15,1.5);R(TRIM(.3),l+89,r,15,1.5)}}window_(l+43,34,42,56,{cross:true})}
       else if(name==='domek')window_(l+34,34,i%2?60:44,54,{panes:i%2?2:1});
       else window_(l+38,28,50,68,{band:name==='cegla'||name==='familok',cross:true});
     }

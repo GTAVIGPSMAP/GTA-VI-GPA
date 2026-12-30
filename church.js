@@ -54,3 +54,5 @@ export function churchPlan(ring,u,{tags={},h=null,ref='',toRoad=()=>0}={}){
   const apse=ends.find(e=>e!==front&&e.round&&e.pts.length>=2)||null;
   return {u:A.u,v:A.v,at,R,W,H,eave,low,rise,rest,modern,small,wood,brick,built,tower,front:{p:at(front.k<0?R.s0:R.s1,mid),door:at(front.tip,front.deep>.6?front.mid:mid),out:[A.u[0]*front.k,A.u[1]*front.k],k:front.k},apse:apse&&{points:apse.pts.sort((a,b)=>a[1]-b[1]).map(p=>at(...p)),base:[at(apse.edge,R.t0),at(apse.edge,R.t1)],top:at(apse.edge,mid)},ridge:[at(R.s0,mid),at(R.s1,mid)],corners:[at(R.s0,R.t0),at(R.s1,R.t0),at(R.s1,R.t1),at(R.s0,R.t1)]};
 }
+/** Największy prostokąt w obrysie o osi u; dla długich domów z krzywym końcem. */
+export function inscribed(ring,u){const v=[-u[1],u[0]],R=nave(ring.map(p=>[p[0]*u[0]+p[1]*u[1],p[0]*v[0]+p[1]*v[1]]));return R&&{a:R.a,wide:R.t1-R.t0,ring:[[R.s0,R.t0],[R.s1,R.t0],[R.s1,R.t1],[R.s0,R.t1]].map(([s,t])=>[u[0]*s+v[0]*t,u[1]*s+v[1]*t])}}
