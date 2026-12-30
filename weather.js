@@ -3,7 +3,16 @@ export const weatherUrl=(base,[lon,lat])=>`${base}?lat=${lat.toFixed(2)}&lon=${l
 export function parseWeather(j,now=Date.now()){
   const list=j?.properties?.timeseries||[],row=list.filter(r=>Date.parse(r.time)<=now+18e5).at(-1)||list[0];if(!row)return null;
   const d=row.data?.instant?.details||{},n=row.data?.next_1_hours||{},rain=+n.details?.precipitation_amount||0,sym=n.summary?.symbol_code||'';
-  return {cloud:Math.max(0,Math.min(1,(d.cloud_area_fraction??35)/100)),wet:Math.min(1,rain>0?.45+rain*.25:0),fog:Math.max(/fog/.test(sym)?1:0,Math.min(1,(d.fog_area_fraction||0)/100)),snow:/snow|sleet/.test(sym)};
+  return {cloud:Math.max(0,Math.min(1,(d.cloud_area_fraction??35)/100)),wet:Math.min(1,rain>0?.45+rain*.25:0),fog:Math.max(/fog/.test(sym)?1:0,Math.min(1,(d.fog_area_fraction||0)/100)),snow:/snow|sleet/.test(sym),temp:d.air_temperature??null,wind:d.wind_speed??null};
+}
+/** Ostrzeżenie dla kierowcy z samej prognozy; to nie jest pomiar stanu jezdni. */
+export function roadNote(w){
+  if(!w)return '';
+  if(w.temp!==null&&w.temp<=1.5&&(w.wet>0||w.snow))return 'Możliwa śliska jezdnia: opady przy '+Math.round(w.temp)+'°C';
+  if(w.temp!==null&&w.temp<=0&&w.fog>.5)return 'Możliwa gołoledź: mgła i mróz';
+  if(w.fog>.7)return 'Gęsta mgła';
+  if(w.wind>=14)return 'Silny wiatr, ok. '+Math.round(w.wind*3.6)+' km/h';
+  return w.wet>=.95?'Mocne opady, mokra jezdnia':'';
 }
 const hex=c=>typeof c==='number'?[c>>16&255,c>>8&255,c&255]:[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 export function blend(a,b,t){const x=hex(a),y=hex(b),v=x.map((p,i)=>Math.round(p+(y[i]-p)*t));return typeof a==='number'?v[0]<<16|v[1]<<8|v[2]:'#'+v.map(p=>p.toString(16).padStart(2,'0')).join('')}

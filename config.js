@@ -17,7 +17,8 @@ export const CONFIG={
     regions:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/dane-osm', // własne kafle OSM (scripts/osm_kafle.py); w wydaniu własna domena, np. Cloudflare R2
     buses:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/',
     photon:'https://photon.komoot.io/api/',
-    weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact' // pusty = bez pogody
+    weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact', // pusty = bez pogody
+    reports:''             // zgłoszenia kierowców: adres worker/reports.js; pusty = zgłoszenia tylko w tym telefonie
   },
   strictRealData:true,       // rysujemy tylko to, co jest w danych, zero losowych dodatków
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach

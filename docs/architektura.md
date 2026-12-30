@@ -139,3 +139,27 @@ Decyzja zapada tylko w `buildings/verify.js`, wartości są w `CONFIG.heights`.
 - Warstwa zapasowa `nav-walls` (przed wczytaniem miasta) ma stałe 4,5 m i jeden kolor.
 - Gdy Overpass nie odpowiada: drugi serwer, potem starsza kopia z pamięci, potem same budynki z Overture i ponawianie ulic co 15–120 s.
 - `?debug`: najbliższy budynek (`id`, `source`, `height`, `levels`, `usedFallback`, `mode`), to samo po dotknięciu budynku.
+
+## Zdarzenia na trasie, zgłoszenia, szybsza trasa (v43)
+
+| Moduł | Rola |
+|---|---|
+| `events.js` | jedna lista zdarzeń, kolejność ważności, zapowiedzi, licznik odcinkowego pomiaru |
+| `reports.js` | zgłoszenia kierowców (telefon, opcjonalnie serwer) |
+| `saved.js` | Dom, Praca, ostatnie cele, podsumowanie jazdy |
+| `worker/reports.js`, `reports.sql`, `wrangler.reports.jsonc` | serwer zgłoszeń, jeszcze niewdrożony |
+
+- Źródła: OSM (fotoradary, `type=enforcement`, przejazdy, progi, bramki), Mapbox `legs[].incidents` (wypadki, roboty, zamknięcia), kształt trasy (ostre zakręty przy limicie od 70 km/h), zgłoszenia.
+- Zapowiedź zależy od prędkości (`lead` w sekundach, granice `min`/`max` w `KINDS`).
+- Szybsza trasa: sprawdzana co 3 minuty, proponowana przy zysku od 3 minut i 5%; odmowa wycisza na 15 minut.
+- Własne kafle OSM nie zawierają jeszcze relacji `enforcement`, więc bez Overpassa odcinkowych pomiarów nie będzie.
+
+### Uruchomienie serwera zgłoszeń
+W katalogu `worker/`:
+1. `npx wrangler d1 create zgloszenia` i wklejenie `database_id` do `wrangler.reports.jsonc`
+2. `npx wrangler d1 execute zgloszenia --remote --file reports.sql -c wrangler.reports.jsonc`
+3. `npx wrangler secret put SALT -c wrangler.reports.jsonc` (dowolny długi, losowy tekst)
+4. `npx wrangler deploy -c wrangler.reports.jsonc`
+5. adres workera wpisać w `config.js` → `services.reports`
+
+Serwer nie zapisuje adresu IP ani pozycji poza miejscem zgłoszenia; urządzenie widzi jako skrót z solą. Przed publicznym startem potrzebna polityka prywatności i moderacja.

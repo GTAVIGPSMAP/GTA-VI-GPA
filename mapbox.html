@@ -148,7 +148,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=42">
+<link rel="stylesheet" href="./ui.css?v=43">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three-0.159.0.module.min.js"}}</script>
 </head>
@@ -164,12 +164,14 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
     <div id="searchRow"><input id="q" placeholder="Adres, sklep, galeria…" autocomplete="off" enterkeyhint="search"><button id="find" class="main">SZUKAJ</button><button id="close" aria-label="Zamknij">✕</button></div>
     <div id="results"></div>
   </div>
-  <div id="tools"><button id="quiet" aria-label="Tryb cichy"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></button><button id="stops" aria-label="Postoje po trasie"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><path d="M12 8v5M9.5 10.5h5"/></svg></button></div>
-  <div id="nav" class="box"><div id="arrow">↑</div><div id="what"><div id="dist">—</div><div id="instr"></div></div><div id="lanes" aria-label="Pasy ruchu"></div><div id="alert"></div></div>
+  <div id="tools"><button id="quiet" aria-label="Tryb cichy"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></button><button id="report" aria-label="Zgłoś i zobacz zdarzenia na trasie"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></svg></button><button id="stops" aria-label="Postoje po trasie"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><path d="M12 8v5M9.5 10.5h5"/></svg></button></div>
+  <div id="nav" class="box"><div id="arrow">↑</div><div id="what"><div id="dist">—</div><div id="instr"></div></div><div id="lanes" aria-label="Pasy ruchu"></div><div id="section" hidden></div><div id="alert"></div></div>
 </div>
 <div id="side"><button id="gps" aria-label="Wróć do auta">◎</button></div>
 <button id="near" class="box" hidden></button>
 <div id="sheet" class="box" hidden></div>
+<div id="events" class="box" hidden></div>
+<div id="offer" class="box" role="status" hidden></div>
 <div id="street" hidden></div>
 <div id="hud">
   <div id="card"><div id="cardText"><b id="cardInstr">Jedź prosto</b><span id="cardDist">0 m</span></div><div id="cardArrow">↑</div></div>
@@ -196,7 +198,7 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
   </div>
   <div id="picks"></div>
   <div id="opts"><button data-x="toll">Bez opłat</button><button data-x="motorway">Bez autostrad</button><button data-x="ferry">Bez promów</button></div>
-  <div id="extra"><button id="proOpen">★ Wersja PRO</button><button id="test" disabled>▶ Test trasy</button><button id="houses"></button><button id="photo"></button><button id="glass"></button><button id="voice">🔇 Lektor</button><button id="beep"></button><button id="brands"></button><button id="ai"></button><button id="parked" hidden>Wróć do auta</button><button id="clear" disabled>✕ Usuń trasę</button></div>
+  <div id="extra"><button id="proOpen">★ Wersja PRO</button><button id="test" disabled>▶ Test trasy</button><button id="houses"></button><button id="photo"></button><button id="glass"></button><button id="voice">🔇 Lektor</button><button id="beep"></button><button id="brands"></button><button id="ai"></button><button id="share" hidden>↗ Wyślij godzinę dojazdu</button><button id="parked" hidden>Wróć do auta</button><button id="clear" disabled>✕ Usuń trasę</button></div>
 </div>
 <div id="poi" hidden><div id="poiBody"></div><button id="poiClose" aria-label="Zamknij kartę">✕</button></div>
 <button id="resume" class="main" hidden></button>
@@ -211,49 +213,55 @@ addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src
 try{window.navDebug=new URLSearchParams(location.search).has('debug')||localStorage.getItem('navDebug')==='1'}catch(e){window.navDebug=new URLSearchParams(location.search).has('debug')}
 if(window.navDebug){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 42\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 43\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=42';
-import {radarMarker,paintRadar} from './radar.js?v=42';
-import {streetName} from './street.js?v=42';
-import * as ui from './drive-ui.js?v=42';
-import {cameraTarget,createSpring,blendView} from './camera.js?v=42';
-import {nearTurn} from './hud.js?v=42';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=42';
-import {createCache} from './buildings/cache.js?v=42';
-import {getJson,guard} from './buildings/net.js?v=42';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=42';
-import {lighting} from './atmosphere.js?v=42';
-import {makeRibbon} from './ribbon.js?v=42';
-import {makeTraffic} from './traffic.js?v=42';
-import {createGpsFilter,parallel} from './gps.js?v=42';
-import {roundaboutSvg} from './roadside.js?v=42';
-import {initBus} from './bus.js?v=42';
-import {makeCar,carEnv} from './car.js?v=42';
-import {createAreaClient} from './area-client.js?v=42';
-import {createQuality} from './quality.js?v=42';
+import {CONFIG} from './config.js?v=43';
+import {radarMarker,paintRadar} from './radar.js?v=43';
+import {streetName} from './street.js?v=43';
+import * as ui from './drive-ui.js?v=43';
+import {cameraTarget,createSpring,blendView} from './camera.js?v=43';
+import {nearTurn} from './hud.js?v=43';
+import * as ev from './events.js?v=43';
+import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=43';
+import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=43';
+import {limitAt as limitOn} from './lib/drive/speed.js';
+import {worthSwitching} from './lib/routing/alternatives.js';
+import {createTripRecorder} from './lib/comfort/tripSummary.js';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=43';
+import {createCache} from './buildings/cache.js?v=43';
+import {getJson,guard} from './buildings/net.js?v=43';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=43';
+import {lighting} from './atmosphere.js?v=43';
+import {makeRibbon} from './ribbon.js?v=43';
+import {makeTraffic} from './traffic.js?v=43';
+import {createGpsFilter,parallel} from './gps.js?v=43';
+import {roundaboutSvg} from './roadside.js?v=43';
+import {initBus} from './bus.js?v=43';
+import {makeCar,carEnv} from './car.js?v=43';
+import {createAreaClient} from './area-client.js?v=43';
+import {createQuality} from './quality.js?v=43';
 import {matchBrand} from './lib/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=42';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=42';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=42';
-import {makeSky} from './sky.js?v=42';
-import {weatherUrl,parseWeather,weathered} from './weather.js?v=42';
-import {createSignal,deadReckon,makeSession,readSession,createTaps} from './lifecycle.js?v=42';
-import {friendly} from './guard.js?v=42';
-import {flagsFor,cityLook} from './features.js?v=42';
-import {createEntitlements} from './entitlements.js?v=42';
-import {createRegions,createPacks,packDb} from './regions.js?v=42';
-import {initPro} from './pro-ui.js?v=42';
-import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=42';
-import {createSearch} from './search.js?v=42';
-import {initPlaces,declutter,mark} from './places.js?v=42';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=42';
-import {createTrail,createParkWatch} from './trail.js?v=42';
-import {initLimit,speedLimitsFromLegs} from './limit.js?v=42';
+import {raiseCamera} from './bridges.js?v=43';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=43';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=43';
+import {makeSky} from './sky.js?v=43';
+import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=43';
+import {createSignal,deadReckon,makeSession,readSession,createTaps} from './lifecycle.js?v=43';
+import {friendly} from './guard.js?v=43';
+import {flagsFor,cityLook} from './features.js?v=43';
+import {createEntitlements} from './entitlements.js?v=43';
+import {createRegions,createPacks,packDb} from './regions.js?v=43';
+import {initPro} from './pro-ui.js?v=43';
+import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=43';
+import {createSearch} from './search.js?v=43';
+import {initPlaces,declutter,mark} from './places.js?v=43';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=43';
+import {createTrail,createParkWatch} from './trail.js?v=43';
+import {initLimit,speedLimitsFromLegs} from './limit.js?v=43';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -470,8 +478,8 @@ function addTrees(){
 
 let weather=null,weatherAt=0;let lookNow='',lightNow=lighting(30,12),inTunnel=false;
 async function loadWeather(){
-  if(!feat.weather||!CONFIG.services.weather||document.hidden||!(hasFix||saved)||Date.now()<weatherAt)return;weatherAt=Date.now()+5*6e4;
-  try{const k=pos.map(v=>v.toFixed(1)).join('/'),{data}=await store.get('pogoda/'+k,()=>getJson(weatherUrl(CONFIG.services.weather,pos),{timeout:9000}),36e5);weather=parseWeather(data);if($('credit').dataset.w!=='1'){$('credit').dataset.w='1';credits()}applyLight()}catch(e){console.warn('[pogoda]',e)}
+  if(!CONFIG.services.weather||document.hidden||!(hasFix||saved)||Date.now()<weatherAt)return;weatherAt=Date.now()+5*6e4;
+  try{const k=pos.map(v=>v.toFixed(1)).join('/'),{data}=await store.get('pogoda/'+k,()=>getJson(weatherUrl(CONFIG.services.weather,pos),{timeout:9000}),36e5);weather=parseWeather(data);warnRoad();if($('credit').dataset.w!=='1'){$('credit').dataset.w='1';credits()}applyLight()}catch(e){console.warn('[pogoda]',e)}
 }
 setInterval(loadWeather,15000);
 function sunHeight(){
@@ -811,6 +819,7 @@ const metres=m=>{const k=z=>m*512*2**z/(40075016*Math.cos(pos[1]*D));return ['in
 function drawRoute(){
   drawRings();
   const data=geo(route?route.coords:[]);
+  const others=()=>({type:'FeatureCollection',features:driving?[]:options.filter(o=>o.r.geometry.coordinates!==route?.coords).map(o=>geo(o.r.geometry.coordinates))});try{map.getSource('alts')?.setData(others())}catch(e){}
   clearTimeout(paintFlow.t);paintFlow.t=setTimeout(paintFlow,0);
   for(const [m,main] of [[map,true],[miniMap,false]]){
     try{
@@ -821,6 +830,7 @@ function drawRoute(){
         if(!m.getSource('route-base'))m.addSource('route-base',{type:'geojson',data});
         if(!m.getLayer('route-road'))m.addLayer({id:'route-road',type:'line',source:'route-base',slot:'middle',layout:round,paint:{'line-color':'#3b3d45','line-width':metres(5),'line-emissive-strength':.6}},m.getLayer('nav-city')?'nav-city':undefined);
       }
+      if(main&&!m.getSource('alts')){m.addSource('alts',{type:'geojson',data:others()});m.addLayer({id:'alts',type:'line',source:'alts',slot:'middle',layout:round,paint:{'line-color':'#8b93a3','line-width':['interpolate',['linear'],['zoom'],8,3,16,7],'line-opacity':.75,...emis}})}
       if(m.getSource('route'))m.getSource('route').setData(data);else m.addSource('route',{type:'geojson',data,lineMetrics:true});
       const tone=CONFIG.radarTheme[themeNow||'night'];
       if(!main)m.addLayer({id:'route-casing',type:'line',source:'route',layout:round,paint:{'line-color':tone.routeCasing,'line-width':8}});
@@ -953,7 +963,8 @@ function nearest(p,from=0,to=Infinity){
   return best;
 }
 function arrow(s){const m=s.maneuver,o=m.modifier||'';return m.type==='arrive'?'⚑':o==='uturn'?'↶':o.includes('slight left')?'↖':o.includes('slight right')?'↗':o.includes('left')?'↰':o.includes('right')?'↱':'↑'}
-function speak(t){if(voiceOn&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';speechSynthesis.speak(u)}}
+function speak(t,queue){if(voiceOn&&window.speechSynthesis){if(!queue)speechSynthesis.cancel(); // ostrzeżenia czekają, aż skończy się komunikat o skręcie
+    const u=new SpeechSynthesisUtterance(t);u.lang='pl-PL';speechSynthesis.speak(u)}}
 $('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'🔊 Lektor':'🔇 Lektor';if(voiceOn)speak('Lektor włączony')};
 const api=url=>getJson(url+(url.includes('?')?'&':'?')+'access_token='+mapboxgl.accessToken,{timeout:12000}); // limit czasu i przerwa po 429 są w net.js
 // szacunek paliwa dla zwykłego auta: postoje i wolna jazda oraz duża prędkość kosztują więcej
@@ -976,6 +987,7 @@ async function getRoute(to){
   const list=j.routes.map(r=>({r,l:litres(r)}));
   const fast=list.reduce((a,b)=>b.r.duration<a.r.duration?b:a),eco=list.reduce((a,b)=>b.l<a.l?b:a);
   options=mode!=='car'?[]:eco===fast?[{id:'fast',name:'Najszybsza i eko',...fast}]:[{id:'fast',name:'Najszybsza',...fast},{id:'eco',name:'Eko',...eco}];
+  if(mode==='car')for(const x of list)if(x!==fast&&x!==eco){const by=x.r.legs.map(l=>l.summary).filter(Boolean)[0];options.push({id:'alt',name:by?'Przez '+by.split(',')[0]:'Inna droga',...x})}
   setRoute((mode==='car'&&pref==='eco'?eco:fast).r);
   if(ex.length&&j.routes[0].legs.some(l=>l.notifications?.some(n=>n.type==='violation')))say('Nie dało się w pełni ominąć wybranych dróg',true);
 }
@@ -986,14 +998,18 @@ async function loadAlerts(){
   const from=alongNow,to=Math.min(r.total,from+40000),i=Math.max(0,r.cum.findIndex(c=>c>=from)-1),j=r.cum.findIndex(c=>c>=to),part=r.coords.slice(i,(j<0?r.coords.length:j)+1);
   if(part.length<2)return;
   r.alertsBusy=true;
+  try{r.curves=ev.curveEvents(r.coords,r.cum,d=>limitOn(r.limits,d)||0,r.steps.map(s=>s.at),from,to)}catch(e){console.warn('[zakręty]',e)}
+  mergeEvents(r);
   try{
     const id=ui.thin(part,24).map(c=>c[0].toFixed(3)+c[1].toFixed(3)).join('');let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;
     const own=await regions.points(ui.thin(part,24),200);
-    const {data}=own?{data:{elements:own}}:CONFIG.release?{data:{elements:[]}}:await store.get('al/'+h,()=>getJson(CONFIG.services.overpass[0],{method:'POST',timeout:25000,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(ui.alertQuery(part))}),7*864e5);
-    r.alerts=ui.alertsOn(data.elements,r.coords,r.cum);r.alertsTo=to;
+    const {data}=own?{data:{elements:own}}:CONFIG.release?{data:{elements:[]}}:await store.get('al2/'+h,()=>getJson(CONFIG.services.overpass[0],{method:'POST',timeout:25000,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(ev.eventQuery(part))}),7*864e5);
+    r.fixed=ev.osmEvents(data.elements,r.coords,r.cum);r.alertsTo=to;
   }catch(e){console.warn('[ostrzeżenia]',e);r.alertsTo=from-5000+1500}
-  r.alertsBusy=false;
+  r.alertsBusy=false;mergeEvents(r);
 }
+/* wszystkie źródła w jednej liście, ułożonej po trasie */
+function mergeEvents(r=route){if(r)r.alerts=[...r.fixed,...r.incidents,...r.curves,...(mode==='car'?reportEvents(reports.all(),r.coords,r.cum,Date.now()):[])].sort((a,b)=>a.at-b.at)}
 // co 4 minuty jazdy świeże korki; trasę podmieniamy tylko, gdy to ta sama droga
 async function refreshFlow(){
   const r=route;if(!driving||testing||mode!=='car'||!r||rerouting||via||document.hidden)return;
@@ -1001,24 +1017,32 @@ async function refreshFlow(){
     const seq=routeSeq,left=r.total-alongNow,j=await api(routeUrl(dest));
     if(route!==r||seq!==routeSeq||!driving||!j.routes?.length)return;
     const same=j.routes.find(x=>Math.abs(x.distance-left)<Math.max(150,left*.02));
-    if(same){const said=spoken;setRoute(same);spoken=said}
+    const best=j.routes.reduce((a,b)=>b.duration<a.duration?b:a),now=same?same.duration:ui.remaining(r,alongNow);
+    if(same){const said=spoken,old=r.alerts,gone=alongNow;setRoute(same);spoken=said;route.fixed=old.filter(e=>e.source==='osm'&&e.end>gone).map(e=>({...e,at:e.at-gone,end:e.end-gone}));mergeEvents()}
+    if(best!==same&&worthSwitching(now,best.duration)&&Date.now()>offerQuiet){
+      const by=best.legs.map(l=>l.summary).filter(Boolean)[0],gain=Math.round((now-best.duration)/60);
+      speak(`Jest szybsza trasa, ${gain} minut krócej`,true);
+      ask({title:`Szybsza trasa: −${gain} min`,text:by?'Przez '+by:'Omija korek przed Tobą',yes:'Zmień',no:'Zostaję',ms:25000,onYes:()=>{if(driving&&dest)setRoute(best)},onNo:()=>{offerQuiet=Date.now()+15*6e4}});
+    }
   }catch(e){}
 }
-setInterval(refreshFlow,240000);
+setInterval(refreshFlow,180000);
 function setRoute(x){
   const coords=x.geometry.coordinates,cum=[0];
   for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+hav(coords[i-1],coords[i]));
-  route={coords,cum,total:cum.at(-1),duration:x.duration,limits:speedLimitsFromLegs(x.legs),flow:ui.flowOf(x.legs),alerts:[],stamp:++stamps};alongNow=0;loadAlerts();
+  route={coords,cum,total:cum.at(-1),duration:x.duration,limits:speedLimitsFromLegs(x.legs),flow:ui.flowOf(x.legs),alerts:[],fixed:[],curves:[],incidents:mode==='car'?ev.incidentEvents(x.legs,coords,cum):[],stamp:++stamps};alongNow=0;
   let at=0;route.steps=x.legs.flatMap(l=>l.steps).map(s=>{const o={...s,at};at+=s.distance;return o});
   Object.assign(route,ui.splitRoundabouts(route.steps));
-  drawRoute();spoken='';$('test').disabled=$('clear').disabled=driving;$('go').textContent=driving?'STOP':'JEDŹ';updateNav(0);showPicks(x);
+  loadAlerts();drawRoute();spoken='';$('share').hidden=false;$('test').disabled=$('clear').disabled=driving;$('go').textContent=driving?'STOP':'JEDŹ';updateNav(0);showPicks(x);
 }
+// ile trasa traci dziś względem zwykłego dnia i ile zdarzeń na niej leży
+function delays(r){const late=Math.round((r.duration-(r.duration_typical||r.duration))/60),n=r.legs.reduce((s,l)=>s+(l.incidents||[]).filter(i=>i.type!=='congestion').length,0);return (late>=2?` · dziś +${late} min`:'')+(n?` · zdarzenia: ${n}`:'')}
 function showPicks(chosen){
   $('picks').textContent='';
   for(const o of options){
-    const b=document.createElement('button');b.textContent=`${o.name} · ${Math.ceil(o.r.duration/60)} min · ${fmt(o.r.distance)} · ok. ${o.l.toFixed(1).replace('.',',')} l`;
+    const b=document.createElement('button');b.textContent=`${o.name} · ${Math.ceil(o.r.duration/60)} min · ${fmt(o.r.distance)} · ok. ${o.l.toFixed(1).replace('.',',')} l${delays(o.r)}`;
     b.classList.toggle('on',o.r===chosen);
-    b.onclick=()=>{if(o.id!==pref&&options.length>1){pref=o.id;saveTravel()}setRoute(o.r)};
+    b.onclick=()=>{if(o.id!=='alt'&&o.id!==pref&&options.length>1){pref=o.id;saveTravel()}setRoute(o.r)};
     $('picks').append(b);
   }
 }
@@ -1054,11 +1078,11 @@ function applyMode(){
 }
 for(const b of $('modes').children)b.onclick=()=>{if(driving||mode===b.dataset.m)return;mode=b.dataset.m;saveTravel();follow=true;applyMode();replan()};
 for(const b of $('opts').children)b.onclick=()=>{avoid[b.dataset.x]=!avoid[b.dataset.x];saveTravel();applyMode();replan()};
-let stageNow='',warned=null,nextStep=null;
+let stageNow='',warned=new Set(),nextStep=null;
 // czas i godzina dojazdu: co sekundę, także na postoju i między odczytami GPS, niezależnie od reszty HUD-u
 function updateEta(){
   if(!route)return;
-  const left=Math.max(0,route.total-alongNow),sec=ui.remaining(route,alongNow),min=Math.max(1,Math.ceil(sec/60)),cameras=route.alerts.filter(a=>a.camera&&a.at>alongNow).length;
+  const left=Math.max(0,route.total-alongNow),sec=ui.remaining(route,alongNow),min=Math.max(1,Math.ceil(sec/60)),cameras=route.alerts.filter(a=>(a.kind==='camera'||a.kind==='section')&&a.at>alongNow).length;
   const title=new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),sub=(min<60?min+' min':Math.floor(min/60)+' h '+min%60+' min')+' · '+fmt(left)+(cameras?` · ${cameras} fotorad.`:'');
   if($('title').textContent!==title)$('title').textContent=title;if($('sub').textContent!==sub)$('sub').textContent=sub;
 }
@@ -1073,9 +1097,9 @@ function updateNav(at){
   $('cardInstr').textContent=brief;
   $('instr').textContent=ring&&exit?[exit+'. zjazd',next.name].filter(Boolean).join(' · '):next.name||brief;
   // karta: na prostej minimum, przed manewrem albo ostrzeżeniem pełna
-  const warn=route.alerts.find(a=>a.at>at-15),jam=ui.jamAhead(route.flow,at,1500);
+  const warn=mode==='car'?ev.currentEvent(route.alerts,at,speed):null,jam=ui.jamAhead(route.flow,at,1500);
   if(route.alertsTo&&at>route.alertsTo-5000&&route.alertsTo<route.total-10)loadAlerts();
-  const warnIn=warn?Math.max(0,warn.at-at):Infinity,stage=ui.hudStage({toTurn,speed,alertIn:Math.min(warnIn,jam?jam.in+1:Infinity),prev:stageNow});
+  const warnIn=warn?warn.in:Infinity,stage=ui.hudStage({toTurn,speed,alertIn:Math.min(warnIn,jam?jam.in+1:Infinity),prev:stageNow});
   if(stage!==stageNow){stageNow=stage;document.body.dataset.stage=stage}
   const lanes=stage==='cruise'?'':ui.lanesHtml(ui.lanesOf(next));
   if($('lanes').dataset.html!==lanes){$('lanes').dataset.html=lanes;$('lanes').innerHTML=lanes}
@@ -1083,19 +1107,90 @@ function updateNav(at){
   nextStep=next;const signal=wanted();
   if(signal!==signalNow){if(signal)signalNow=signal;else setTimeout(()=>{if(!wanted())signalNow=null},900)} // gaśnie chwilę po skręcie
   nextStep=next;
-  const note=warnIn<600?(warn.camera?'Fotoradar':'Przejazd kolejowy')+(warnIn>30?' · '+fmt(warnIn):'')+(warn.limit?' · '+warn.limit:''):jam&&jam.in<600?`Korek · ${jam.in>30?'za '+fmt(jam.in):'długość '+fmt(jam.length)}`:'';
-  if($('alert').textContent!==note){$('alert').textContent=note;$('alert').dataset.kind=warnIn<600?warn.camera?'camera':'rail':'jam'}
-  if(driving&&warn&&warnIn<400&&warnIn>60&&warned!==warn.id){warned=warn.id;speak((warn.camera?'Fotoradar':'Przejazd kolejowy')+' za '+Math.round(warnIn/50)*50+' metrów')}
+  const note=warn?ev.noteOf(warn):jam&&jam.in<600?`Korek · ${jam.in>30?'za '+fmt(jam.in):'długość '+fmt(jam.length)}`:'';
+  if($('alert').textContent!==note){$('alert').textContent=note;$('alert').dataset.kind=warn?warn.event.kind:'jam';$('alert').title=warn?.event.text||''}
+  if(driving&&warn&&!warn.inside&&warnIn>50&&!warned.has(warn.event.id)){warned.add(warn.event.id);if(ev.KINDS[warn.event.kind].rank>2)trip?.alert();const t=ev.speechOf(warn);if(t)speak(t,true)}
+  const s=driving&&mode==='car'?sectionNow({events:route.alerts,at,now:Date.now(),limitAt:d=>limitOn(route.limits,d)}):null;
+  $('section').hidden=!s;if(s){const html=`<b>⌀ ${s.avg??'—'}</b><span>${s.limit?'limit '+s.limit+' · ':''}jeszcze ${fmt(s.left)}</span>${s.over?`<em>${s.keep?'zwolnij do '+s.keep:'zwolnij'}</em>`:s.partial?'<em>średnia od teraz</em>':''}`;if($('section').innerHTML!==html)$('section').innerHTML=html;$('section').dataset.over=s.over?'1':''}
+  if(driving&&!testing){const past=route.alerts.find(e=>e.report&&!e.mine&&at-e.at>25&&at-e.at<160&&!asked.has(e.id));if(past){asked.add(past.id);ask({title:ev.KINDS[past.kind].name+': nadal tu jest?',yes:'Tak',no:'Nie ma',ms:12000,onYes:()=>reports.vote(past.report,true,device),onNo:()=>{reports.vote(past.report,false,device);mergeEvents()}})}}
   const M=MODES[mode],key=next.at+(toTurn<M.now?'b':'a');
   if(driving&&toTurn<M.warn&&key!==spoken){spoken=key;speak((toTurn<M.now?'':'Za '+Math.round(toTurn/50)*50+' metrów, ')+t)}
   if(left<M.arrive&&driving){speak('Jesteś na miejscu');stop();say('Jesteś na miejscu 🏁')}
+}
+/* pytanie do kierowcy: dwa duże przyciski, samo znika */
+let offerQuiet=0,trip=null,tripAt=null,tripMetres=0;const asked=new Set(),sectionNow=ev.createSection();
+function ask({title,text='',yes='Tak',no='',ms=15000,onYes=()=>{},onNo=()=>{}}){
+  const el=$('offer');clearTimeout(ask.t);el.textContent='';
+  const box=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');b.textContent=title;s.textContent=text;box.append(b,s);el.append(box);
+  const done=f=>()=>{clearTimeout(ask.t);el.hidden=true;f()},add=(t,c,f)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=done(f);el.append(x)};
+  if(no)add(no,'',onNo);add(yes,'main',onYes);el.hidden=false;ask.t=setTimeout(done(()=>{}),ms);
+}
+/* zgłoszenia */
+const device=(()=>{let d=null;try{d=localStorage.getItem('navDevice');if(!d){d=crypto.randomUUID();localStorage.setItem('navDevice',d)}}catch(e){}return d||crypto.randomUUID()})();
+const reports=createReports({url:CONFIG.services.reports,getJson,load:()=>{try{return JSON.parse(localStorage.getItem('navReports'))}catch(e){return []}},save:v=>{try{localStorage.setItem('navReports',JSON.stringify(v))}catch(e){}}});
+setInterval(async()=>{if(document.hidden||!hasFix||mode!=='car')return;if(await reports.refresh(pos))mergeEvents()},5000);
+function showEvents(){
+  const el=$('events');el.textContent='';const head=document.createElement('header'),h=document.createElement('b'),x=document.createElement('button');h.textContent='Zgłoś';x.textContent='✕';x.setAttribute('aria-label','Zamknij');x.onclick=()=>el.hidden=true;head.append(h,x);
+  const grid=document.createElement('div');grid.className='grid';
+  for(const [type,t] of Object.entries(REPORTS)){const b=document.createElement('button');b.innerHTML=`<i>${t.icon}</i>`;b.append(t.name);b.onclick=()=>sendReport(type);grid.append(b)}
+  el.append(head,grid);
+  const next=(route?.alerts||[]).filter(e=>e.end>=alongNow&&ev.KINDS[e.kind].rank>0).slice(0,8);
+  if(next.length){
+    const p=document.createElement('h4');p.textContent='Przed Tobą';el.append(p);const rows=document.createElement('div');rows.className='rows';
+    for(const e of next){const k=ev.KINDS[e.kind],d=Math.max(0,e.at-alongNow),r=document.createElement('div'),i=document.createElement('i'),t=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small'),m=document.createElement('em');
+      i.style.background=k.bg;i.textContent=k.icon;n.textContent=k.name+(e.limit?' · '+e.limit:e.advise?' · zalecane '+e.advise:'');s.textContent=[e.text,e.end-e.at>150?'długość '+fmt(e.end-e.at):'',e.votes?e.votes+(e.votes===1?' zgłoszenie':' zgłoszenia')+(e.mine?' (Twoje)':''):''].filter(Boolean).join(' · ');m.textContent=d?fmt(d):'teraz';t.append(n,s);r.append(i,t,m);rows.append(r)}
+    el.append(rows);
+  }
+  const f=document.createElement('p');f.textContent=reports.shared?'Zgłoszenie zobaczą inni kierowcy. Wysyłamy miejsce i kierunek, bez Twoich danych.':'Zgłoszenia zostają na razie tylko w tym telefonie. Wypadki i roboty na trasie pochodzą z danych Mapboxa.';el.append(f);el.hidden=false;
+}
+async function sendReport(type){
+  $('events').hidden=true;if(!hasFix&&!testing)return say('Czekam na GPS, potem zgłoszę');
+  const r=await reports.add(type,pos.slice(),speed>2?(heading%360+360)%360:null,device);mergeEvents();
+  say(REPORTS[type].name+(r.shared?': wysłano, dzięki':r.error?': zapisane tutaj, serwer nie odpowiada':': zapisane w tym telefonie'));
+}
+$('report').onclick=()=>{$('sheet').hidden=true;$('events').hidden?showEvents():$('events').hidden=true};
+/* znaczniki zdarzeń: na mapie 2D cała najbliższa trasa, w 3D tylko tuż przed autem */
+const eventPins=new Map();
+setInterval(()=>{
+  if(!ready)return;const seen=new Set(),reach=view3d?450:40000;
+  if(route&&!busView&&!quietMode)for(const e of route.alerts.filter(e=>e.at>alongNow-10&&e.at<alongNow+reach&&ev.KINDS[e.kind].rank>(view3d?3:2)).slice(0,view3d?2:14)){
+    seen.add(e.id);if(eventPins.has(e.id))continue;
+    const el=document.createElement('div');el.className='evPin';el.style.background=ev.KINDS[e.kind].bg;el.textContent=ev.KINDS[e.kind].icon;el.title=ev.KINDS[e.kind].name;
+    eventPins.set(e.id,new mapboxgl.Marker({element:el,anchor:'bottom'}).setLngLat(e.position).addTo(map));
+  }
+  for(const [k,m] of eventPins)if(!seen.has(k)){m.remove();eventPins.delete(k)}
+},1500);
+/* pogoda na drodze: raz na start i raz na zmianę */
+let roadSaid='';
+function warnRoad(fresh){const t=roadNote(weather);if(fresh)roadSaid='';if(!t||t===roadSaid||!driving||mode!=='car')return;roadSaid=t;say(t);speak(t,true)}
+$('share').onclick=async()=>{
+  if(!route)return;const sec=ui.remaining(route,alongNow),text=etaText({name:$('destName').textContent,arrive:new Date(Date.now()+sec*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),left:fmt(Math.max(0,route.total-alongNow))});
+  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);say('Skopiowane, wklej w wiadomości')}}catch(e){if(e.name!=='AbortError')say('Nie udało się wysłać')}
+};
+/* Dom, Praca i ostatnie cele */
+let slotWanted=null;
+async function goTo(name,ll){
+  clearTimeout(typing);searchSeq++;$('q').blur();say('');via=null;$('results').textContent='';$('q').value=name;document.body.classList.remove('searching');$('destName').textContent=name;
+  if(slotWanted){const s=kept('navSlots',{});s[slotWanted]={name,ll};keep('navSlots',s);say(SLOTS[slotWanted]+' zapisane: '+name);slotWanted=null}else keep('navRecent',addRecent(kept('navRecent',[]),{name,ll}));
+  dest=ll;const goal=dest;await replan();if(dest===goal)previewDest();
+}
+function quick(){
+  $('results').textContent='';slotWanted=null;$('q').placeholder='Adres, sklep, galeria…';
+  for(const f of quickPlaces(kept('navSlots',{}),kept('navRecent',[]))){
+    const row=document.createElement('div');row.className='quick';const b=document.createElement('button'),t=document.createElement('span'),n=document.createElement('strong'),s=document.createElement('small');
+    n.textContent=(f.slot==='home'?'🏠 ':f.slot==='work'?'💼 ':'🕘 ')+f.name;s.textContent=[f.where,f.ll&&hasFix?fmt(hav(pos,f.ll)):''].filter(Boolean).join(' · ');t.append(n,s);b.append(t);
+    const set=()=>{slotWanted=f.slot;$('q').placeholder='Adres: '+f.name.toLowerCase();$('results').textContent='';$('q').focus()};
+    b.onclick=()=>f.ll?goTo(f.slot?f.name:f.name,f.ll):set();row.append(b);
+    if(f.slot&&f.ll){const c=document.createElement('button');c.className='edit';c.textContent='Zmień';c.setAttribute('aria-label','Zmień adres: '+f.name);c.onclick=set;row.append(c)}
+    $('results').append(row);
+  }
 }
 let searchSeq=0,typing=0;
 const findPlaces=createSearch({getJson,mapbox:api,local:()=>poi.all()});
 async function search(live){
   clearTimeout(typing);
   const q=$('q').value.trim(),seq=++searchSeq;
-  if(q.length<2){$('results').textContent='';return}
+  if(q.length<2){quick();return}
   if(!live){$('q').blur();say('Szukam…')}
   try{
     const found=await findPlaces(q,pos,{final:!live,wanted:()=>seq===searchSeq});
@@ -1109,9 +1204,7 @@ async function search(live){
       where.textContent=[f.kind,f.where,hasFix?fmt(hav(pos,f.ll)):''].filter(Boolean).join(' · ');
       if(f.category)b.insertAdjacentHTML('beforeend',mark({name:f.name,category:f.category,brandId:f.brandId||matchBrand(f.name,f.category)?.id||null}));
       text.append(name,where);b.append(text);
-      b.onclick=async()=>{
-        clearTimeout(typing);searchSeq++;$('q').blur();say('');via=null;$('results').textContent='';$('q').value=f.name;document.body.classList.remove('searching');$('destName').textContent=f.name;dest=f.ll;const goal=dest;await replan();if(dest===goal)previewDest();
-      };
+      b.onclick=()=>goTo(f.name,f.ll);
       $('results').append(b);
     }
   }catch(e){say(friendly(e))}
@@ -1123,14 +1216,14 @@ function start(test){
   setTimeout(updateCity,0);
   bus.unfollow();bus.close();driving=true;testing=test;testAt=0;if(test)speed=MODES[mode].test*.5;follow=true;spoken='';say('');pin?.setDraggable?.(false);
   document.body.classList.add('nav');document.body.classList.remove('open','searching');$('go').textContent='STOP';$('test').disabled=$('clear').disabled=true;
-  keepAwake();if(!test){saveSession();driveStart($('destName').textContent)}$('resume').hidden=true;speak('Ruszamy');drawTrail();
+  keepAwake();warned=new Set();asked.clear();trip=createTripRecorder(Date.now());tripAt=null;tripMetres=0;warnRoad(true);if(!test){saveSession();driveStart($('destName').textContent)}$('resume').hidden=true;speak('Ruszamy');drawTrail();
 }
-function stop(){const testingWas=testing;if(!testing){clearSession();driveStop()}if(tierWaiting)setTimeout(applyTier,0);driving=testing=false;pin?.setDraggable?.(true);speed=0;document.body.classList.remove('nav');stageNow='';delete document.body.dataset.stage;$('go').textContent=route?'JEDŹ':'SZUKAJ';$('test').disabled=$('clear').disabled=!route;wake?.release().catch(()=>{});signalNow=null;if(!testingWas&&hasFix&&mode==='car')savePark(pos.slice());drawTrail();keep('navTrail',trail.points)}
-const openSearch=()=>{bus.close();document.body.classList.add('searching');document.body.classList.remove('open');$('q').focus()};
+function stop(){const testingWas=testing;if(driving&&!testing&&trip&&tripMetres>300){const t=summaryText(trip.finish(Date.now()));setTimeout(()=>ask({title:'Podsumowanie jazdy',text:t,yes:'OK',ms:30000}),600)}trip=null;$('section').hidden=true;$('events').hidden=true;if(!testing){clearSession();driveStop()}if(tierWaiting)setTimeout(applyTier,0);driving=testing=false;pin?.setDraggable?.(true);speed=0;document.body.classList.remove('nav');stageNow='';delete document.body.dataset.stage;$('go').textContent=route?'JEDŹ':'SZUKAJ';$('test').disabled=$('clear').disabled=!route;wake?.release().catch(()=>{});signalNow=null;if(!testingWas&&hasFix&&mode==='car')savePark(pos.slice());drawTrail();keep('navTrail',trail.points)}
+const openSearch=()=>{bus.close();document.body.classList.add('searching');document.body.classList.remove('open');$('q').value='';quick();$('q').focus()};
 $('open').onclick=openSearch;
 $('close').onclick=()=>{document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
-$('clear').onclick=()=>{stop();route=null;dest=null;showPin();follow=true;via=null;routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent='Nawigacja 3D';$('title').textContent='Wybierz cel';$('sub').textContent='Dotknij SZUKAJ';document.body.classList.remove('open')};
+$('clear').onclick=()=>{stop();$('share').hidden=true;route=null;dest=null;showPin();follow=true;via=null;routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='SZUKAJ';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent='Nawigacja 3D';$('title').textContent='Wybierz cel';$('sub').textContent='Dotknij SZUKAJ';document.body.classList.remove('open')};
 // karta: dotknięcie lub pociągnięcie w górę pokazuje dodatkowe opcje
 let grabY=null;
 $('head').onpointerdown=e=>{grabY=e.clientY;$('head').setPointerCapture(e.pointerId)};
@@ -1205,6 +1298,7 @@ function onFix(p){
   if(!lastFix||moved>4)lastFix={ll,t:p.timestamp};
   const turn=mode==='car'?reverseWatch({course:h,v,d:moved}):{reverse:false,heading:h};reversing=turn.reverse;h=turn.heading;
   speed=v;heading=h;pos=ll;
+  if(trip&&driving){const m=tripAt?hav(tripAt,ll):0;if(!tripAt||m>4||v<1){tripAt=m>4||!tripAt?ll:tripAt;tripMetres+=m>4?m:0;trip.sample(m>4?m:0,v,Date.now())}}
   if(mode==='car'){
     if(v>1.5&&trail.add(ll))saveTrail();
     const spot=parkWatch({ll,v,acc:p.coords.accuracy,t:p.timestamp});if(spot)savePark(spot.ll);
@@ -1364,7 +1458,7 @@ function drawRadar(){
   radarZoomNow+=(want-radarZoomNow)*.12;
   miniMap.jumpTo({center:shown,bearing:shownHeading,zoom:radarZoomNow,padding:{top:(cy-h/2)*2,bottom:0,left:0,right:0}});
   const items=[...poi.radar(CONFIG.radar.pois).map(x=>({p:x.p,key:x.p.join(),bg:x.bg,fg:x.fg,ring:'#ffffff88',text:x.text,shop:true})),
-    ...(route?.alerts||[]).filter(a=>a.at>alongNow-20&&a.at<alongNow+3000).slice(0,3).map(a=>({p:a.position,key:'a'+a.id,bg:'#ffd23f',fg:'#111',ring:'#111',text:a.camera?'📷':'✕'}))];
+    ...(route?.alerts||[]).filter(a=>a.at>alongNow-20&&a.at<alongNow+3000).filter(a=>a.kind!=='bump').slice(0,5).map(a=>({p:a.position,key:'a'+a.id,bg:ev.KINDS[a.kind].bg,fg:'#111',ring:'#111',text:ev.KINDS[a.kind].icon}))];
   if(dest)items.push({p:dest,key:'cel',bg:'#ff3d9e',fg:'#fff',ring:'#fff',text:'⚑'});
   if(parkSpot&&!driving)items.push({p:parkSpot.ll,key:'park',bg:'#1b4fa0',fg:'#fff',ring:'#fff',text:'P'});
   const spots=items.map(x=>({...x,s:ui.radarSpot(x.p,shown,shownHeading,radarZoomNow,[w,h],[w/2,cy])})).map(x=>({...x,x:x.s.x,y:x.s.y}));
@@ -1407,7 +1501,7 @@ requestAnimationFrame(frame);
 function applyTier(){
   if(driving){tierWaiting=true;return}tierWaiting=false;
   feat=flagsFor(ent.state.tier);photo=photoWish&&feat.photo;photoLabel();carLayer.auto?.setDetail(feat.carDetail);
-  $('quiet').hidden=!feat.stealth;if(!feat.stealth&&quietMode)setQuiet(false);if(!feat.weather)weather=null;else weatherAt=0;
+  $('quiet').hidden=!feat.stealth;if(!feat.stealth&&quietMode)setQuiet(false);weatherAt=0;
   $('proOpen').textContent=ent.state.tier==='pro'?'★ PRO'+(CONFIG.release?'':' (podgląd)'):'★ Wersja PRO';
   if(photo&&map.getSource('ground-sat')&&!map.getSource('ground-orto'))addGround();
   dropHome();cityAt=null;lookNow='';applyLook();poi.refresh();map.triggerRepaint();
