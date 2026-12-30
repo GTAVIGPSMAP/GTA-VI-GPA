@@ -13,6 +13,7 @@ export const CONFIG={
   lampsFill:true,            // ulice bez latarni w danych dostają je co ok. 40 m, z lekkim rozrzutem; false = tylko prawdziwe
   // Adresy usług w jednym miejscu. W wersji komercyjnej każdy ma wskazywać własny serwer (worker/api-proxy.js), nie publiczne instancje społeczności.
   services:{
+    tiles:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', // mapa na stronie „Przejazd na żywo”; przy dużym ruchu własne kafle
     overpass:['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'],
     regions:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/dane-osm', // własne kafle OSM (scripts/osm_kafle.py); w wydaniu własna domena, np. Cloudflare R2
     buses:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/',
@@ -33,7 +34,7 @@ export const CONFIG={
     roofs:400,               // dalej dach upraszczamy do jednej bryły
     lamps:75,                // z tylu metrów latarnie oświetlają ściany (najwyżej 6 naraz)
     // poziomy jakości: dpr = gęstość obrazu (iPhone ma 3), detail = zasięg detali; aplikacja sama schodzi niżej, gdy telefon nie nadąża
-    levels:[{dpr:2,detail:190},{dpr:1.6,detail:130},{dpr:1.25,detail:80}],
+    levels:[{dpr:2,detail:190},{dpr:1.6,detail:130},{dpr:1.25,detail:80},{dpr:1,detail:50}],
     growMs:300,farMs:1100,fadeMs:220,    // wyrastanie nowych budynków i drzew, przenikanie detali
     buildMs:6,buildTurnMs:3,  // ile ms na klatkę wolno budować miasto; w zakręcie mniej
     slowMs:38,fastMs:22        // 38 ms, bo tryb oszczędzania baterii w iPhonie sam ogranicza do 30 klatek

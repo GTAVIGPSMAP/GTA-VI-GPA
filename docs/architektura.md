@@ -201,3 +201,20 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - `voice.js`: treść komunikatów z pól trasy Mapboxa (`destinations`, `ref`, `name`, pasy). Najwyżej trzy zapowiedzi na manewr, bliskie manewry łączone. Nazw ulic nie odmieniamy.
 - Zgłoszenie z jednym głosem jest podpisane i czytane jako niepotwierdzone. Autor może je wycofać zaraz po wysłaniu.
 - `worker/zgloszenia/`: `authors` i `trust` do wstrzymywania urządzeń, panel `/admin` z sekretem `ADMIN_KEY`. Działający serwer buduje się z repo `GTAVIGPSMAP/zgloszenia`; zmiany w `index.js` trzeba skopiować do obu miejsc.
+
+## Płynność, własne dane, brak zasięgu, przejazd na żywo (v52)
+
+| Moduł | Rola |
+|---|---|
+| `grid.js`, `sectors.js` | duże siatki miasta dzielone na kwadraty 260 m, niewidoczne są pomijane |
+| `offline.js` | zapis trasy w toku (sessionStorage), punkty wzdłuż trasy, opis powrotu na trasę |
+| `live.js`, `jazda.js`, `jazda.html` | przejazd na żywo i strona dla osoby z linkiem |
+| `depart.js` | godziny wyjazdu z prognozą ruchu (`depart_at`) |
+
+- Dane: gałąź `dane-osm` (śląskie, 30.12.2026, 673 MB, 6029 kafli). Odświeżanie: Actions → Kafle OSM. Kolejny region w obecnym zadaniu zastąpi poprzedni, bo gałąź powstaje od nowa.
+- Region sprawdzamy po obecności kafli, nie po prostokącie. Przy granicy pytamy inne źródło, w wersji sklepowej bierzemy to, co mamy.
+- `regions.crop` przycina kafle do promienia z zapytania Overpass; `safe()` w `city.js` pomija pojedynczy wadliwy obiekt zamiast porzucać miasto.
+- Drzewa: pełna korona do 0,4 zasięgu detali, dalej bryła o czterokrotnie mniejszej liczbie trójkątów.
+- Postój: kamera stoi, więc mapy nie przerysowujemy co klatkę. „Oszczędzanie baterii” ogranicza do 30 klatek i trzeci poziom jakości.
+- Bez zasięgu: service worker trzyma bibliotekę Mapbox GL (kod, nie dane), a przy starcie bez sieci mapa dostaje puste tło, na którym rysujemy trasę i własne miasto.
+- Przejazd na żywo: `POST /j` (start, pos, end), `GET /j/<id>`. W bazie jest skrót identyfikatora i klucza, tylko ostatnie położenie, najdłużej 12 h. Mapa na `jazda.html` to publiczne kafle OSM; przy większym ruchu potrzebne własne.

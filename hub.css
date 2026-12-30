@@ -154,7 +154,7 @@ body[data-theme=day] #mini{border-color:rgba(23,27,32,.28)}
 /* czas jazdy ciężarówką */
 #duty{margin-top:12px;padding:9px 12px;border-radius:10px;background:var(--ui-bg-2);font-size:14px;font-weight:600}body.nav:not(.open) #duty:not([data-level=soon]):not([data-level=due]){display:none}#duty[data-level=soon]{background:var(--yellow);color:#171b20}#duty[data-level=due]{background:var(--red);color:#fff}body.planned:not(.nav) #duty:not([data-level]){display:none}
 body.glass.nav:not(.peek):not(.open) #duty{width:max-content;max-width:100%}
-#destPark{display:none;align-items:center;gap:12px;width:100%;min-height:50px;margin-top:10px;padding:0 12px;border-radius:12px;background:none;border:1px solid var(--ui-line);font-size:15px;text-align:left}#destPark span{flex:1}#destPark .ic{color:var(--ui-muted)}body.planned.car:not(.nav) #destPark{display:flex}
+#planTools{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}body.planned.car:not(.nav) #planTools{display:grid}#planTools button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 10px;border-radius:12px;background:none;border:1px solid var(--ui-line);font-size:15px}#planTools .ic{color:var(--ui-muted)}
 #events .rows>button{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:8px 2px;border:0;border-top:1px solid var(--ui-line);border-radius:0;background:none;color:var(--ui-text);text-align:left}
 /* ---------- pierwsze uruchomienie ---------- */
 #welcome{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#1b1f24;color:#f3f5f6;font-family:var(--ui-font)}
@@ -167,3 +167,7 @@ body.glass.nav:not(.peek):not(.open) #duty{width:max-content;max-width:100%}
 #welcome .foot{width:min(100%,480px);margin:0 auto;padding:12px 24px calc(20px + env(safe-area-inset-bottom));display:grid;gap:8px}#welcome .main{min-height:58px;border-radius:16px;font-size:19px;font-weight:700}#welcome .main:disabled{opacity:.6}#welcome .later{min-height:46px;background:none;color:#c4cbd3;font-size:16px}
 #welcome .dots{display:flex;gap:7px;justify-content:center;margin-bottom:8px}#welcome .dots i{width:8px;height:8px;border-radius:50%;background:#59636e}#welcome .dots .on{width:24px;border-radius:4px;background:#f3f5f6}
 @media (max-height:480px){#welcome .body{padding-top:calc(16px + env(safe-area-inset-top))}#welcome h1{font-size:24px;margin-bottom:14px}#welcome ul{gap:10px}#welcome .pick button{min-height:88px}}
+#events .rows>.best b{color:#12805c}body[data-theme=night] #events .rows>.best b{color:var(--turn)}
+#events .arrive{display:grid;gap:8px;padding:4px 2px 14px}#events .arrive label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px}#events .arrive input{height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--ui-line);background:var(--ui-bg-2);color:var(--ui-text);font:600 17px var(--ui-font)}#events .arrive b{font-size:16px;line-height:1.35}#events .arrive b:empty{display:none}
+#events .result{white-space:pre-line;font-size:15px;line-height:1.5;color:var(--ui-text);user-select:text;-webkit-user-select:text}#events>.main{width:100%;min-height:52px;margin-top:12px;border-radius:14px}
+#share.on{background:var(--turn);color:#142420}#share.on .ic{color:inherit}

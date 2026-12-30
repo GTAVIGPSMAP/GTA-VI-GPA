@@ -1,13 +1,19 @@
 // Własne kafle OpenStreetMap (scripts/osm_kafle.py) zamiast publicznego Overpassa, oraz paczki regionów do jazdy bez internetu.
 //   manifest.json: {v:1, wersja, bbox:[...], z:{okolica:14,punkty:11}, okolica:{x:[y...]}, punkty:{x:[y...]}, regiony:[{id,nazwa,bbox,bajty}]}
 //   okolica/<z>/<x>/<y>.json i punkty/...: {e:[[typ,id,tagi,[lon,lat]|[[lon,lat]...]]]}
-import {tilesAround,tileOf} from './buildings/tiles.js?v=51';
+import {tilesAround,tileOf} from './buildings/tiles.js?v=52';
 const DAY=864e5;
 export const unpackTile=j=>(j?.e||[]).map(([t,id,tags,g])=>{
   if(t==='e')return {type:'relation',id,tags,members:g.map(([role,lon,lat])=>({type:'node',role,lon,lat}))};
   if(t==='n')return {type:'node',id,tags,lon:g[0],lat:g[1]};
   const geometry=g.map(p=>({lon:p[0],lat:p[1]}));return t==='r'?{type:'relation',id,tags,geometry,members:[{role:'outer',geometry}]}:{type:'way',id,tags,geometry};
 });
+/** Kafle są kwadratowe i większe niż okolica, którą rysujemy: ulice i budynki do 600 m, reszta do `radius`. */
+export function crop(els,[lon,lat],radius=700){
+  const kx=Math.cos(lat*Math.PI/180)*111320,ky=110574,q=p=>[(p.lon-lon)*kx,(p.lat-lat)*ky];
+  const near=(g,r)=>{let a=q(g[0]);if(Math.hypot(...a)<r)return true;for(let i=1;i<g.length;i++){const b=q(g[i]),dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(a[0]+dx*t,a[1]+dy*t)<r)return true;a=b}return false};
+  return els.filter(e=>{const t=e.tags||{},r=t.highway&&e.type!=='node'||t.building||t.railway?Math.min(600,radius):radius;return near(e.geometry||[e],r)});
+}
 export function createRegions({base,cache,packs=null,fetchJson,edge=true}){
   let failed=0;
   const manifest=async()=>{
@@ -36,7 +42,13 @@ export function createRegions({base,cache,packs=null,fetchJson,edge=true}){
   return {
     manifest,
     /** null = okolica poza naszymi danymi. */
-    async area(origin,radius=700){const m=await manifest();return covers(m,origin)?collect(m,'okolica',tilesAround(origin,radius,m.z.okolica)):null},
+    async area(origin,radius=700){const m=await manifest();return covers(m,origin)?crop(await collect(m,'okolica',tilesAround(origin,radius,m.z.okolica)),origin,radius):null},
+    /** Pobranie na zapas: okolice wzdłuż trasy lądują w pamięci telefonu. Po kolei, żeby nie zabierać łącza mapie. */
+    async stock(line,{radius=700,max=90,go=()=>true}={}){
+      const m=await manifest();if(!m)return 0;const want=new Map();
+      for(const p of line)for(const t of tilesAround(p,radius,m.z.okolica))if(has(m,'okolica',t))want.set(t.join(),t);
+      let n=0;for(const t of [...want.values()].slice(0,max)){if(!go())break;try{await tile(m,'okolica',t);n++}catch(e){break}}return n;
+    },
     /** Miejsca i ostrzeżenia wzdłuż linii (albo wokół jednego punktu). */
     async points(line,radius=1500){
       const m=await manifest();if(!(edge?line.filter(p=>!covers(m,p)).length<=line.length*.1&&covers(m,line[0]):line.some(p=>covers(m,p))))return null; // edge: jest inne źródło na resztę trasy

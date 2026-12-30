@@ -1,28 +1,33 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=51';
-import {offset as offsetOf} from './roadgeom.js?v=51';
-import {laneInfo} from './lanes.js?v=51';
-import {arrowShape,arrowSpots} from './arrows.js?v=51';
-import {parseSign,mountSign} from './signs.js?v=51';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=51';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=51';
-import {CONFIG} from './config.js?v=51';
-import {verifyBuilding} from './buildings/verify.js?v=51';
-import {pitchedRoof,inset} from './roofs.js?v=51';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=51';
-import {osmBuildings} from './buildings/providers/osm.js?v=51';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=52';
+import {offset as offsetOf} from './roadgeom.js?v=52';
+import {laneInfo} from './lanes.js?v=52';
+import {arrowShape,arrowSpots} from './arrows.js?v=52';
+import {parseSign,mountSign} from './signs.js?v=52';
+import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=52';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=52';
+import {CONFIG} from './config.js?v=52';
+import {verifyBuilding} from './buildings/verify.js?v=52';
+import {pitchedRoof,inset} from './roofs.js?v=52';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=52';
+import {osmBuildings} from './buildings/providers/osm.js?v=52';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=51';
-import {makeTrees,treeHint} from './trees.js?v=51';
-import {LIGHT} from './atmosphere.js?v=51';
-import {brandOf,isShop} from './brands.js?v=51';
-import {makeCars} from './traffic.js?v=51';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=52';
+import {splitMesh} from './sectors.js?v=52';
+import {makeTrees,treeHint} from './trees.js?v=52';
+import {LIGHT} from './atmosphere.js?v=52';
+import {brandOf,isShop} from './brands.js?v=52';
+import {makeCars} from './traffic.js?v=52';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
+/** Jeden nietypowy obiekt nie może zabrać całego miasta. */
+const safe=(f,...a)=>{try{return f(...a)}catch(e){console.warn('[miasto] pominięty obiekt',f.name,e.message)}};
+/** Prostokąt opisany na budynku, z osią u. */
+const boxOf=o=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[o.c[0]+o.u[0]*a*o.len/2-o.u[1]*b*o.wid/2,o.c[1]+o.u[1]*a*o.len/2+o.u[0]*b*o.wid/2]);
 export {brandOf};
 export const overpassQuery=(lng,lat,r=700)=>{
   const a=`(around:${r},${lat},${lng})`;
@@ -609,13 +614,13 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     if(Math.hypot(...centroid(ring))>(worship||medical(tags)?600:420))continue;
     if(medical(tags)){ // obrys budynku albo całego terenu szpitala
       const found=tags.building?[houseAt(centroid(ring))].filter(Boolean):insideRing(ring).filter(h=>h.a>120).slice(0,6);
-      found.forEach((h,i)=>{if(!used.has(h)){hospital(h,medName(tags));if(i)used.add(h)}});continue;
+      found.forEach((h,i)=>{if(!used.has(h)){safe(hospital,h,medName(tags));if(i)used.add(h)}});continue;
     }
-    if(worship&&!tags.building){const h=insideRing(ring)[0];if(h&&h.a>150){used.add(h);church(h.p,h.h,h)}continue}
-    if(tags.leisure==='pitch')pitch(ring,tags);
-    else if(tags.amenity==='parking')parking(ring,tags,'way/'+e.id);
+    if(worship&&!tags.building){const h=insideRing(ring)[0];if(h&&h.a>150){used.add(h);safe(church,h.p,h.h,h)}continue}
+    if(tags.leisure==='pitch')safe(pitch,ring,tags);
+    else if(tags.amenity==='parking')safe(parking,ring,tags,'way/'+e.id);
     else if(tags.amenity==='place_of_worship'&&tags.building||/^(church|chapel)$/.test(tags.building)){
-      const c=centroid(ring),h=houseAt(c);if(h&&used.has(h))continue;if(h)used.add(h);church(ring,h?h.h:9,h);
+      const c=centroid(ring),h=houseAt(c);if(h&&used.has(h))continue;if(h)used.add(h);safe(church,ring,h?h.h:9,h);
     }else if(isShop(tags))shops.push({p:centroid(ring),ring,tags,ref:'way/'+e.id});
   }
   // markety najpierw, żeby budynek przejęła duża sieć
@@ -685,7 +690,6 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       put(y2,H,1,layerOf(style,2));
     }
   }
-  const boxOf=o=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[o.c[0]+o.u[0]*a*o.len/2-o.u[1]*b*o.wid/2,o.c[1]+o.u[1]*a*o.len/2+o.u[0]*b*o.wid/2]);
   const roofColour=new THREE.Color(),gableColour=new THREE.Color();
   function chimney(D,x,z,u,y0,y1){D.box(x,z,u,.95,.6,y0,y1,'#8a4a3a');D.box(x,z,u,1.1,.74,y1,y1+.12,'#6d6660');D.box(x,z,u,.5,.25,y1+.12,y1+.3,'#2a2725')}
   /* dach: spadzisty z generatora albo płaski z attyką; strop zawsze zamyka bryłę */
@@ -1261,7 +1265,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     glowEye.value.set(ex,ey,ez);haze.hazeEye.value.set(x,ey,z);
     for(const e of [sheen.uniforms.eye.value,walls.material.uniforms.eye.value])e.set(ex,ey,ez);
     if(lodAt&&Math.hypot(x-lodAt[0],z-lodAt[1])<4&&lodAt[2]===radius)return;
-    lodAt=[x,z,radius];
+    lodAt=[x,z,radius];trees.lod(x,z,radius*.4);
     for(const c of chunks){const d=Math.hypot(c.c[0]-x,c.c[1]-z)-LOD.cell*.7;c.on=d<radius+(c.on?15:0)} // zapas, żeby nie migało na granicy
     const list=walls.material.uniforms.lamps.value,best=heads.map(p=>[Math.hypot(p[0]-x,p[1]-z),p]).sort((a,b)=>a[0]-b[0]);
     // ostatnia lampa ma już zerową siłę, więc zmiana składu nie powoduje skoku światła
@@ -1299,6 +1303,8 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   };
   const lngLat=r=>r.map(([x,z])=>[origin[0]+x/kx,origin[1]-z/ky]);
   const ll=p=>[origin[0]+p[0]/kx,origin[1]-p[1]/ky];
+  // duże siatki dzielimy na kwadraty, żeby karta graficzna nie liczyła miasta za plecami kierowcy
+  let pieces=0;for(const m of [...group.children])if(m.isMesh&&!m.isInstancedMesh&&!m.frustumCulled&&!chunks.some(c=>c.mesh===m)){pieces+=splitMesh(m);yield}
   return {group,nearestBuilding,setCar,setGround,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,ha:s.ha,hb:s.hb,bridge:s.bridge,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),audit,pick,stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
 }
 

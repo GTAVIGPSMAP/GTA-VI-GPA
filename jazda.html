@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Przejazd na żywo</title>
+<style>
+@font-face{font-family:"Fira Sans";font-weight:400;font-display:swap;src:url(assets/fonts/fira-sans-medium.woff) format("woff")}@font-face{font-family:"Fira Sans";font-weight:600;font-display:swap;src:url(assets/fonts/fira-sans-semibold.woff) format("woff")}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden}body{font-family:"Fira Sans",system-ui,sans-serif;background:#dfe3e6;color:#171b20;display:flex;flex-direction:column}
+#map{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}#tiles,#marks{position:absolute;left:50%;top:50%}#tiles img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none}
+#car{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;background:#d81b72;border:4px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.35);display:grid;place-items:center}#car svg{width:26px;height:26px;fill:#fff}
+#credit{position:absolute;right:0;bottom:0;padding:3px 8px;background:rgba(255,255,255,.85);font-size:12px;color:#333}#credit a{color:inherit}
+#zoom{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));display:grid;gap:8px}#zoom button{width:48px;height:48px;border:0;border-radius:14px;background:#fff;color:#171b20;font:600 24px "Fira Sans",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer}
+#card{padding:20px 20px calc(22px + env(safe-area-inset-bottom));background:#fff}#card h1{font-size:18px;font-weight:600;overflow-wrap:anywhere}#when{display:block;margin-top:4px;font-size:44px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}#left{font-size:17px;margin-top:2px}#age{font-size:15px;margin-top:10px;color:#4c5661}#age.old{color:#a8480a;font-weight:600}
+[hidden]{display:none!important}button:focus-visible,a:focus-visible{outline:3px solid #1257a5;outline-offset:2px}
+@media (prefers-color-scheme:dark){#card{background:#1b1f24;color:#f3f5f6}#age{color:#b4bdc7}#age.old{color:#ffc53d}body{background:#1b1f24}}
+@media (orientation:landscape) and (max-height:500px){body{flex-direction:row-reverse}#card{width:280px;overflow:auto}}
+</style></head><body>
+<main id="map" aria-label="Mapa z pozycją auta"><div id="tiles"></div><div id="marks"><div id="car" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21l-8-4.500L4 21z"/></svg></div></div>
+<div id="zoom"><button id="in" aria-label="Przybliż">+</button><button id="out" aria-label="Oddal">−</button><button id="back" aria-label="Pokaż auto" hidden>◎</button></div><div id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">autorzy OpenStreetMap</a></div></main>
+<section id="card" aria-live="polite"><h1 id="name">Szukam przejazdu…</h1><b id="when"></b><p id="left"></p><p id="age"></p></section>
+<script type="module">
+import {CONFIG} from './config.js?v=52';
+import {view,ageText,leftText} from './jazda.js?v=52';
+const $=id=>document.getElementById(id),id=location.hash.slice(1),api=CONFIG.services.reports,tiles=new Map();
+let z=15,centre=null,follow=true,last=null,over=false,offset=0;
+function draw(){
+  if(!centre)return;const w=$('map').clientWidth,h=$('map').clientHeight,v=view(centre,z,w,h),seen=new Set();
+  for(const t of v.tiles){const k=`${z}/${t.x}/${t.y}`;seen.add(k);let e=tiles.get(k);if(!e){e=new Image();e.alt='';e.decoding='async';e.src=CONFIG.services.tiles.replace('{z}',z).replace('{x}',t.x).replace('{y}',t.y);tiles.set(k,e);$('tiles').append(e)}e.style.transform=`translate(${t.left}px,${t.top}px)`}
+  for(const [k,e] of tiles)if(!seen.has(k)){e.remove();tiles.delete(k)}
+  if(last){const p=v.at(last.ll);$('car').hidden=false;$('car').style.transform=`translate(${p[0]}px,${p[1]}px) rotate(${last.heading||0}deg)`}else $('car').hidden=true;$('back').hidden=follow||!last;
+}
+function end(title,text){over=true;last=null;$('name').textContent=title;$('when').textContent='';$('left').textContent=text;$('age').textContent='';draw()}
+function show(){
+  if(!last||over)return;$('name').textContent=last.name?'Jedzie do: '+last.name:'Przejazd na żywo';
+  $('when').textContent=last.eta?new Date(last.eta).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}):'';$('left').textContent=leftText(last);
+  const age=Date.now()+offset-last.t;$('age').textContent=ageText(age);$('age').classList.toggle('old',age>120000);
+}
+async function poll(){
+  if(over||document.hidden)return;
+  try{
+    const r=await fetch(api+'/j/'+id,{cache:'no-store'});if(r.status===404)return end('Ten przejazd się zakończył','Link nie jest już aktywny.');if(!r.ok)throw Error(r.status);
+    const j=await r.json(),d=Date.parse(r.headers.get('Date')||'');if(d)offset=d-Date.now();
+    if(j.state!=='go')return end(j.state==='arrived'?'Kierowca jest na miejscu':'Kierowca zakończył udostępnianie',j.state==='arrived'?'Dojechał o '+new Date(j.t).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})+'.':'');
+    last=j;if(follow||!centre)centre=j.ll;draw();show();
+  }catch(e){if(!last)$('name').textContent='Nie mogę połączyć się z serwerem. Próbuję dalej…'}
+}
+if(!/^[0-9a-f]{32}$/.test(id)||!api)end('Ten link jest niepełny','Poproś o wysłanie go jeszcze raz.');else{poll();setInterval(poll,15000);setInterval(show,5000);document.addEventListener('visibilitychange',poll)}
+const zoom=d=>{z=Math.max(6,Math.min(18,z+d));draw()};$('in').onclick=()=>zoom(1);$('out').onclick=()=>zoom(-1);$('back').onclick=()=>{follow=true;if(last)centre=last.ll;draw()};addEventListener('resize',draw);
+let grab=null;$('map').addEventListener('pointerdown',e=>{if(e.target.closest('button,a')||!centre)return;grab=[e.clientX,e.clientY,centre];$('map').setPointerCapture(e.pointerId)});
+$('map').addEventListener('pointermove',e=>{if(!grab)return;const dx=e.clientX-grab[0],dy=e.clientY-grab[1];if(Math.hypot(dx,dy)<6)return;follow=false;centre=view(grab[2],z,1,1).move(-dx,-dy);draw()});
+for(const t of ['pointerup','pointercancel'])$('map').addEventListener(t,()=>grab=null);
+</script></body></html>
