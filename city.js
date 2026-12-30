@@ -1,24 +1,24 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=61';
-import {offset as offsetOf} from './roadgeom.js?v=61';
-import {laneInfo} from './lanes.js?v=61';
-import {arrowShape,arrowSpots} from './arrows.js?v=61';
-import {parseSign,mountSign} from './signs.js?v=61';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=61';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=61';
-import {CONFIG} from './config.js?v=61';
-import {verifyBuilding} from './buildings/verify.js?v=61';
-import {pitchedRoof,inset} from './roofs.js?v=61';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=61';
-import {osmBuildings} from './buildings/providers/osm.js?v=61';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=62';
+import {offset as offsetOf} from './roadgeom.js?v=62';
+import {laneInfo} from './lanes.js?v=62';
+import {arrowShape,arrowSpots} from './arrows.js?v=62';
+import {parseSign,mountSign} from './signs.js?v=62';
+import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=62';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=62';
+import {CONFIG} from './config.js?v=62';
+import {verifyBuilding} from './buildings/verify.js?v=62';
+import {pitchedRoof,inset} from './roofs.js?v=62';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=62';
+import {osmBuildings} from './buildings/providers/osm.js?v=62';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=61';
-import {splitMesh} from './sectors.js?v=61';
-import {makeTrees,treeHint} from './trees.js?v=61';
-import {LIGHT} from './atmosphere.js?v=61';
-import {brandOf,isShop} from './brands.js?v=61';
-import {makeCars} from './traffic.js?v=61';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=62';
+import {splitMesh} from './sectors.js?v=62';
+import {makeTrees,treeHint} from './trees.js?v=62';
+import {LIGHT} from './atmosphere.js?v=62';
+import {brandOf,isShop} from './brands.js?v=62';
+import {makeCars} from './traffic.js?v=62';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -116,12 +116,12 @@ const texCache=new Map();let texAge=0;
 // napisy z okolic, które zostały za nami, nie mogą zapełniać pamięci telefonu
 const touch=t=>{t.userData.age=texAge;return t};
 function dropOldTextures(){for(const [k,t] of texCache)if((t.userData.age??texAge)<texAge-2){t.dispose();texCache.delete(k)}}
-function textTex(text,bg,fg){
-  const key=text+bg+fg;if(texCache.has(key))return touch(texCache.get(key));
+function textTex(text,bg,fg,line=''){
+  const key=text+bg+fg+line;if(texCache.has(key))return touch(texCache.get(key));
   const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.scale(.5,.5);
-  x.fillStyle=bg;x.fillRect(0,0,512,128);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle=bg;x.fillRect(0,0,512,128);if(line){x.fillStyle=line;x.fillRect(0,114,512,14)}x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
   let size=92;do{x.font=`900 ${size}px -apple-system,Arial,sans-serif`;size-=4}while(x.measureText(text).width>470&&size>20);
-  x.fillText(text,256,70);
+  x.fillText(text,256,line?62:69);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;texCache.set(key,touch(t));return t;
 }
 function c12Tex(){
@@ -158,8 +158,10 @@ function sign(group,x,y,z,n,w,h,tex){
 }
 
 /* ---------- rodzaj budynku (wygląd elewacji: facade.js) ---------- */
+const FOODBIG=/^(supermarket|convenience|doityourself|furniture|electronics|department_store|sports|variety_store|chemist|wholesale|pet)$/;
 export function styleOf(h){
   const t=h.type||'',o=h.o;
+  if(h.market)return 'market';
   if(h.trade&&h.a>=45&&h.h<=11.5&&!/^(house|detached|semidetached_house|apartments|residential|terrace)$/.test(t))return 'hala'; // teren handlowy albo przemysłowy: płaskie pawilony, nie domki
   if(/industrial|warehouse|retail|commercial|supermarket|hangar|manufacture/.test(t))return 'hala';
   if(/garage|garages|shed|hut|roof|carport/.test(t)||h.a<45||h.h<3.2)return 'garaz';
@@ -330,7 +332,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     const list=edges(house.p).filter(e=>e.l>3),marks=house.marks||=[];if(!list.length||marks.length>=(house.a>2500?9:4))return;
     const big=(house.a>400||house.livery===b)&&!marks.length&&!b.generic,e=big?list.sort((x,y)=>nearRoad(x.m).d-x.l*.4-(nearRoad(y.m).d-y.l*.4))[0]:list.sort((x,y)=>segDist(pt,x.a,x.b).d-segDist(pt,y.a,y.b).d)[0];
     if(!big&&house.a>1500&&segDist(pt,e.a,e.b).d>14)return; // lokal w głębi galerii: z ulicy go nie widać
-    const H=low(house)?house.h:house.h+.7,u=[(e.b[0]-e.a[0])/e.l,(e.b[1]-e.a[1])/e.l],w=Math.min(e.l*.7,big?10:4.6),h=Math.min(w/4.5,H*.4,1.8),s=big?e.l/2:clamp((pt[0]-e.a[0])*u[0]+(pt[1]-e.a[1])*u[1],w/2,e.l-w/2);
+    const H=low(house)&&!house.market?house.h:house.h+.7,wide=big&&house.market&&house.a>1500,u=[(e.b[0]-e.a[0])/e.l,(e.b[1]-e.a[1])/e.l],w=Math.min(e.l*.7,wide?14:big?10:4.6),h=Math.min(w/4.5,H*.4,wide?2.8:1.8),s=big?e.l/2:clamp((pt[0]-e.a[0])*u[0]+(pt[1]-e.a[1])*u[1],w/2,e.l-w/2);
     const x=e.a[0]+u[0]*s+e.n[0]*.3,z=e.a[1]+u[1]*s+e.n[1]*.3,y=Math.max(h/2+.3,Math.min(big?H-.35-h/2:3.1,H-.25-h/2));
     if(marks.some(m=>Math.hypot(m[0]-x,m[1]-z)<(m[2]+w)/2+.3&&Math.abs(m[3]-y)<1.6))return;
     marks.push([x,z,w,y]);signsLeft--;audit.colours.signs++;sign(group,x,y,z,e.n,w,h,textTex(b.name,b.bg,b.fg));
@@ -634,8 +636,9 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       if(s.tags.amenity==='fuel')continue; // stację pokazuje wiata z obrysu
       const h=s.house;if(!h||used.has(h)||b.generic&&!b.named)continue;
       // cały budynek należy do sieci: ściany i pas pod dachem w jej barwach
-      const own=!low(h)&&!b.generic&&!b.mall&&!h.livery&&(tenants.get(h)===1&&h.a<14000&&h.h<11||/^(supermarket|doityourself|furniture)$/.test(s.tags.shop)&&s.ring&&h.a<14000&&h.h<11);
-      if(own&&look.signs){h.livery=b;if(!h.tags?.['building:colour'])h.colour=b.wall;h.brick=false;if(!h.tags?.['roof:shape'])h.trade=true;audit.colours.brand++}
+      const own=!b.generic&&!b.mall&&!h.livery&&(tenants.get(h)===1&&h.a<14000&&h.h<11||/^(supermarket|doityourself|furniture)$/.test(s.tags.shop)&&s.ring&&Math.abs(area(s.ring))>h.a*.55&&h.a<14000&&h.h<11);
+      if(own&&look.signs){h.livery=b;if(!h.tags?.['building:colour'])h.colour=b.wall;h.brick=false;if(!h.tags?.['roof:shape'])h.trade=true;h.market=h.shop=FOODBIG.test(s.tags.shop||'');audit.colours.brand++}
+      if(b.mall&&s.tags.shop==='mall'&&!h.livery&&!h.mall&&!h.brick&&!h.tags?.historic&&!h.tags?.heritage&&!h.tags?.['building:material']&&h.a>1500&&h.h<32){h.mall=h.market=h.shop=true;if(!h.tags?.['building:colour'])h.colour=b.wall}
       if(++step%6===0)yield;plaque(s.p,h,b);continue;
     }
     if(s.tags.amenity==='fuel'){fuelStation(s.p,s.ring,b);continue}
@@ -678,13 +681,12 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     wallColour.set(h.colour&&!h.brick?h.colour:S.walls[v%S.walls.length]);trimColour.set(S.trims[(seed+v)%S.trims.length]);
     const y1=part.ground,y2=H-part.top;let run=seed%4;
     // witryna na ścianie od ulicy
-    const street=h.shop?edges(h.p).filter(e=>e.l>3).sort((a,b)=>nearRoad(a.m).d-nearRoad(b.m).d)[0]:null;
+    const street=h.shop?edges(h.p).filter(e=>e.l>3).sort((a,b)=>h.market?nearRoad(a.m).d-a.l*.4-nearRoad(b.m).d+b.l*.4:nearRoad(a.m).d-nearRoad(b.m).d)[0]:null;
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.2)continue;
       const k=1,u0=run/4,n=Math.round(l/S.bay),u1=u0+Math.max(1,n)/4;run=(run+Math.max(1,n))%4;
       // bardzo krótka ściana (załamanie obrysu) dostaje sam tynk, nie ściśnięte okno
-      const plain=h.windows===false||l<S.bay*.55,put=(y,yy,vv,layer,T=trimColour)=>plain?facades.quad(a,b,y,yy,.002,.02,.02,layerOf(style,1),wallColour,T,seed,0,k):facades.quad(a,b,y,yy,u0,u1,vv,layer,wallColour,T,seed+i%3,S.lit,k);
-      const shop=street&&Math.hypot((a[0]+b[0])/2-street.m[0],(a[1]+b[1])/2-street.m[1])<.2;
+      const shop=street&&Math.hypot((a[0]+b[0])/2-street.m[0],(a[1]+b[1])/2-street.m[1])<.2,plain=h.windows===false&&!shop||l<S.bay*.55,put=(y,yy,vv,layer,T=trimColour)=>plain?facades.quad(a,b,y,yy,.002,.02,.02,layerOf(style,1),wallColour,T,seed,0,k):facades.quad(a,b,y,yy,u0,u1,vv,layer,wallColour,T,seed+i%3,S.lit,k);
       put(0,y1,1,shop?SHOP_LAYER:layerOf(style,0),shop?shopTrim:trimColour);
       if(part.floors)put(y1,y2,part.floors,layerOf(style,1));
       put(y2,H,1,layerOf(style,2));
@@ -755,7 +757,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   for(const h of near){
     if(used.has(h))continue;
     if(++step%2===0)yield;
-    if(low(h)){outline(h.p,h.h);kinds.obrys=(kinds.obrys||0)+1;continue}
+    if(low(h)&&!(h.livery&&h.market)){if(h.livery){const b=h.livery,t=Math.min(1,h.h*.26);solid.prism(h.p,0,h.h-t,b.wall,null);solid.prism(grow(h.p,.12),h.h-t,h.h,b.band,'#77797b')}else outline(h.p,h.h);kinds.obrys=(kinds.obrys||0)+1;continue}
     const r=spot(h.c[0],h.c[1],3),r2=spot(h.c[1],h.c[0],3);
     const style=styleOf(h);kinds[style]=(kinds[style]||0)+1;
     if(style==='garaz'){solid.prism(grow(h.p,.15),0,h.h+.7,h.colour||['#b9a9a2','#a6a49e','#c2b49a'][r*3|0],h.roofColour||'#66645f');continue}

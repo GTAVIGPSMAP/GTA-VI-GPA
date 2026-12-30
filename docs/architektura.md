@@ -85,7 +85,7 @@ Dane mają zwykle tylko obrys całego placu. Gdy podłożem jest zdjęcie lotnic
 ## Kolory (v36)
 
 - `roofcolor.js`: kolor dachu odczytany z ortofotomapy GUGiK (jedno zdjęcie okolicy, w wątku roboczym, wynik w cache 90 dni); tag `roof:colour` ma pierwszeństwo.
-- `brands.js`: barwy ok. 80 sieci (przybliżone, bez logotypów). Budynek zajęty przez jedną sieć dostaje jej ściany i pas pod dachem, pozostałe lokale szyld na najbliższej ścianie.
+- `brands.js`: barwy ok. 170 sieci, każda tylko w swojej branży (przybliżone, bez logotypów). Budynek zajęty przez jedną sieć dostaje jej ściany i pas pod dachem, pozostałe lokale szyld na najbliższej ścianie.
 - Ściany: `building:colour`, potem barwy sieci, potem odcień neutralny. Z góry ich nie widać, więc nie da się ich odczytać ze zdjęcia.
 
 ## Pusta jezdnia (v37)

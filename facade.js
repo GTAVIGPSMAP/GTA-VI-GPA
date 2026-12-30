@@ -13,6 +13,7 @@ export const STYLES={
   kamienica:{walls:['#c4a07a','#b08780','#a89a88','#9ca3a6','#cbb89a','#b7a27f'],trims:['#eadfca','#d8cdbb'],bay:2.8,floor:3.4,ground:3.9,top:1,lit:.32,roofs:['#74433a','#4f4a4a']},
   hala:{walls:['#cfc8c4','#b9bfc9','#d6c2ae','#aeb6b9'],trims:['#7d8790','#4f6d8a'],bay:5,floor:4,ground:4.2,top:.8,lit:.12,roofs:['#66686a']},
   szpital:{walls:['#f1efeb'],trims:['#9fb8c9'],bay:3,floor:3.2,ground:3.4,top:.9,lit:.6,roofs:['#a4a5a6']},
+  market:{walls:['#d9d8d4'],trims:['#6f767d'],bay:5,floor:4.2,ground:3.7,top:.6,lit:.25,roofs:['#77797b']}, // market albo galeria: gładkie płyty, bez bram magazynowych
 };
 const NAMES=Object.keys(STYLES),SHOP=NAMES.length*3;
 export const layerOf=(style,part)=>NAMES.indexOf(style)*3+part; // 0 parter, 1 piętro, 2 zwieńczenie
@@ -45,6 +46,7 @@ function draw(){
     for(let i=0;i<260;i++)R(WALL(.93+rnd()*.12),rnd()*W|0,rnd()*H|0,2+rnd()*10|0,1+rnd()*3|0); // nierówny tynk
     if(name==='cegla'||name==='familok'&&part===0)for(let r=0;r<H;r+=8){R(WALL(1.16),0,r,W,1);for(let i=(r/8%2)*8;i<W;i+=16){R(WALL(1.14),i,r,1,8);if(rnd()<.4)R(WALL(.82+rnd()*.3),i+1,r+1,15,7)}}
     if(name==='hala')for(let i=0;i<W;i+=8)R(WALL(.88),i,0,2,H);
+    if(name==='market'){for(let i=0;i<W;i+=PX/2)R(WALL(.8),i,0,2,H);R(WALL(.84),0,H/2,W,2)}
     if(name==='kamienica'&&part===0)for(let r=0;r<H;r+=21){R(WALL(.78),0,r,W,2);R(WALL(1.1),0,r+2,W,1)} // boniowanie
   }
   // okno we wnęce: opaska, cień nadproża, skrzydła, parapet
@@ -68,11 +70,12 @@ function draw(){
   const put=(name,part,layer)=>{
     skin(name,part);
     if(part===2){ // gzyms albo attyka
-      R(TRIM(name==='blok'||name==='hala'?.8:1.1),0,0,W,name==='domek'?18:30);R(WALL(.55),0,name==='domek'?18:30,W,10);
+      R(TRIM(name==='blok'||name==='hala'||name==='market'?.8:1.1),0,0,W,name==='domek'?18:30);R(WALL(.55),0,name==='domek'?18:30,W,10);
       if(name==='kamienica')for(let i=0;i<W;i+=16)R(TRIM(.86),i,40,9,16);
       if(name==='cegla')for(let i=0;i<W;i+=16)R(WALL(.72),i,42,8,22);
     }else for(let i=0;i<BAYS;i++){
       const l=i*PX;
+      if(name==='market'){if(part&&i%2)window_(l+12,36,104,44,{panes:4});continue}
       if(name==='hala'){part?window_(l+18,26,92,30,{panes:4}):i===1?(R(TRIM(.7),l+14,24,100,104),[...Array(9)].forEach((_,k)=>R(TRIM(.55),l+14,24+k*12,100,2))):window_(l+18,30,92,34,{panes:4});continue}
       if(part===0&&i===2&&/kamienica|blok|szpital/.test(name)){door(l+36,22,56);if(name==='blok')R(TRIM(.7),l+20,10,88,9);continue}
       if(name==='blok'){

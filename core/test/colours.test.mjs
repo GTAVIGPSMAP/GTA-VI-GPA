@@ -19,10 +19,18 @@ test('położenie: budynek trafia we właściwy piksel zdjęcia', async () => {
   assert.match(asked, /WIDTH=1024&HEIGHT=1024/); assert.ok(rgb(out.a)[0] > 180);
 });
 test('barwy sieci i lokali', () => {
-  assert.equal(brandOf({ shop: 'supermarket', name: 'Auchan' }).band, '#d9001b');
-  assert.equal(brandOf({ shop: 'doityourself', brand: 'Castorama' }).name, 'CASTORAMA');
+  assert.equal(brandOf({ shop: 'supermarket', name: 'Auchan' }).band, '#d6180b');
+  assert.equal(brandOf({ shop: 'doityourself', brand: 'Castorama' }).name, 'Castorama');
   assert.equal(brandOf({ shop: 'mall', name: 'Galeria Orlen Park' }).mall, true);
   assert.equal(brandOf({ shop: 'clothes', name: 'U Basi' }).generic, true);
-  assert.equal(brandOf({ office: 'company', name: 'Orlen Projekt' }).name, 'ORLEN PROJEKT');
+  assert.equal(brandOf({ office: 'company', name: 'Orlen Projekt' }).name, 'Orlen Projekt');
   assert.deepEqual([isShop({ shop: 'vacant' }), isShop({ office: 'company' }), isShop({ craft: 'carpenter', name: 'Stolarz' })], [false, false, true]);
+});
+test('sieci: właściwe barwy i tylko we własnej branży', () => {
+  const n = (t) => brandOf(t), g = (t) => !!brandOf(t).generic;
+  assert.deepEqual([n({ shop: 'supermarket', name: 'Dino' }).bg, n({ shop: 'supermarket', name: 'Dino' }).fg], ['#d50f1e', '#ffffff']);
+  assert.ok(g({ shop: 'clothes', name: 'Dino' }) && g({ shop: 'hairdresser', name: 'Agata' }) && g({ shop: 'optician', name: 'Agata Salon Optyczny' }) && g({ shop: 'beauty', name: 'Beauty House' }) && g({ amenity: 'restaurant', name: 'Orange' }) && g({ shop: 'clothes', name: 'House of Bikes' }));
+  assert.equal(n({ shop: 'convenience', name: 'Sklep Spożywczy Lewiatan' }).name, 'Lewiatan'); assert.equal(n({ shop: 'convenience', brand: 'Żabka', name: 'Żabka Nano' }).name, 'żabka'); assert.equal(n({ shop: 'convenience', brand: 'Carrefour Express' }).bg, '#1e8a3c');
+  assert.equal(n({ amenity: 'bank', name: 'Santander Bank Polska' }).name, 'Erste'); assert.equal(n({ amenity: 'bank', brand: 'Santander Consumer Bank' }).bg, '#ec0000'); assert.equal(n({ amenity: 'bank', brand: 'PKO BP' }).name, 'PKO Bank Polski');
+  assert.equal(n({ amenity: 'fuel', brand: 'Orlen' }).name, 'ORLEN'); assert.equal(n({ shop: 'mall', name: 'Galeria Krakowska' }).name, 'Galeria Krakowska'); assert.equal(n({ office: 'insurance', name: 'PZU' }).bg, '#003574'); assert.equal(n({ shop: 'bakery', name: 'Piekarnia Cukiernia Jan Kowalski i Synowie' }).name, 'Piekarnia Cukiernia Jan');
 });
