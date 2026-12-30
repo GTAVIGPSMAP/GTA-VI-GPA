@@ -200,3 +200,11 @@ body.nav[data-theme=day] #mini{--radar-glass:rgba(20,27,51,.86)}
 #inspect button,#inspect a{display:inline-block;margin:4px 8px 0 0;padding:9px 12px;border-radius:10px;border:0;background:#ffffff1c;color:#f2f4f7;text-decoration:none;font:600 13px var(--ui-font)}
 #destPin{width:40px;height:52px;cursor:grab;filter:drop-shadow(0 4px 6px #0008);touch-action:none}#destPin svg{display:block;width:100%;height:100%}
 #status{color:#fff!important} /* pasek jest zawsze ciemny */
+
+#resume{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(74px + env(safe-area-inset-top));max-width:86vw;padding:12px 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--ui-shadow)}
+#resume[hidden]{display:none}
+/* skala: małe telefony, tablety i ekrany samochodowe; powiększony tekst systemowy nie rozpycha HUD-u */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:350px){#top .pill span{display:none}#kmh{font-size:26px}#go{padding:0 12px}}
+@media (min-width:900px) and (min-height:600px){body{--radar-w:260px;--radar-h:170px}#bottom,#panel{max-width:560px}}
+@media (orientation:landscape) and (max-height:380px){#extra button,#opts button{min-height:32px}#results{max-height:46vh}#bottom{max-height:calc(100vh - 16px);overflow:auto}}

@@ -97,3 +97,11 @@ Dane mają zwykle tylko obrys całego placu. Gdy podłożem jest zdjęcie lotnic
 - Podgląd celu wczytuje miasto przy pinezce, a miasto przy aucie czeka w `homeCity`; `restoreHome()` przywraca je od razu po JEDŹ. Pobieranie i budowa dla miejsca, którego już nie oglądamy, są porzucane (`fetchSeq`, `stale`).
 - Teren: satelita Mapboxa ma `maxzoom` 16 (tyle jest wszędzie), ortofotomapa GUGiK 18. Nieudane sprawdzenie GUGiK ponawiane co 45 s. Parkingi i jezdnie z danych odsłaniamy dopiero, gdy zdjęcie się wczytało (`photoSeen`).
 - Błąd kafla terenu nie kasuje już tokenu Mapboxa.
+
+## Przygotowanie do wydania (v39)
+
+- `sky.js`: niebo, chmury i trzy warstwy mgły na jednym czworokącie; `weather.js`: MET Norway → światło, mgła, mokry asfalt i lakier.
+- `lifecycle.js`: przerwa w GPS (jazda szacowana po trasie do 60 s), wznowienie trasy do 2 h, powrót z tła, utrata karty graficznej. `guard.js`: przerwa po 429/402/503 dla każdej usługi osobno.
+- `CONFIG.services`: adresy usług; `worker/api-proxy.js`: własny pośrednik (nieuruchomiony). `platform.js` + `android/`: szkielet aplikacji Android.
+- `sw.js`: strona najpierw z sieci, pliki z `?v=` z pamięci. Przy wydaniu zmień numer w `NAME`.
+- Diagnostyka: `?debug` albo 5 szybkich dotknięć prędkości.

@@ -1,11 +1,11 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
 import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './vice/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './vice/adapters/osm.js';
-import {CONFIG} from './config.js?v=38';
+import {CONFIG} from './config.js?v=39';
 import {isOpen} from './vice/poi/openingHours.js';
 import {distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=38';
-import {thin} from './drive-ui.js?v=38';
+import {offRoadLngLat} from './roadside.js?v=39';
+import {thin} from './drive-ui.js?v=39';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
@@ -89,7 +89,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   const label=()=>$('brands').textContent=on?'Miejsca: wł.':'Miejsca: wył.';label();
   $('brands').onclick=()=>{on=!on;try{localStorage.setItem('viceBrands',on?'1':'0')}catch(e){}label();draw()};
   const all=()=>{const m=new Map();for(const p of [...near,...along])m.set(p.id,p);return [...m.values()]};
-  const ask=(key,q)=>store.get(key,()=>getJson('https://overpass-api.de/api/interpreter',{method:'POST',timeout:28000,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}),7*864e5).then(r=>poisFromOsm(r.data.elements||[]));
+  const ask=(key,q)=>store.get(key,()=>getJson(CONFIG.services.overpass[0],{method:'POST',timeout:28000,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}),7*864e5).then(r=>poisFromOsm(r.data.elements||[]));
   async function load(){
     const here=getPos();if(!on||busy||!here||Date.now()<retry||document.hidden)return;
     busy=true;

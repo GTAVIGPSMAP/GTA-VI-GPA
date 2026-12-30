@@ -212,11 +212,12 @@ export function makeCar({paint='#8f979f'}={}){
     for(const h of H.tail)h.material.opacity=dark?.1:dusk?.05:0;
     for(const h of H.stop)h.material.opacity=now.stop*(dark?.5:.28);
     for(const h of H.reverse)h.material.opacity=now.reverse*.35;
-    beam.visible=dusk;shadow.material.opacity=dark?.7:.88;
+    beam.visible=dusk||(s.light.weather?.fog||0)>.5;shadow.material.opacity=(dark?.7:.88)*(1-.25*(s.light.weather?.wet||0));shadow.scale.set(1+Math.abs(s.roll)*1.2,1,1);shadow.position.x=s.roll*1.4;
     body.rotation.set(s.pitch,0,s.roll);
     now.steer+=(clamp(s.steer,-.5,.5)-now.steer)*(1-Math.exp(-s.dt*7));
     for(const w of wheels){w.spin.rotation.x-=(s.reverse?-1:1)*s.speed*s.dt/AR;if(w.front)w.steer.rotation.y=-now.steer}
-    M.paint.envMapIntensity=dark?1.05:.85;M.glass.envMapIntensity=dark?1.2:1.05;
+    const w=s.light.weather,wet=w?.wet||0,dull=w?Math.max(0,(w.cloud-.55)/.45):0; // mokry lakier jest gładszy, pod chmurami odbija mniej
+    M.paint.clearcoatRoughness=.09-.05*wet;M.paint.roughness=.34-.06*wet;M.paint.envMapIntensity=(dark?1.05:.85)*(1-.28*dull);M.glass.envMapIntensity=(dark?1.2:1.05)*(1-.25*dull);
   }
   return {group:car,update,setPaint:c=>M.paint.color.set(c)};
 }

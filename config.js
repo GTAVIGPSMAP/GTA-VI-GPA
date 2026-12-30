@@ -1,6 +1,13 @@
 // Flagi i parametry w jednym miejscu. Zmiana tutaj nie wymaga grzebania w mapbox.html.
 export const CONFIG={
   unverified:'estimate',     // budynek bez wysokości w danych: 'estimate' = neutralna bryła z szacunku (sąsiedzi, rodzaj), 'outline' = niski ciemny obrys
+  lampsFill:true,            // ulice bez latarni w danych dostają je co ok. 40 m, z lekkim rozrzutem; false = tylko prawdziwe
+  // Adresy usług w jednym miejscu. W wersji komercyjnej każdy ma wskazywać własny serwer (worker/api-proxy.js), nie publiczne instancje społeczności.
+  services:{
+    overpass:['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'],
+    photon:'https://photon.komoot.io/api/',
+    weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact' // pusty = bez pogody
+  },
   strictRealData:true,       // rysujemy tylko to, co jest w danych, zero losowych dodatków
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć

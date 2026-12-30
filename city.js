@@ -1,19 +1,19 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=38';
-import {offset as offsetOf} from './roadgeom.js?v=38';
-import {laneInfo} from './lanes.js?v=38';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=38';
-import {CONFIG} from './config.js?v=38';
-import {pitchedRoof,inset} from './roofs.js?v=38';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=38';
-import {osmBuildings} from './buildings/providers/osm.js?v=38';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=39';
+import {offset as offsetOf} from './roadgeom.js?v=39';
+import {laneInfo} from './lanes.js?v=39';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=39';
+import {CONFIG} from './config.js?v=39';
+import {pitchedRoof,inset} from './roofs.js?v=39';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=39';
+import {osmBuildings} from './buildings/providers/osm.js?v=39';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=38';
-import {makeTrees} from './trees.js?v=38';
-import {LIGHT} from './atmosphere.js?v=38';
-import {brandOf,isShop} from './brands.js?v=38';
-import {makeCars} from './traffic.js?v=38';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=39';
+import {makeTrees} from './trees.js?v=39';
+import {LIGHT} from './atmosphere.js?v=39';
+import {brandOf,isShop} from './brands.js?v=39';
+import {makeCars} from './traffic.js?v=39';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -228,7 +228,7 @@ export async function buildCityAsync(args,pause,budget=6){
 }
 function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,strict=CONFIG.strictRealData}){
   let step=0;texAge++;
-  const audit={colours:{photo:0,roofTag:0,wallTag:0,brand:0,signs:0},heights:{osm:0,overture:0,geoportal:0,lidar:0,mapbox:0},fallback:0,guess:{near:0,kind:0},parkings:0,spaces:0,lanesTagged:0,lanesDefault:0,bridges:{found:0,drawn:0,rail:0},onRoad:{buildings:0,other:0},under:{buildings:0,lamps:0,trees:0}},things=[];
+  const audit={colours:{photo:0,roofTag:0,wallTag:0,brand:0,signs:0},heights:{osm:0,overture:0,geoportal:0,lidar:0,mapbox:0},fallback:0,lamps:{data:0,guess:0},guess:{near:0,kind:0},parkings:0,spaces:0,lanesTagged:0,lanesDefault:0,bridges:{found:0,drawn:0,rail:0},onRoad:{buildings:0,other:0},under:{buildings:0,lamps:0,trees:0}},things=[];
   const kx=Math.cos(origin[1]*D)*D*R,ky=D*R;
   const XZ=(lng,lat)=>[(lng-origin[0])*kx,-(lat-origin[1])*ky];
   const ringOf=r=>{const p=r.map(q=>XZ(q[0],q[1]));if(p.length>1&&Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<.1)p.pop();return p};
@@ -1063,14 +1063,15 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
 
   /* latarnie: z OpenStreetMap, a gdy ich tam brak, po jednej stronie ulicy */
   const halo={k:[],g:[]},heads=[],spots=[];
-  if(!strict)for(const q of roadList){
+  if(!strict||CONFIG.lampsFill)for(const q of roadList){
     if(q.service||q.dark||q.bridge)continue;if(++step%40===0)yield;
     const dx=q.b[0]-q.a[0],dz=q.b[1]-q.a[1],len=Math.hypot(dx,dz);if(len<1)continue;
-    for(let t=Math.min(12,len/2);t<len;t+=40){
-      const n=[-dz/len,dx/len],p=[q.a[0]+dx*t/len+n[0]*(q.w/2+2.4),q.a[1]+dz*t/len+n[1]*(q.w/2+2.4)];
+    // rozrzut przyczepiony do miejsca: słupy nie stoją jak od linijki, a po przebudowie wracają w to samo miejsce
+    for(let t=Math.min(12,len/2);t<len;t+=36+spot(q.a[0]+t,q.a[1],5)*9){
+      const n=[-dz/len,dx/len],away=q.w/2+2.1+spot(q.a[1],q.a[0]+t,5)*.8,p=[q.a[0]+dx*t/len+n[0]*away,q.a[1]+dz*t/len+n[1]*away];
       if(Math.hypot(...p)>360||lamps.some(o=>Math.abs(o[0]-p[0])<45&&Math.abs(o[1]-p[1])<45))continue; // tu latarnie są w danych
       if(lamps.length>5&&!houses.some(h=>Math.abs(h.c[0]-p[0])<60&&Math.abs(h.c[1]-p[1])<60))continue; // pusta droga za miastem zostaje ciemna
-      spots.push({p,to:[-n[0],-n[1]]});
+      spots.push({p,to:[-n[0],-n[1]],guess:true,h:riseAt(p)});
     }
   }
   for(const p of lamps){
@@ -1086,11 +1087,11 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   const placed=[];
   // kolejność niezależna od pozycji auta, żeby latarnie nie zmieniały miejsc po przebudowie
   for(const q of spots)q.k=spot(q.p[0],q.p[1],2);spots.sort((a,b)=>a.k-b.k);
-  for(const {p,to,h=0} of spots){
+  for(const {p,to,h=0,guess=false} of spots){
     if(++step%20===0)yield;
     if(placed.length>=260)break;
-    if(Math.hypot(...p)>360||placed.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<(strict?4:22))||houseAt(p)||(strict?!h&&blocks(p):onAsphalt(p,.6)))continue;
-    placed.push(p);solid.dy=glow.dy=h;
+    if(Math.hypot(...p)>360||placed.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<(strict&&!guess?4:24))||houseAt(p)||(strict?!h&&blocks(p):onAsphalt(p,.6)))continue;
+    placed.push(p);audit.lamps[guess?'guess':'data']++;solid.dy=glow.dy=h;
     solid.box(p[0],p[1],to,.18,.18,0,3,'#6f7378');solid.box(p[0],p[1],to,.11,.11,3,7,'#7c8086');
     solid.box(p[0]+to[0]*.65,p[1]+to[1]*.65,to,1.3,.08,6.92,7,'#7c8086');
     const x=p[0]+to[0]*1.45,z=p[1]+to[1]*1.45;

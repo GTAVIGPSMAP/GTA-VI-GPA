@@ -117,7 +117,11 @@ export function alertsOn(elements,coords,cum){
 
 /* ---------- światła auta zgodne z trasą ---------- */
 /** Kierunkowskaz: 'left' | 'right' | null. Na rondzie dopiero przy zjeździe, tak jak w przepisach. */
-export function signalFor({type='',modifier='',toTurn,speed}){
+/** Kroki „zjedź z ronda” tylko sterują kierunkowskazem, więc nie trafiają na listę manewrów. */
+export function splitRoundabouts(steps){const out=/^exit (roundabout|rotary)$/;return {steps:steps.filter(s=>!out.test(s.maneuver.type)),exits:steps.filter(s=>out.test(s.maneuver.type)).map(s=>s.at)}}
+export function signalFor({type='',modifier='',toTurn,speed,exit=0,toExit=Infinity}){
+  if(toExit<clamp(speed*3,22,45)&&toExit>-4)return 'right'; // opuszczając rondo, zawsze sygnalizujemy
+  if(/^(roundabout|rotary)$/.test(type)&&exit===1)return toTurn<clamp(speed*4,30,70)?'right':null;
   const side=/left|uturn/.test(modifier)?'left':/right/.test(modifier)?'right':null;
   if(/^exit (roundabout|rotary)$/.test(type))return toTurn<35?'right':null;
   if(/^(roundabout|rotary|arrive|depart|new name|notification)$/.test(type)||!side)return null;

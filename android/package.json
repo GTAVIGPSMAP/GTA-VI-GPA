@@ -1,0 +1,1 @@
+{"name":"nawigacja3d-android","private":true,"scripts":{"www":"node build-www.mjs","sync":"npm run www && cap sync android"},"dependencies":{"@capacitor/android":"^8","@capacitor/core":"^8","@capacitor/geolocation":"^8"},"devDependencies":{"@capacitor/cli":"^8"}}

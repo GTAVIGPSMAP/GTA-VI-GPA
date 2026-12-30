@@ -1,0 +1,10 @@
+<!-- Do wklejenia w android/app/src/main/AndroidManifest.xml. Celowo BEZ ACCESS_BACKGROUND_LOCATION: wystarcza usługa uruchamiana przez kierowcę. -->
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+<!-- wewnątrz <application>, w MainActivity: android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode" -->
+<service android:name=".DriveService" android:exported="false" android:foregroundServiceType="location"/>
