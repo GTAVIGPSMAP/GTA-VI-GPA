@@ -146,7 +146,7 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=30">
+<link rel="stylesheet" href="./ui.css?v=31">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.159.0/build/three.module.js"}}</script>
 </head>
@@ -159,7 +159,7 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
     <button id="cam" class="pill" aria-label="Widok 2D lub 3D">🗺 Widok <span id="camLabel">2D</span></button>
   </div>
   <div id="panel" class="box">
-    <div id="searchRow"><input id="q" placeholder="Dokąd jedziemy?" autocomplete="off" enterkeyhint="search"><button id="find" class="main">SZUKAJ</button><button id="close" aria-label="Zamknij">✕</button></div>
+    <div id="searchRow"><input id="q" placeholder="Adres, sklep, galeria…" autocomplete="off" enterkeyhint="search"><button id="find" class="main">SZUKAJ</button><button id="close" aria-label="Zamknij">✕</button></div>
     <div id="results"></div>
   </div>
   <div id="tools"><button id="quiet" aria-label="Tryb cichy"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></button><button id="stops" aria-label="Postoje po trasie"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><path d="M12 8v5M9.5 10.5h5"/></svg></button></div>
@@ -205,33 +205,35 @@ window.viceErrors=[];
 addEventListener('error',e=>{const t=(e.message||('nie wczytano '+(e.target?.src||e.target?.href||'pliku')))+(e.lineno?' (linia '+e.lineno+')':'');viceErrors.push(t);const s=document.getElementById('status');if(s)s.textContent='Błąd JS: '+t},true);
 if(new URLSearchParams(location.search).has('debug')){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 30\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 31\n'+viceState()+(viceErrors.length?'\nbłędy: '+viceErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {CONFIG} from './config.js?v=30';
-import {radarMarker,paintRadar} from './radar.js?v=30';
-import {streetName} from './street.js?v=30';
-import * as ui from './drive-ui.js?v=30';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=30';
-import {createCache} from './buildings/cache.js?v=30';
-import {getJson} from './buildings/net.js?v=30';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=30';
-import {lighting} from './atmosphere.js?v=30';
-import {makeRibbon} from './ribbon.js?v=30';
-import {makeTraffic} from './traffic.js?v=30';
-import {createGpsFilter,parallel} from './gps.js?v=30';
-import {roundaboutSvg} from './roadside.js?v=30';
-import {initBus} from './bus.js?v=30';
-import {makeCar,carEnv} from './car.js?v=30';
-import {createAreaClient} from './area-client.js?v=30';
-import {createQuality} from './quality.js?v=30';
-import {initPlaces,declutter} from './places.js?v=30';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=30';
-import {createTrail,createParkWatch} from './trail.js?v=30';
-import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=30';
+import {CONFIG} from './config.js?v=31';
+import {radarMarker,paintRadar} from './radar.js?v=31';
+import {streetName} from './street.js?v=31';
+import * as ui from './drive-ui.js?v=31';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=31';
+import {createCache} from './buildings/cache.js?v=31';
+import {getJson} from './buildings/net.js?v=31';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=31';
+import {lighting} from './atmosphere.js?v=31';
+import {makeRibbon} from './ribbon.js?v=31';
+import {makeTraffic} from './traffic.js?v=31';
+import {createGpsFilter,parallel} from './gps.js?v=31';
+import {roundaboutSvg} from './roadside.js?v=31';
+import {initBus} from './bus.js?v=31';
+import {makeCar,carEnv} from './car.js?v=31';
+import {createAreaClient} from './area-client.js?v=31';
+import {createQuality} from './quality.js?v=31';
+import {matchBrand} from './vice/brands/registry.js';
+import {createSearch} from './search.js?v=31';
+import {initPlaces,declutter,mark} from './places.js?v=31';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=31';
+import {createTrail,createParkWatch} from './trail.js?v=31';
+import {initLimit,speedLimitsFromLegs} from './vice-app.js?v=31';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -941,25 +943,26 @@ function updateNav(at){
   if(left<M.arrive&&driving){speak('Jesteś na miejscu');stop();say('Jesteś na miejscu 🏁')}
 }
 let searchSeq=0,typing=0;
+const findPlaces=createSearch({getJson,mapbox:api,local:()=>poi.all()});
 async function search(live){
   clearTimeout(typing);
   const q=$('q').value.trim(),seq=++searchSeq;
   if(q.length<2){$('results').textContent='';return}
   if(!live){$('q').blur();say('Szukam…')}
   try{
-    const j=await api(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&language=pl&country=pl&autocomplete=true&limit=8&proximity=${pos.join(',')}`);
+    const found=await findPlaces(q,pos,{final:!live,wanted:()=>seq===searchSeq});
     if(seq!==searchSeq)return; // wpisano już coś innego
     $('results').textContent='';
-    if(!j.features?.length)return live?undefined:say('Nic nie znalazłem');
+    if(!found.length)return live?undefined:say('Nic nie znalazłem');
     if(!live)say('');
-    for(const f of j.features){
-      const p=f.properties,b=document.createElement('button'),name=document.createElement('strong'),where=document.createElement('small');
-      name.textContent=p.name||p.full_address;
-      const c=f.geometry.coordinates;
-      where.textContent=[p.place_formatted?.replace(/, Polska$/,''),hasFix?fmt(hav(pos,c)):''].filter(Boolean).join(' · ');
-      b.append(name,where);
+    for(const f of found){
+      const b=document.createElement('button'),text=document.createElement('span'),name=document.createElement('strong'),where=document.createElement('small');
+      name.textContent=f.name;
+      where.textContent=[f.kind,f.where,hasFix?fmt(hav(pos,f.ll)):''].filter(Boolean).join(' · ');
+      if(f.category)b.insertAdjacentHTML('beforeend',mark({name:f.name,category:f.category,brandId:f.brandId||matchBrand(f.name,f.category)?.id||null}));
+      text.append(name,where);b.append(text);
       b.onclick=async()=>{
-        clearTimeout(typing);searchSeq++;$('q').blur();say('');via=null;$('results').textContent='';$('q').value=p.name;document.body.classList.remove('searching');$('destName').textContent=p.name;dest=f.geometry.coordinates;say('Wyznaczam trasę…');
+        clearTimeout(typing);searchSeq++;$('q').blur();say('');via=null;$('results').textContent='';$('q').value=f.name;document.body.classList.remove('searching');$('destName').textContent=f.name;dest=f.ll;say('Wyznaczam trasę…');
         replan();
       };
       $('results').append(b);
@@ -967,7 +970,7 @@ async function search(live){
   }catch(e){say('Błąd: '+e.message)}
 }
 $('find').onclick=()=>search();$('q').onkeydown=e=>{if(e.key==='Enter')search()};
-$('q').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>search(true),300)};
+$('q').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>search(true),350)};
 
 function start(test){
   bus.unfollow();bus.close();driving=true;testing=test;testAt=0;if(test)speed=MODES[mode].test*.5;follow=true;spoken='';

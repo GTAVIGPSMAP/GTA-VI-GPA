@@ -3,8 +3,8 @@ import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './vice/brands/regist
 import {poisFromOsm,poiQuery,corridorQuery} from './vice/adapters/osm.js';
 import {isOpen} from './vice/poi/openingHours.js';
 import {distance,project} from './vice/geo.js';
-import {offRoadLngLat} from './roadside.js?v=30';
-import {thin} from './drive-ui.js?v=30';
+import {offRoadLngLat} from './roadside.js?v=31';
+import {thin} from './drive-ui.js?v=31';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
@@ -184,5 +184,5 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   };
   // radar pyta kilka razy na sekundę, a lista zmienia się wolno
   const radar=(n,r)=>{if(Date.now()-radarAt>1000){radarAt=Date.now();radarNow=radarList(n,r)}return radarNow};
-  return {close,radar,refresh:draw,show,search:text=>matchBrand(text)};
+  return {close,radar,refresh:draw,show,all,search:text=>matchBrand(text)};
 }

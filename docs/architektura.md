@@ -47,3 +47,8 @@ STOP: spadek prędkości albo postój w czasie prowadzenia. Cofanie: `createReve
 - `quality.js`: poziomy `CONFIG.lod.levels` (gęstość obrazu i zasięg detali) dobierane z czasu klatki i opóźnienia karty graficznej; ostatni poziom pamięta `viceQuality`.
 - `upload()` w `mapbox.html`: nowe miasto trafia do karty graficznej po ok. 0,6 MB, dopiero potem podmiana.
 - Kamera auta ma prawdziwą pozycję (`eyeOf`), bo od niej zależą odbicia i światło na lakierze.
+
+## Wyszukiwarka (v31)
+
+`search.js`: Photon (dane OSM, nazwy sklepów i firm) + geokoder Mapboxa (adresy) + miejsca wczytane w okolicy. Wynik układa zgodność z wpisanym tekstem, potem odległość.
+Gdy sklep nie ma ulicy w danych („auchan rybnicka”), najpierw szukana jest okolica, potem sklep w pobliżu. Mapbox Search Box (rozliczany za zapytanie) tylko po SZUKAJ i gdy reszta nic nie znalazła.
