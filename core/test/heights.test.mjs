@@ -39,7 +39,7 @@ test('awaria Overpassa: drugi serwer, a potem same budynki zamiast pustej okolic
   await assert.rejects(make(async () => { throw Error('HTTP 504'); }, none)({ origin: o, query: 'q' }), /504/);
 });
 test('okna według wysokości tylko po włączeniu i tylko dla zmierzonych domów', () => {
-  const b = { h: 15.8, measured: true, area: 300, type: 'yes' }, on = { ...CONFIG.heights, windowsFromHeight: true };
-  assert.equal(V(b).windows, false); assert.deepEqual([V(b, on).levels, V(b, on).windows], [5, true]); assert.equal(V({ ...b, measured: false, tags: { height: '15.8' } }, on).guessedLevels, undefined);
+  const b = { h: 15.8, measured: true, area: 300, type: 'yes' }, on = { ...CONFIG.heights, windowsFromHeight: true }, off = { ...on, windowsFromHeight: false };
+  assert.equal(V(b, off).windows, false); assert.deepEqual([V(b, on).levels, V(b, on).windows], [5, true]); assert.equal(V({ ...b, measured: false, tags: { height: '15.8' } }, on).guessedLevels, undefined);
   assert.equal(V({ ...b, tags: { building: 'church' } }, on).windows, false); assert.equal(V({ ...b, tags: { 'building:levels': '4' } }, on).levels, 4);
 });

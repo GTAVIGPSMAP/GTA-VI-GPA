@@ -8,7 +8,7 @@ export const CONFIG={
     flat:4.5,small:2.4,smallArea:45, // m: bryła bez potwierdzonej wysokości; obiekt poniżej 45 m² (garaż, kiosk)
     floor:3,highFrom:11.5,           // m na piętro z building:levels; próg verified_high
     capHome:12,                      // twardy limit dla mieszkaniówki bez building=apartments i building:levels
-    windowsFromHeight:false,         // przełącznik „Okna według wysokości” w menu
+    windowsFromHeight:true,          // piętra wyliczone ze zmierzonej wysokości; przełącznik „Okna według wysokości” w menu
     bigArea:600                      // m²: większy obrys bez liczby pięter nie dostaje okien
   },
   lampsFill:true,            // ulice bez latarni w danych dostają je co ok. 40 m, z lekkim rozrzutem; false = tylko prawdziwe

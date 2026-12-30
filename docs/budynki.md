@@ -75,7 +75,7 @@ latarnie oświetlają ściany do 75 m; kawałki po 90 m.
 
 - Gałąź `dane-gugik`, wersja `eubucco-0.2`: całe śląskie, 1 260 316 budynków, 14 129 kafli, 99 MB. `CONFIG.buildings.base` wskazuje tę gałąź.
 - Serwer Geoportalu nie odpowiada na połączenia z GitHuba, dlatego modele LoD1 bierzemy z bazy EUBUCCO v0.2 (ODbL) i zostawiamy tylko wpisy z `geometry_source` i `height_source` = `gov-poland`. Wartości `estimated` odrzucamy.
-- Wysokość to mediana pomiaru z lotu dla całego obrysu, więc wieże i kominy wypadają za nisko. Brak liczby pięter: budynek powyżej 11,5 m bez danych z OSM nie dostaje okien.
+- Wysokość to mediana pomiaru z lotu dla całego obrysu, więc wieże i kominy wypadają za nisko. Brak liczby pięter: od v59 budynek powyżej 11,5 m ze zmierzoną wysokością dostaje piętra wyliczone co ok. 3,1 m (`CONFIG.heights.windowsFromHeight`, przełącznik w menu).
 - Kolejny region: Actions → Budynki GUGiK, kod NUTS 2 (np. PL21). Dokłada się do istniejących.
 - `scripts/budynki.py` nadal działa dla paczek pobranych ręcznie z Geoportalu.
 
