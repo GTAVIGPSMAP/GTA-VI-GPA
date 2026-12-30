@@ -47,7 +47,7 @@ test('zgłoszenia: łączenie, głosy, kierunek i wygasanie', () => {
 });
 test('bez serwera zgłoszenie zostaje w telefonie i niczego nie wysyła', async () => {
   let saved = [], calls = 0; const R = createReports({ getJson: async () => { calls++; }, load: () => null, save: (v) => { saved = v; }, id: () => 'x', now: () => 5 });
-  assert.deepEqual(await R.add('jam', [18.67, 50.2], null, 'd'), { ok: true, shared: false }); assert.equal(saved.length, 1); assert.equal(await R.refresh([18.67, 50.2]), false); assert.equal(calls, 0);
+  assert.deepEqual(await R.add('jam', [18.67, 50.2], null, 'd'), { ok: true, shared: false, id: 'x' }); assert.equal(saved.length, 1); assert.equal(await R.refresh([18.67, 50.2]), false); assert.equal(calls, 0);
 });
 test('serwer zgłoszeń: zapis, odczyt sąsiedniego kwadratu, jeden głos, obce źródło odrzucone', async () => {
   const db = new DatabaseSync(':memory:');
@@ -60,8 +60,27 @@ test('serwer zgłoszeń: zapis, odczyt sąsiedniego kwadratu, jeden głos, obce 
   const got = (await call('/r/187/501'))[1].reports; assert.equal(got.length, 1); assert.deepEqual([got[0].yes, got[0].ll], [2, [18.67123, 50.2]]); assert.equal(JSON.stringify(got).includes(A), false);
   assert.equal((await call('/v', { id, still: false, device: A }))[1].counted, false); assert.equal((await call('/v', { id, still: false, device: C }))[1].counted, true);
   assert.equal((await (await W.fetch(new Request('https://w/'), env)).text()).startsWith('Serwer zgłoszeń działa'), true);
-  let last = 0; for (let i = 0; i < 14; i++) [last] = await call('/r', { ...p, lon: 19 + i / 10, device: C }); assert.equal(last, 429);
+  let last = 0; for (let i = 0; i < 14; i++) [last] = await call('/r', { ...p, device: 'x'.repeat(19) + String.fromCharCode(97 + i) }); assert.equal(last, 429);
   assert.equal(db.prepare('SELECT count(*) c FROM votes WHERE who LIKE ?').get('%' + A + '%').c, 0);
+});
+test('serwer zgłoszeń: zaufanie, sieć, wycofanie i panel', async () => {
+  const db = new DatabaseSync(':memory:'), st = (sql, a = []) => ({ bind: (...x) => st(sql, x), all: async () => ({ results: db.prepare(sql).all(...a) }), first: async () => db.prepare(sql).get(...a) ?? null, run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...a).changes) } }) });
+  const env = { ORIGINS: 'https://a.pl', DB: { prepare: (q) => st(q), batch: async (l) => { for (const x of l) await x.run(); } } };
+  const call = async (path, body, ip = '1') => { const r = await W.fetch(new Request('https://w' + path, { method: 'POST', headers: { Origin: 'https://a.pl', 'CF-Connecting-IP': ip }, body: JSON.stringify(body) }), env); return [r.status, await r.json()]; };
+  const D = (c) => c.repeat(20), P = (type, c, x = {}) => ({ type, lon: 18.67, lat: 50.2, device: D(c), ...x }), one = (id) => db.prepare('SELECT * FROM reports WHERE id=?').get(id), hours = (r) => Math.round((r.until - Date.now()) / 36e5);
+  let [, { id }] = await call('/r', P('works', 'a')); assert.equal(hours(one(id)), 24);
+  assert.equal((await call('/v', { id, still: true, device: D('b') }, '1'))[1].counted, false, 'ta sama sieć nie potwierdza'); assert.equal((await call('/v', { id, still: true, device: D('c') }, '2'))[1].counted, true); assert.equal(hours(one(id)), 72); assert.equal(db.prepare('SELECT good FROM trust').get().good, 1);
+  [, { id }] = await call('/r', P('jam', 'a')); assert.equal((await call('/v', { id, still: false, device: D('a') }))[1].counted, true); assert.equal(one(id), undefined, 'autor wycofał');
+  assert.equal((await call('/r', P('jam', 'a', { lon: 21 })))[0], 429, 'za daleko w tym samym czasie');
+  for (const type of ['police', 'accident', 'hazard']) { [, { id }] = await call('/r', P(type, 'z'), '9'); for (const v of ['3', '4']) await call('/v', { id, still: false, device: D(v) }, v); }
+  assert.equal((await call('/r', P('jam', 'z'), '9'))[0], 403, 'trzy odrzucone zgłoszenia');
+  const list = { key: 'dlugie-haslo-1', action: 'list' }; assert.equal((await call('/admin', list))[0], 503); env.ADMIN_KEY = 'dlugie-haslo-1'; assert.equal((await call('/admin', list))[1].reports.length, 1);
+  [, { id }] = await call('/r', P('pothole', 'q'), '7'); assert.equal((await call('/admin', { ...list, action: 'block', id }))[0], 200); assert.equal(one(id), undefined); assert.equal((await call('/r', P('jam', 'q'), '7'))[0], 403);
+  let last; for (let i = 0; i < 9; i++) [last] = await call('/admin', { key: 'zle', action: 'list' }, '5'); assert.equal(last, 429); assert.equal((await call('/admin', list, '5'))[0], 429);
+  assert.equal((await W.fetch(new Request('https://w/admin'), env)).headers.get('X-Frame-Options'), 'DENY');
+});
+test('niepotwierdzone zgłoszenie: podpis i głos', () => {
+  const e = { kind: 'accident', at: 500, end: 500, unsure: true, votes: 1 }; assert.equal(ev.noteOf({ event: e, in: 500 }), 'Wypadek · 500 m · niepotwierdzone'); assert.equal(ev.speechOf({ event: e, in: 500 }), 'Niepotwierdzone zgłoszenie: wypadek za 500 metrów');
 });
 test('ostatnie cele, podsumowanie i ostrzeżenie pogodowe', () => {
   let l = addRecent([], { name: 'A', ll: [18, 50] }); l = addRecent(l, { name: 'B', ll: [19, 50] }); l = addRecent(l, { name: 'A2', ll: [18, 50] }); assert.deepEqual(l.map((x) => x.name), ['A2', 'B']);

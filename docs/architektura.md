@@ -195,3 +195,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Kalendarz zakazów liczony jest z reguł, z Wielkanocą i wakacjami. Wyjątków (np. żywność) nie oceniamy. Zmiana rozporządzenia wymaga zmiany `banWindows`.
 - Kategoria `truck_parking`: `amenity=parking` z `hgv=yes|designated`, widoczna tylko w trybie ciężarówki.
 - Kafle OSM: warstwa `punkty` zawiera teraz parkingi i wjazdy. Starsze kafle trzeba zbudować ponownie.
+
+## Lektor i zaufanie do zgłoszeń (v50)
+
+- `voice.js`: treść komunikatów z pól trasy Mapboxa (`destinations`, `ref`, `name`, pasy). Najwyżej trzy zapowiedzi na manewr, bliskie manewry łączone. Nazw ulic nie odmieniamy.
+- Zgłoszenie z jednym głosem jest podpisane i czytane jako niepotwierdzone. Autor może je wycofać zaraz po wysłaniu.
+- `worker/zgloszenia/`: `authors` i `trust` do wstrzymywania urządzeń, panel `/admin` z sekretem `ADMIN_KEY`. Działający serwer buduje się z repo `GTAVIGPSMAP/zgloszenia`; zmiany w `index.js` trzeba skopiować do obu miejsc.

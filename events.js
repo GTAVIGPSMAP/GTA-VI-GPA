@@ -1,7 +1,7 @@
 // Zdarzenia na trasie w jednej liście: fotoradary, odcinkowe pomiary, wypadki, roboty, zamknięcia, przejazdy, progi, ostre zakręty, zgłoszenia.
 // Czysta logika: bez mapy i DOM. Każde zdarzenie: {id, kind, at, end, position, limit?, text?, source}
 import {project,distance} from './lib/geo.js';
-import {thin} from './drive-ui.js?v=49';
+import {thin} from './drive-ui.js?v=50';
 /** name: napis, say: lektor (null = bez głosu), lead: ile sekund wcześniej, min/max w metrach, bg/fg: kolory znacznika (ikona o tej samej nazwie jest w icons.js). */
 export const KINDS={
   ban:      {name:'Zakaz dla Twojego pojazdu',fg:'#fff',say:'Uwaga, zakaz dla Twojego pojazdu',lead:70,min:900,max:3000,bg:'#bb1e10',rank:10},
@@ -100,13 +100,13 @@ export function currentEvent(events,at,speed){
 const km=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(10,Math.round(m/10)*10)+' m';
 export function noteOf(c){
   if(!c)return '';const e=c.event,k=KINDS[e.kind];
-  return [e.short?e.kind==='ban'?'Zakaz: '+e.short:e.short:k.name,c.inside?e.end-e.at>150?'trwa':'':c.in>30?km(c.in):'',e.limit?e.limit+' km/h':e.advise?'zalecane '+e.advise:'',e.votes>1?e.votes+' zgłoszenia':''].filter(Boolean).join(' · ').replace(/^./,x=>x.toUpperCase());
+  return [e.short?e.kind==='ban'?'Zakaz: '+e.short:e.short:k.name,c.inside?e.end-e.at>150?'trwa':'':c.in>30?km(c.in):'',e.limit?e.limit+' km/h':e.advise?'zalecane '+e.advise:'',e.unsure?'niepotwierdzone':e.votes>1?e.votes+' zgłoszenia':''].filter(Boolean).join(' · ').replace(/^./,x=>x.toUpperCase());
 }
 const FAR={1:'kilometr',1.5:'półtora kilometra',2:'dwa kilometry',2.5:'dwa i pół kilometra',3:'trzy kilometry'};
 export function speechOf(c){
   const e=c.event,k=KINDS[e.kind];if(!k.say)return null;
   const far=c.in>=875?FAR[Math.min(3,Math.max(1,Math.round(c.in/500)/2))]:Math.max(50,Math.round(c.in/50)*50)+' metrów';
-  return `${k.say} za ${far}${e.short?`, ${e.short}`:e.limit?`, ograniczenie ${e.limit}`:e.advise?`, zalecane ${e.advise}`:''}`;
+  return `${e.unsure?'Niepotwierdzone zgłoszenie: '+k.say.replace(/^Uwaga, /,'').replace(/^./,x=>x.toLowerCase()):k.say} za ${far}${e.short?`, ${e.short}`:e.limit?`, ograniczenie ${e.limit}`:e.advise?`, zalecane ${e.advise}`:''}`;
 }
 /* ---------- odcinkowy pomiar ---------- */
 /** Średnia od wjazdu i prędkość, z jaką można dojechać do końca, żeby zmieścić się w limicie. */
