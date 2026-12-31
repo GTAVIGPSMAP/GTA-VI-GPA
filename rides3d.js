@@ -1,9 +1,9 @@
 // Modele z garażu: jeden budowniczy, wiele nadwozi. Wszystkie bryły i marki są wymyślone na potrzeby tej aplikacji.
 // Przód to -z, metry. Kształt opisują krzywe wzdłuż auta (szerokość, maska, linia okien, próg, dach), reszta to detale nakładane na te powierzchnie.
 import * as THREE from 'three';
-import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=82';
-import {fitSpec} from './mojeauto.js?v=82';
-import {reshape} from './mojeauto-ksztalt.js?v=82';
+import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=83';
+import {fitSpec} from './mojeauto.js?v=83';
+import {reshape} from './mojeauto-ksztalt.js?v=83';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),box=(w,h,d,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz),pair=f=>[f(1),f(-1)];
 const cyl=(r1,r2,h,n,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.CylinderGeometry(r1,r2,h,n),x,y,z,rx,ry,rz);
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
@@ -169,7 +169,7 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
     // słupek przy tylnej szybie: pochylony, razem z ramą szyby
     const lean=S.trunk?.34:S.fast?.55:.16;put('paint',pair(k=>sheet(16,8,(u,t)=>{const v=t*.52,z=Math.min(cz1,zT+lean*(1-t)+(cz1-zT-lean*(1-t))*u*(S.fast?.96:1)),p=cabin(z,v);return [k*(p[0]+.013),p[1]+.006,z]})));
     put('gloss',pair(k=>strip(zB-.01,zB+.05,.42,1,.013,k,2,10)),pair(k=>strip(cz1-(S.fast?.05:.018),cz1,.42,1,.012,k,3,10)),pair(k=>strip(zB,cz1,.5,.53,.007,k,16,1)));
-    if(photo&&!S.bed)put('black',pair(k=>strip(zB+.02,cz1-.01,.36,1,-.03,k,20,10))); // podkład pod szybą, żeby wnętrze nie mieszało się ze zdjęciem
+    if(photo&&!S.bed)put('black',pair(k=>strip(zB+.02,cz1-.09,.4,1,-.045,k,20,10))); // podkład pod szybą, żeby wnętrze nie mieszało się ze zdjęciem
     if(!S.bed&&!photo)for(let i=0;i<7;i++){const z=zB+.08+(cz1-zB-.16)*i/6;put('heat',pair(k=>strip(z,z+.004,.56,1,.002,k,1,8)))}                           // ogrzewanie szyby
   }
   if(!flank)put('chrome',pair(k=>strip(cz0+.14,S.panel?zT:zT+.02,0,.03,.013,k,24,1)));
@@ -178,10 +178,10 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
   if(S.wing){const y=deck(Z1-.14)+.15,x=half(Z1-.2)-.12;put('gloss',box(x*2,.018,.25,0,y,Z1-.12,-.08),pair(k=>box(.016,.1,.29,k*x,y+.005,Z1-.12)),pair(k=>box(.022,.17,.09,k*x*.62,y-.08,Z1-.14,.25)))}
   put('gloss',at(new THREE.ConeGeometry(.04,.075,8),0,(S.panorama?top(zB):top(zB-.1))+.03,zB-.1,.55,0,0,[.5,1,1.8]));
   /* wnętrze: półka, deska, fotele, kierownica; widać je przez szyby */
-  put('seat',pair(k=>sheet(20,6,(u,t)=>{const z=cz0+.06+(cz1-cz0-.12)*u,p=shell(z,.66+.34*t);return [k*Math.min(p[0],half(z)-.12),p[1]+.009,z]})));
+  put('seat',pair(k=>sheet(20,6,(u,t)=>{const z=cz0+.06+(cz1-cz0-(shape?.3:.12))*u,p=shell(z,.66+.34*t);return [k*Math.min(p[0],half(z)-.12),p[1]+.009,z]})));
   if(nose)put('black',pair(k=>strip(cz0+.05,zA+.02,.36,1,-.03,k,20,10)));
   if(!S.panel){const h=top(zA+.5)-belt(0),y=belt(0),row=(z,n)=>{for(const x of n)put('seat',at(new THREE.CapsuleGeometry(.09,.3,5,12),x,y+h*.2,z,-.16,0,0,[2.3,h*1.05,1]),at(new THREE.SphereGeometry(.085,14,10),x,y+h*.67,z+.07,0,0,0,[1.45,1,.75]))};
-    row(zA+.52,[-.36*KX,.36*KX]);if(body!=='gt'&&!photo)row(Math.min(zA+1.4,zB-(S.trunk?.2:.12)),[-.38*KX,0,.38*KX]);
+    row(zA+.52,[-.36*KX,.36*KX]);if(body!=='gt'&&!photo&&!shape)row(Math.min(zA+1.4,zB-(S.trunk?.2:.12)),[-.38*KX,0,.38*KX]);
     put('seat',at(new THREE.TorusGeometry(.17,.016,8,24),-.36,y+.06,zA-.02,-.45),box(1.1,.07,.3,0,y+.02,zA-.25,-.1));put('gloss',box(.16,.06,.02,0,top(zA)-.13,zA+.03))}
   /* maska: przetłoczenia, szczelina, wycieraczki */
   const h1=cz0-.06,h0=Z0+.12;put('paint',pair(k=>sheet(26,4,(u,t)=>{const z=h0+(h1-h0)*u,x=(.3+.16*u)*half(z)+(t-.5)*.09,q=.8+.2*(1-x/(half(z)*.74)),p=shell(z,q);return [k*x,p[1]+.004+.012*Math.sin(t*Math.PI)*Math.sin(u*Math.PI),z]})));

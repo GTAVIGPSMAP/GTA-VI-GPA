@@ -352,3 +352,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - `mojeauto-ksztalt.js`: `traceEdge` szuka krawędzi auta wzdłuż przybliżonego obrysu (kontrast + zgodność z lakierem, programowanie dynamiczne), `sideShape` zamienia obrys boku na linię maski, szyb, dachu i klapy, `faceShape` daje przekrój z tyłu i przodu, `reshape` podmienia krzywe w opisie nadwozia. Długość, wysokość i rozstaw osi zawsze z danych auta.
 - Zapis: `own.mold` (przełącznik) i `own.shape`. Pickup i furgon zostają bez zmian. Gdy obrys nie pasuje do wymiarów, zostaje zwykłe nadwozie.
 - Ograniczenia: obrys nie pokazuje wgłębień ani kształtu widzianego z góry (zaokrąglenie narożników jest z nadwozia bazowego).
+
+## Wersja 83: auto ze zdjęcia bez ustawiania kropek
+
+- `mojeauto-maska.js`: sieć U²-Net p (4,6 MB, Apache 2.0) w ONNX Runtime Web 1.31.1 (MIT, pobrane z npm workflowem `silnik.yml`) wycina auto z tła na telefonie. Ładuje się dopiero przy pierwszym zdjęciu.
+- Z sylwetki (`carBlob`): kierunek auta (`frontLeft`, zdjęcie samo się odwraca), koła (`wheelsOf`), obrys (`sideLine`), punkty tyłu i przodu (`faceMarks`). `traceEdge` tylko dociąga linię do krawędzi.
+- Kropki są ukryte; „Popraw ręcznie” je pokazuje. Gdy sieć się nie wczyta, zostaje sposób z wersji 81.
