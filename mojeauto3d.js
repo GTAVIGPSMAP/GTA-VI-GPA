@@ -1,9 +1,9 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=91';
-import {flowing,lightShow} from './swiatla.js?v=91';
-import {makeRide,makeWheel,plateTexture} from './rides3d.js?v=91';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=91';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=92';
+import {flowing,lightShow} from './swiatla.js?v=92';
+import {makeRide,makeWheel,plateTexture} from './rides3d.js?v=92';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=92';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęć: tył, bok (drugi jest odbiciem) i przód, każde tylko na powierzchniach zwróconych w jego stronę, miękko na brzegach.
@@ -72,10 +72,16 @@ function platesOn(body,meshes,text){
     let a=0,e=0;for(const p of q){a+=(p.y-c.y)*(p.z-c.z);e+=(p.y-c.y)**2}const lean=e?Math.max(-.6,Math.min(.6,a/e)):0;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(s.x*.97,s.y*Math.hypot(1,lean)*.95),new THREE.MeshStandardMaterial({map,roughness:.5,metalness:0}));m.position.set(c.x,c.y,c.z+d*(.012+s.z*.12));m.rotation.order='YXZ';m.rotation.set(d*Math.atan(lean),d>0?0:Math.PI,0);body.add(m)}
 }
+/** Jeden obrazek na całe auto: przezroczystość mówi, gdzie jest lakier, a jego jasność to linie drzwi i cienie. Kolor podajemy osobno, więc zmienia się bez malowania obrazka. */
+function masked(m,paint){
+  const tint={value:new THREE.Color(paint)};m.userData.tint=tint;m.side=THREE.FrontSide;m.transparent=false;
+  m.onBeforeCompile=s=>{s.uniforms.uLakier=tint;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uLakier;').replace('#include <map_fragment>','vec4 lak=texture2D(map,vMapUv);diffuseColor.rgb=mix(lak.rgb,uLakier*min(lak.g*4.63,1.5),lak.a);')};
+  m.customProgramCacheKey=()=>'lakier';
+}
 /** Auto z modelu: środek w osi, dół na ziemi, długość jak w ustawieniach. Światła to same poświaty, bo nie wiemy, gdzie model ma lampy. */
 export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false,wheel='',rim='',plate=''}={}){
   const car=new THREE.Group(),body=new THREE.Group(),fit=new THREE.Group(),inner=scene.clone(true);car.add(body);body.add(fit);fit.add(inner);
-  const coat=new Set(),drop=[];inner.traverse(o=>{if(o.isLight||o.isCamera)drop.push(o);if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();for(const m of [o.material].flat())if(m.userData.paint){coat.add(m);if(repaint){m.color.set(paint);m.map=null}}}});for(const o of drop)o.removeFromParent();
+  const coat=new Set(),drop=[];inner.traverse(o=>{if(o.isLight||o.isCamera)drop.push(o);if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();for(const m of [o.material].flat())if(m.userData.paint){coat.add(m);if(m.userData.mask)masked(m,paint);else if(repaint){m.color.set(paint);m.map=null}}}});for(const o of drop)o.removeFromParent();
   fit.rotation.y=turn*Math.PI/2;car.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(fit),s=b.getSize(new THREE.Vector3());fit.scale.setScalar(len/Math.max(.001,s.x,s.z)); // dłuższy bok to długość, także zanim ktoś obróci model
  car.updateMatrixWorld(true);
   b=new THREE.Box3().setFromObject(fit);const c=b.getCenter(new THREE.Vector3());fit.position.set(-c.x,-b.min.y,-c.z);car.updateMatrixWorld(true);b=new THREE.Box3().setFromObject(fit);s=b.getSize(new THREE.Vector3());
@@ -107,7 +113,7 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false,whee
   const M={paint:new THREE.MeshPhysicalMaterial({color:paint}),glass:new THREE.MeshPhysicalMaterial()},rig=carRig({car,body,M,L,H,wheels,shadow,beam,radius});
   // lakier z modelu ma nocą tyle samo odbić co nasze auta, inaczej byłby czarną plamą
   const show=lightShow(rig,{tail:own.tail,tails,H,flow,gain:2.6,strip:true}),update=s=>{show.update(s);for(const m of coat)m.envMapIntensity=M.paint.envMapIntensity};
-  return {...show,update,setPaint(c){if(repaint)for(const m of coat)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length,plated:named};
+  return {...show,update,setPaint(c){for(const m of coat)if(m.userData.mask)m.userData.tint.value.set(c);else if(repaint)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length,plated:named};
 }
 
 /** Tylna ściana nadwozia dla zdjęcia: wymiary i punkty dopasowania. */
@@ -140,4 +146,14 @@ export function makeOwn(own,again){
   const ready=cache.stamp===own.stamp;
   if(!ready&&(own.glb||SHOTS.some(k=>own[k]))&&busy!==own.stamp){busy=own.stamp;load(own).then(n=>{if(busy!==own.stamp)return;busy=null;cache=n;if(n.glb||SHOTS.some(k=>n[k]))again?.()})}
   return buildOwn(own,ready?cache:{});
+}
+
+/* ---------- dokładne auta z garażu ---------- */
+const stock=new Map();
+/** Auto z pliku w assets/auta. Do czasu pobrania jedzie zwykłe nadwozie, potem again() podmienia je raz. Bez sieci zostaje zwykłe. */
+export function makeStock(car,paint,again){
+  const have=stock.get(car.glb),color=paint||car.paint;
+  if(have?.scene)try{return makeGlb(have.scene,{len:car.len,paint:color,wheel:car.wheel,rim:car.rim,plate:'PL 3D 26'})}catch(e){console.warn('[garaż] model',e)}
+  if(!have||have.failed&&Date.now()-have.failed>30000){const q={};stock.set(car.glb,q);fetch(`./assets/auta/${car.glb}.glb?v=92`).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>readGlb(b)).then(g=>{q.scene=g;again?.()}).catch(e=>{q.failed=Date.now();console.warn('[garaż] model',e)})}
+  return makeRide({body:'sedan',paint:color,wheel:car.wheel,rimPaint:car.rim});
 }

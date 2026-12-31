@@ -395,3 +395,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 ## v91: części i gotowe projekty
 - `PARTS`, `noPart`, `cleanParts`, `dress` w `mojeauto.js`: reflektory, grill, tylne lampy, spoiler, wydech, dach, relingi, osłony, zaciski. Zapis w `own.parts`, brak klucza znaczy „jak w nadwoziu”. `makeRide({parts})` składa z tego opis nadwozia przed przeliczeniem wymiarów.
 - `DESIGNS`: gotowe projekty na początku kreatora, bez serwera. Obrazki `assets/garaz/projekt-*.webp`.
+
+## v92: pierwsze dokładne auto w garażu
+- `assets/auta/rejs.glb` (1,2 MB): bryła „Blue Sedan Car” z mint.gg na CC0 1.0. Tył wygładzony, lampy, tablica i światła dzienne własne. Budowanie: `scripts/auta/sklad.py`.
+- Lakier z maską: przezroczystość obrazka mówi, gdzie jest lakier, a kolor podaje shader (`masked` w `mojeauto3d.js`). Materiał ma w `extras` `paint` i `mask`.
+- `makeStock` pobiera plik dopiero po wyborze auta, a do tego czasu jedzie zwykły sedan.
+- Mint daje jedno auto z osobnymi kołami dziennie na sieć albo cały zestaw płatnie. Limitu nie obchodzimy zmianą sieci.
