@@ -415,3 +415,8 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `cabModel` w `mojeauto3d.js` zwraca null do czasu pobrania i wtedy `makeLorry` rysuje starą kabinę. Podwozie, koła, zabudowy i wymiary zostają z `lorry.js`, więc każda kabina działa jako solówka i jako ciągnik z naczepą, a wymiary do trasy się nie zmieniają.
 - Nowa zabudowa `plank` (burty z desek i plandeka). Firanka, chłodnia i plandeka działają też na najmniejszych ciężarówkach.
 - Garaż pokazuje, czy jedzie solówka, czy zestaw, i jaką to jest kategorią prawa jazdy (`rigName`).
+
+## v95: minivan i dwa auta z lat 80.
+
+- `gromada` (blue-minivan), `junior` (1980s-hot-hatch), `weteran` (1980s-boxy-station-wagon), wszystkie CC0 1.0 z mint.gg. Bierzemy bryły w wyraźnym stylu, bez znaczków i nazw; wiernych kopii konkretnych modeli nie dodajemy.
+- Poprawione linie drzwi i klamki w `przelot`, `bukowiec`, `tobol` (w v94 głębokość była czytana z przesuniętego miejsca).

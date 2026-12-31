@@ -5,7 +5,7 @@ from scipy import ndimage as ni
 from scipy.spatial import cKDTree
 sys.path.insert(0,'/tmp/t3/moje')
 from tx import load,img
-AUTA=dict(rejs=('blue-sedan-car',4.82),turkus=('blue-crossover-suv',4.42),gran=('blue-suv',4.85),skok=('burgundy-hatchback-car',4.3),szlak=('electric-station-wagon',4.92),luk=('electric-coupe',4.85),zryw=('burgundy-coupe-car',4.6),sedan=('gold-sedan-car',4.72),pickup=('electric-pickup-truck',5.45),van1=('compact-cargo-van',4.9),van2=('electric-delivery-van',5.6),van3=('electric-camper-van',5.6),
+AUTA=dict(rejs=('blue-sedan-car',4.82),turkus=('blue-crossover-suv',4.42),gran=('blue-suv',4.85),skok=('burgundy-hatchback-car',4.3),szlak=('electric-station-wagon',4.92),luk=('electric-coupe',4.85),zryw=('burgundy-coupe-car',4.6),retroh=('1980s-hot-hatch',3.98),retrok=('1980s-boxy-station-wagon',4.75),rodzina=('blue-minivan',4.85),sedan=('gold-sedan-car',4.72),pickup=('electric-pickup-truck',5.45),van1=('compact-cargo-van',4.9),van2=('electric-delivery-van',5.6),van3=('electric-camper-van',5.6),
  lekka=('refrigerated-truck',7.6),stary=('cargo-lorry',8.4),klasyk=('red-cargo-truck',7.0),nowa=('electric-semi-truck',6.6),nos=('day-cab-semi-truck',6.9))
 sm=lambda x,a,b:np.clip((x-a)/(b-a),0,1)
 def M(n):

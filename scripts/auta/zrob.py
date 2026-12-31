@@ -2,6 +2,11 @@ import sys
 from bryla import *
 I_=np.interp
 # liczby w układzie bryły przed skalowaniem: sx, sy zwężają i obniżają auto do prawdziwych proporcji
+def szyby(*W):
+    """kilka szyb w jednym wielokącie (mostki się znoszą)"""
+    o=list(W[0])+[W[0][0]]
+    for w in W[1:]:o+=list(w)+[w[0],W[0][0]]
+    return o
 CFG=dict(
  rejs=dict(sx=.97,sy=1,lamp=('pas',.34,.80,.80,.925),plate=.70,boot=(.6,.595),black=.44,bot=.33,glass=[(1.07,.70),(1.38,.56)],win=2,fplate=.45,drl=[(.47,.668),(.60,.655),(.79,.705)],belt=1.02),
  turkus=dict(relingi=1,sx=.93,sy=.93,lamp=('belki',.46,.86,1.03,1.21),plate=.95,boot=(.68,.70),black=.60,bot=.37,glass=[(1.30,.70),(1.55,.60)],fplate=.67,drl=[(.47,.975),(.66,.992),(.84,1.02)],belt=1.24),
@@ -13,6 +18,9 @@ CFG=dict(
  pickup=dict(sx=.89,sy=.96,lamp=('klamra',.80,1.0,.93,1.35),plate=.695,boot=(.79,.83),black=.80,bot=.50,glass=[(1.52,.80),(1.82,.72)],fplate=.95,drl=[(0,1.145),(.86,1.15)],belt=1.40,silver=1),
  van2=dict(sx=.80,sy=.75,lamp=('pion',1.03,1.20,.95,1.65),plate=.85,boot=(1.0,.62),black=.50,bot=.32,glass=None,fplate=.88,drl=[(.62,1.245),(1.07,1.255)],belt=1.67,silver=1,wszystko=1,force=.3,rgl=0,drzwi=2,
   okno=[(.50,1.67),(.50,2.53),(1.2,2.53),(1.9,1.67)],przednia=((1.73,1.06),(2.62,.98)),warga=0,dziury=[[(.60,1.10),(.62,1.27),(1.07,1.28),(1.09,1.12),(.95,1.09)]],czarne=[[(0,.47),(.72,.47),(.72,.68),(0,.68)],[(0,1.195),(.62,1.195),(.62,1.25),(0,1.25)]]),
+ retroh=dict(okno=szyby([(-1.43,.985),(-1.17,1.385),(-.555,1.40),(-.555,.97)],[(-.46,.97),(-.46,1.40),(.14,1.385),(.57,.965)]),przednia=((.98,.73),(1.43,.60)),sx=.97,sy=.95,lamp=('retro',.62,.755,.615,.86),plate=.71,boot=(.60,.615),black=.575,bot=.24,glass=[(1.0,.655),(1.375,.565)],fplate=.45,reflektor=[(.42,.63,.62,.745)],belt=.98,silver=1,drzwi=2,czarne=[[(0,.60),(.05,.60),(.05,.735),(0,.735)]]),
+ retrok=dict(okno=szyby([(-1.96,.985),(-1.61,1.355),(-.75,1.365),(-1.0,.98)],[(-.87,.98),(-.70,1.365),(-.11,1.365),(-.11,.975)],[(.0,.975),(.0,1.365),(.38,1.36),(.76,.975)]),przednia=((.98,.78),(1.40,.63)),relingi=1,sx=.93,sy=.97,lamp=('retro',.69,.785,.61,.90),plate=.69,boot=(.62,.60),black=.585,bot=.37,glass=[(1.03,.64),(1.375,.59)],fplate=.50,reflektor=[(.42,.555,.645,.755),(.60,.735,.645,.755)],belt=1.0),
+ rodzina=dict(okno=[(-1.98,1.225),(-1.73,1.54),(-1.4,1.645),(0,1.62),(.5,1.48),(1.13,1.11),(0,1.165)],przednia=((1.195,.77),(1.635,.65)),sx=.97,sy=.97,lamp=('pion',.68,.815,.86,1.16),plate=.915,boot=(.68,.68),black=.36,bot=.28,glass=[(1.24,.68),(1.58,.60)],fplate=.60,drl=[(.50,.80),(.66,.785),(.82,.80)],belt=1.17),
  zryw=dict(warga=.185,dziury=[[(.44,.655),(.52,.605),(.62,.595),(.80,.625),(.85,.70),(.62,.70),(.50,.665)],[(0,.205),(.47,.205),(.42,.415),(0,.415)],[(.52,.44),(.80,.475),(.82,.25),(.63,.25),(.57,.35)]],prog=.23,okno=[(-1.16,1.07),(-.9,1.165),(-.45,1.235),(0,1.205),(.3,1.055),(.43,.975),(0,.965),(-.6,.97),(-1.08,1.02)],przednia=((.96,.76),(1.255,.60)),force=.74,rgl=40,drzwi=2,sx=1,sy=.98,lamp=('petla',.38,.78,.80,.95),plate=.62,boot=(.6,.52),black=.40,bot=.21,glass=[(1.05,.58),(1.27,.50)],win=2,fplate=.56,drl=[(.48,.622),(.62,.61),(.80,.64)],belt=.94))
 def gladz(P,N,I,moc,skip,zr=9):
     """wygładzenie blachy: położenie i normalne z otoczenia o podobnym kierunku, więc ostre krawędzie zostają"""
@@ -230,6 +238,8 @@ def zbuduj(key,OUT):
         lo=lambda x:y0+.10*h+0*x;up=lambda x:y1-.06*h+0*x;GL(x0,x1,lambda x:lo(x)-.05*h+.25*h*np.clip((x0+.06-x)/.06,0,1)+.12*h*np.clip((x-x1+.05)/.05,0,1),lambda x:up(x)+.04*h-.25*h*np.clip((x0+.06-x)/.06,0,1))
         TL(x0+.05,x1-.03,lambda x:up(x)-.12*h,lambda x:up(x)-.03*h);TL(x0+.05,x1-.045,lambda x:lo(x)+.03*h,lambda x:lo(x)+.12*h);TL(x1-.045,x1-.027,lambda x:lo(x)+.08*h,lambda x:up(x)-.05*h,nx=2,ny=5);TL(x0+.035,x0+.053,lambda x:lo(x)+.12*h,lambda x:up(x)-.12*h,nx=2,ny=5)
         ST(x0+.08,x1-.08,mid+.02*h,mid+.17*h);sg(x0+.08,x1-.08,mid-.2*h,mid-.06*h)
+    if st=='retro':
+        GL(x0-.012,x1+.008,y0-.012,y1+.012,ny=8);sg(x0,x1,y0+.70*h,y1);TL(x0,x1,y0+.36*h,y0+.67*h,ny=4);ST(x0,x1,y0+.18*h,y0+.33*h);pas('swiatlo_cofania',x0,x1,y0,y0+.15*h,.012)
     if st=='hak':
         lo=lambda x:I_(x,[x0,x0+.14,x1],[mid+.02*h,y0+.1*h,y0]);up=lambda x:I_(x,[x0,x0+.1,x1],[mid+.22*h,y1-.05*h,y1]);GL(x0,x1,lo,up)
         TL(x0+.05,x1-.015,lambda x:lo(x)+.07*h,lambda x:lo(x)+.17*h);TL(x1-.04,x1-.015,lambda x:lo(x)+.17*h,lambda x:up(x)-.08*h,nx=2,ny=6)
@@ -250,12 +260,13 @@ def zbuduj(key,OUT):
     if key=='rejs':
         lo=lambda x:I_(x,[.44,.6,.83],[.672,.652,.70]);up=lambda x:I_(x,[.44,.6,.83],[.70,.762,.80]);pas('gloss',.44,.83,lo,up,.004,mp=F)
         for b in(.56,.665):pas('chrom',b,b+.07,.695+.03*(b>.6),.735+.03*(b>.6),.008,mp=F,nx=5)
-    dx,dy=zip(*c['drl']);pas('swiatlo_przod',dx[0],dx[-1],lambda x:I_(x,dx,dy)-.006,lambda x:I_(x,dx,dy)+.007,.008,mp=F,ny=1)
+    for q_ in c.get('reflektor',[]):pas('swiatlo_przod',*q_,.008,mp=F,ny=3)
+    if c.get('drl'):dx,dy=zip(*c['drl']);pas('swiatlo_przod',dx[0],dx[-1],lambda x:I_(x,dx,dy)-.006,lambda x:I_(x,dx,dy)+.007,.008,mp=F,ny=1)
     B=Mapa(np.stack([P2[:,2],P2[:,1],np.abs(P2[:,0])],1)[:, [0,1,2]]*[.45,1,1]+[0,0,0],I,1,3);B.D=None
     def bok(m,pts,wd,out):
         """wąska linia po boku auta przez punkty (z, y)"""
         q=np.array(pts,float)*[1,sy];d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];t=np.linspace(0,d[-1],max(3,int(d[-1]/.02)));c_=np.stack([np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])],1);tg=np.gradient(c_,axis=0);tg/=np.linalg.norm(tg,axis=1,keepdims=True)+1e-9;nn=np.stack([-tg[:,1],tg[:,0]],1);L_=c_+nn*wd/2;R_=c_-nn*wd/2;v=np.empty((len(t)*2,2));v[::2]=L_;v[1::2]=R_
-        x_=ni.map_coordinates(B.F,[v[:,1]/B.res,(v[:,0]*.45+1.2)/B.res],order=1,mode='nearest')+out;V=np.stack([x_,v[:,1],v[:,0]],1);q_=np.array([[2*i+o for o in tr] for i in range(len(t)-1) for tr in((0,1,2),(1,3,2))])
+        x_=ni.map_coordinates(B.F,[v[:,1]/B.res,(v[:,0]*.45+1.4)/B.res],order=1,mode='nearest')+out;V=np.stack([x_,v[:,1],v[:,0]],1);q_=np.array([[2*i+o for o in tr] for i in range(len(t)-1) for tr in((0,1,2),(1,3,2))])
         for s_ in(1,-1):add(m,V*[s_,1,1],q_)
     yd,yg=c['bot']+.10,c['belt']*.955;zf,zt=K[0][0]+K[0][1]*1.3,K[1][0]-K[1][1]*1.18;two=c.get('drzwi')==2;zb=zt-.05 if two else (zf+zt)/2+.12
     bok('szpara',[(zf+.03,yg),(zf,yg-.25),(zf+.02,yd+.03),(zf+.05,yd)],.007,.0015);bok('szpara',[(zf+.05,yd),(zt-.05 if not two else zb-.05,yd)],.006,.0015);bok('szpara',[(zb+.02,yg),(zb,yd)],.007,.0015)

@@ -1,7 +1,7 @@
 // Garaż: jakim autem jedziemy na ekranie. Zmienia tylko wygląd; trasa i zakazy zależą od rodzaju pojazdu i wymiarów z ustawień.
 // Marki i modele są wymyślone na potrzeby aplikacji. Czysta logika wyboru jest na górze, panel niżej.
-import {cleanOwn,ownSpec,ownStore,KINDS,WHEELS,RIMS} from './mojeauto.js?v=94';
-import {carLink,publicOwn} from './autolink.js?v=94';
+import {cleanOwn,ownSpec,ownStore,KINDS,WHEELS,RIMS} from './mojeauto.js?v=95';
+import {carLink,publicOwn} from './autolink.js?v=95';
 export const CARS=[
   {id:'sedan',name:'Sedan',kind:'Limuzyna',paint:'#8f979f',free:true,glb:'przelot',body:'sedan',len:4.72,wheel:'multi',rim:'#8b9197'},
   // glb: dokładna bryła z assets/auta, body: zwykłe nadwozie do czasu pobrania
@@ -12,6 +12,9 @@ export const CARS=[
   {id:'hatch',brand:'Orwid',name:'Skwer',badge:'1.2',kind:'Kompakt',paint:'#a8262b',glb:'skwer',body:'hatch',len:4.3,wheel:'y10',rim:'#8b9197'},
   {id:'volt',brand:'Orwid',name:'Iskra',badge:'E',kind:'Elektryczny',paint:'#e4e6e7',glb:'iskra',body:'volt',len:4.85,wheel:'aero',rim:'#4a4e53'},
   {id:'gt',brand:'Orwid',name:'Szpon',badge:'V8',kind:'Sportowy',paint:'#d8a516',glb:'szpon',body:'gt',len:4.6,wheel:'y10',rim:'#17181a'},
+  {id:'gromada',brand:'Halnik',name:'Gromada',badge:'',kind:'Minivan',paint:'#4b5a66',glb:'gromada',body:'van',len:4.85,wheel:'five',rim:'#8b9197'},
+  {id:'junior',brand:'Orwid',name:'Junior',badge:'',kind:'Kompakt, lata 80.',paint:'#e4e6e7',glb:'junior',body:'hatch',len:3.98,wheel:'steel',rim:'#4a4e53'},
+  {id:'weteran',brand:'Halnik',name:'Weteran',badge:'',kind:'Kombi, lata 80.',paint:'#b5a58a',glb:'weteran',body:'kombi',len:4.75,wheel:'steel',rim:'#8b9197'},
   {id:'pickup',brand:'Halnik',name:'Bukowiec',badge:'4x4',kind:'Pickup',paint:'#5a6350',glb:'bukowiec',body:'pickup',len:5.45,wheel:'five',rim:'#4a4e53'},
   {id:'van',brand:'Orwid',name:'Tobół',badge:'L2',kind:'Dostawczy',paint:'#e4e6e7',glb:'tobol',body:'van',len:5.6,wheel:'twin5',rim:'#8b9197'}
 ];
@@ -52,7 +55,7 @@ export function initGarage({get,set,pro,lorry,rig,resize,offer,icon}){
   const stop=()=>{wizard?.dispose?.();wizard=null};
   async function create(){
     if(!pro()){close();offer();return}const mine=wizard={};
-    try{const m=await import('./mojeauto-ui.js?v=94');if(wizard!==mine)return;
+    try{const m=await import('./mojeauto-ui.js?v=95');if(wizard!==mine)return;
       wizard=m.openOwn({root:el,own:get().own,paints:PAINTS,icon,back(){stop();el.scrollTop=0;draw()},close,save(own,note){stop();mini=null;word=note;el.scrollTop=0;set({...get(),car:'own',own,paint:null});draw()},remove(){stop();mini=null;el.scrollTop=0;const {own,...rest}=get();set({...rest,car:rest.car==='own'?'sedan':rest.car});draw()}});
     }catch(e){console.error('[moje auto]',e);if(wizard===mine){wizard=null;word='Nie udało się otworzyć. Sprawdź internet i spróbuj jeszcze raz.';draw()}}
   }
@@ -75,7 +78,7 @@ export function initGarage({get,set,pro,lorry,rig,resize,offer,icon}){
     canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Podgląd auta. Przesuń w bok, żeby obrócić');stage.append(canvas);const yes=make('button','main','Jedź tym autem'),no=make('button','','Nie, dziękuję'),foot=make('footer');yes.type=no.type='button';foot.append(yes,no);
     yes.onclick=()=>{const {gift:old,...rest}=get();set({...rest,car:'gift',gift:o,paint:null});stop();tab='car';word='Gotowe, jedziesz tym autem.';draw()};no.onclick=close;
     box.append(h,stage,make('h3','',o.name),make('p','',`${KINDS.find(k=>k[0]===o.body)[1]}, ${(o.len/1000).toFixed(2).replace('.',',')} m długości. Ktoś przysłał Ci wygląd swojego auta. Swoje auto z garażu zachowasz${publicOwn(get().gift)?', a poprzednie auto z linku zostanie zastąpione':''}.`),foot);el.append(box);
-    try{const m=await import('./mojeauto-ui.js?v=94');if(wizard!==mine)return;const v=m.showCar(canvas,o);if(wizard!==mine)return v.dispose();wizard={gift:true,dispose:()=>v.dispose()}}catch(e){console.warn('[auto z linku]',e);stage.hidden=true}
+    try{const m=await import('./mojeauto-ui.js?v=95');if(wizard!==mine)return;const v=m.showCar(canvas,o);if(wizard!==mine)return v.dispose();wizard={gift:true,dispose:()=>v.dispose()}}catch(e){console.warn('[auto z linku]',e);stage.hidden=true}
   }
   function draw(){
     stop();
