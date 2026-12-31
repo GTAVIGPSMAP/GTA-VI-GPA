@@ -303,3 +303,10 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Karta, lektor i AR biorą manewr z jednego miejsca (`stepAhead`). Wcześniej karta przeskakiwała na następny 8 m przed skrętem, a AR 3 m.
 - Stanie obok trasy ocenia surowy GPS i odległość w bok od linii (`slack` = 1,3 × dokładność, co najmniej 7 m), wtedy strzałki prowadzą od pieszego do trasy.
 - Mniejsze strzałki, znak skrętu nie bliżej niż 7 m, przyciski AR i „Zakończ” widoczne także w „Czystej szybie”.
+
+## Wersja 76: odjazdy w kamerze i rozkłady z całej Polski
+
+- `scripts/rozklady.py` + zadanie „Rozkłady Polska” (codziennie): 23 źródła GTFS (miasta, PKS, kolej), ok. 38 tys. przystanków → gałąź `polska-rozklady`, kafle 0,02° × 0,01°, 10 dni naprzód. Tylko źródła urzędowe lub z podaną otwartą licencją; pominięte: Wieliczka (CC BY-NC), rozkłady robione przez hobbystów bez licencji.
+- Bez danych: Olsztyn i Świnoujście (stare pliki). Miasta, które nie publikują GTFS, trzeba dopisać w `FEEDS`, gdy zaczną.
+- `transit.js`: łączy spis krajowy z dokładnymi danymi Śląska i Krakowa (opóźnienia na żywo). `arstops.js`: wybór przystanku po kierunku kamery i tablica. Panel „Autobusy” działa poza Śląskiem i Krakowem jako region `pl` (bez pojazdów na mapie).
+- AR działa też bez trasy: panel „Autobusy” → „Kamera”.

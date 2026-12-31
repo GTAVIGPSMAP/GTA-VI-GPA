@@ -1,17 +1,18 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
-import {icon} from './icons.js?v=75';
+import {icon} from './icons.js?v=76';
 const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=75';
+import {CONFIG} from './config.js?v=76';
 const DATA=CONFIG.services.buses;
-const LIVE='https://ztm.pwiciel98.workers.dev';
+export const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
 // telefon trzyma w pamięci tylko region, w którym jesteś; live: [przedrostek, pojazdy, opóźnienia]
-const REGIONS={
+export const REGIONS={
   slask:{name:'Śląskie',box:[18.0,49.35,19.5,51.1],live:[['g','/pojazdy','/kursy']]},
   malopolska:{name:'Małopolska',box:[19.5,49.15,21.45,50.55],live:['a','t','m'].map(p=>[p,'/krk/pojazdy-'+p,'/krk/kursy-'+p])}
 };
+REGIONS.pl={name:'Polska',box:[14,48.9,24.3,55],live:[]}; // reszta kraju: sam rozkład, bez pozycji na żywo (transit.js)
 export const regionAt=([x,y])=>Object.keys(REGIONS).find(k=>{const [w,s,e,n]=REGIONS[k].box;return x>=w&&x<e&&y>=s&&y<n})||null;
 // gdzie na linii trasy leży kolejny przystanek (szukamy tylko do przodu)
 export function makeRide(path,stops,mins){
@@ -137,11 +138,12 @@ export function departures(plan,days,updates,stop,now){
   return out.sort((a,b)=>a.at-b.at);
 }
 
-export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match}){
+export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match}){
   const $=id=>document.getElementById(id);
   let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),ride=null,following=false,lastAll=[],timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
   const buses=new Map();
-  const json=async p=>{const r=await fetch(DATA+region+'/'+p,{cache:'no-cache'});if(!r.ok)throw Error('rozkład '+r.status);return r.json()};
+  let nation=null,nationAt=null,forced=null; // rozkład z okolicy, gdy jesteśmy poza Śląskiem i Krakowem
+  const json=async p=>{if(region==='pl'){if(!nation){nationAt=getPos().slice();nation=transit.panel(nationAt)}return (await nation)(p)}const r=await fetch(DATA+region+'/'+p,{cache:'no-cache'});if(!r.ok)throw Error('rozkład '+r.status);return r.json()};
   const load=()=>{
     if(loading)return loading;
     const mine=region;
@@ -149,9 +151,11 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
       .then(([s,m,t])=>{if(region===mine){stops=s;meta=m;trips=t}}).catch(e=>{if(region===mine)loading=null;throw e});
   };
   // zmiana regionu: wyrzucamy z pamięci poprzedni i wczytujemy nowy
+  // w dużym prostokącie Śląska i Małopolski są miasta spoza tamtych rozkładów: tam bierzemy spis krajowy
+  const where=()=>{const p=getPos();if(forced&&dist(p,forced)<2500)return 'pl';forced=null;return regionAt(p)};
   function setRegion(next){
     if(next===region)return false;
-    region=next;stops=meta=trips=loading=stop=walk=stopsAt=null;plan=[];updates=new Map();endRide();
+    region=next;nation=null;stops=meta=trips=loading=stop=walk=stopsAt=null;plan=[];updates=new Map();endRide();
     for(const id of [...buses.keys()])drop(id);shards.clear();paths.clear();matched.clear();lastAll=[];
     removeStops();$('busStops').textContent='';$('busGo').hidden=true;
     $('busTitle').textContent=region?'Odjazdy · '+REGIONS[region].name:'Odjazdy';
@@ -297,7 +301,8 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   /* ---------- dane na żywo ---------- */
   async function refresh(){
     if(!on)return;
-    if(setRegion(regionAt(getPos()))){start();return}
+    if(region==='pl'&&nationAt&&dist(getPos(),nationAt)>1800&&!stop)setRegion(null);
+    if(setRegion(where())){start();return}
     if(!region||!stops)return;
     addLayers();
     const mine=region,feeds=REGIONS[region].live;
@@ -306,7 +311,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
       const answers=await Promise.allSettled(feeds.map(async([p,v,u])=>[p,...await Promise.all([get(v),get(u)])]));
       if(!on||region!==mine)return;
       const got=answers.filter(a=>a.status==='fulfilled').map(a=>a.value);
-      if(!got.length)throw Error('brak danych na żywo');
+      if(!got.length&&feeds.length)throw Error('brak danych na żywo');
       const fresh=new Map(),vehicles=[];
       for(const [p,v,u] of got){parseUpdates(u,p,fresh);vehicles.push(...parseVehicles(v,p))}
       updates=fresh;
@@ -398,7 +403,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
       const when=el('div','',null,'when');when.append(el('b',clock),el('span',mins<1?'teraz':'za '+mins+' min'));
       row.append(el('i',line),mid,when);
       // dotknięcie kursu pokazuje, gdzie teraz jest
-      row.onclick=()=>showRide(d);row.setAttribute('role','button');row.append(pinIcon());
+      if(trips?.trips[d.trip]?.[2]!==undefined){row.onclick=()=>showRide(d);row.setAttribute('role','button');row.append(pinIcon())}
       box.append(row);
     }
   }
@@ -473,17 +478,19 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   // przy pisaniu panel idzie na górę, żeby klawiatura go nie zasłoniła (i zostaje tam do zamknięcia)
   for(const id of ['busQ','busL'])$(id).onfocus=()=>document.body.classList.add('typing');
   async function start(){
-    if(!region){$('busDeps').textContent='Rozkłady mam na razie dla Śląska i okolic Krakowa.';return}
+    if(!region){$('busDeps').textContent='Rozkłady mam tylko dla Polski.';return}
     const mine=region;
     if(!stops)$('busDeps').textContent='Pobieram przystanki i rozkład…';
     try{await load()}catch(e){if(region===mine)$('busDeps').textContent='Nie udało się pobrać rozkładu. Spróbuj za chwilę.';return}
     if(!on||region!==mine)return;
+    if(region!=='pl'&&stops&&!stops.some(s=>dist(getPos(),[s[3],s[2]])<2000)){forced=getPos().slice();setRegion('pl');return start()}
+    if(region==='pl'&&!stops.length){$('busDeps').textContent='W tej okolicy nie mam jeszcze rozkładu. Przewoźnik nie udostępnia go w otwartych danych albo przystanek jest dalej niż 3 km.';addLayers();return}
     if(!stop)$('busDeps').textContent='Wybierz przystanek z listy albo dotknij kółka na mapie.';
     listStops();addLayers();refresh();
   }
   function open(){
     on=true;document.body.classList.add('busing');document.body.classList.remove('searching','open');$('busCam').classList.add('on');
-    view(true);setRegion(regionAt(getPos()));clearInterval(timer);timer=setInterval(refresh,15000);start();
+    view(true);setRegion(where());clearInterval(timer);timer=setInterval(refresh,15000);start();
   }
   function off(){
     on=false;clearInterval(timer);close();$('busCam').classList.remove('on');
@@ -492,7 +499,7 @@ export function initBus({map,say,getPos,getRenderer,follow,release,walkTime,walk
   $('busGo').onclick=()=>{if(!stop)return;const s=stop;close();walkTo([s[3],s[2]],s[1])};
   $('busCam').onclick=open;$('busClose').onclick=close;$('busOff').onclick=off;$('busQ').oninput=()=>{$('busL').value='';search()};$('busL').oninput=()=>{$('busQ').value='';search()};
   return {
-    unfollow,close,
+    unfollow,close,get open(){return document.body.classList.contains('busing')},
     // pozycja i kierunek śledzonego pojazdu dla kamery
     followed:()=>{
       if(!following||!ride)return null;
