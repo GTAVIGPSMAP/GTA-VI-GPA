@@ -22,6 +22,7 @@ for s in os.environ['SPACE'].split(','):
                 if not save(r,f't2_{k}'):save(c.predict(api_name='/lambda'),f't2_{k}')
                 print('czas',time.time()-t)
         else:
+            c.predict(api_name='/lambda_1') # zakładka „kilka zdjęć”
             g=c.predict(images=[dict(image=handle_file(f),caption=None) for f in F],api_name='/preprocess_images');print(str(g)[:300])
             q=[dict(image=handle_file(x['image']['path'] if isinstance(x['image'],dict) else x['image']),caption=None) for x in g]
             r=c.predict(image=None,multiimages=q,seed=0,ss_guidance_strength=7.5,ss_sampling_steps=12,slat_guidance_strength=3.0,slat_sampling_steps=12,multiimage_algo='stochastic',mesh_simplify=.9,texture_size=2048,api_name='/generate_and_extract_glb');save(r,'t1');print('czas',time.time()-t)
