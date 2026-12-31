@@ -297,3 +297,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Podział według początku słowa (do 1200 wpisów na plik), a bardzo częste słowa także na kwadraty 1° × 0,5°. `firms.js` wybiera najrzadsze słowo zapytania, zwykle 2–7 plików i do ok. 250 kB.
 - Kolejność źródeł bez zmian: OSM (Photon), adresy (Mapbox), do tego spis firm; płatne wyszukiwanie Mapboxa dopiero, gdy nic nie pasuje.
 - „Nie ma na liście?”: użytkownik dodaje firmę sam (adres albo „Jestem tu teraz”), klucz `navOwn`, tylko w telefonie.
+
+## Wersja 75: AR po pierwszej próbie na iPhonie
+
+- Karta, lektor i AR biorą manewr z jednego miejsca (`stepAhead`). Wcześniej karta przeskakiwała na następny 8 m przed skrętem, a AR 3 m.
+- Stanie obok trasy ocenia surowy GPS i odległość w bok od linii (`slack` = 1,3 × dokładność, co najmniej 7 m), wtedy strzałki prowadzą od pieszego do trasy.
+- Mniejsze strzałki, znak skrętu nie bliżej niż 7 m, przyciski AR i „Zakończ” widoczne także w „Czystej szybie”.

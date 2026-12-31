@@ -197,3 +197,6 @@ body.glass.nav:not(.peek):not(.open) #duty{width:max-content;max-width:100%}
 #side{gap:10px}#side #arBtn{display:none}body.walk:not(.searching) #side #arBtn{display:grid;gap:0;align-content:center}#arBtn svg{width:22px;height:22px}#arBtn span{font-size:11px;font-weight:800;line-height:1}#arBtn.on{background:#0b63c9!important;color:#fff!important}
 body.ar #map,body.ar #fx,body.ar #street,body.ar #near{visibility:hidden}body.ar :is(#cam,#tools,#credit,#gps){display:none!important}
 body.nav.walk:not(.searching):not(.open) #side{display:flex!important;opacity:1;pointer-events:auto}
+/* w AR przycisk wyłączenia i „Zakończ” widać zawsze, także w „Czystej szybie” */
+body.ar.nav.glass:not(.peek):not(.open) :is(#side,#go){opacity:1!important;pointer-events:auto!important}
+#arHint[data-kind=join]{background:#12805c}

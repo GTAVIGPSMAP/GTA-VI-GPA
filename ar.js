@@ -2,8 +2,8 @@
 // Safari na iPhonie nie udostępnia stronom ARKit, więc wysokość telefonu przyjmujemy na sztywno (1,45 m), a kierunek bierzemy z czujników.
 // Obraz z kamery nie jest zapisywany ani wysyłany: trafia tylko do elementu <video>.
 import * as THREE from 'three';
-import {aheadPath,lookOf,createNorth,declination,fovOf,hintOf,wrap,kindOf} from './arpath.js?v=74';
-const D=Math.PI/180,EYE=1.45,GAP=2.1,COUNT=18;
+import {aheadPath,lookOf,createNorth,declination,fovOf,hintOf,wrap,kindOf} from './arpath.js?v=75';
+const D=Math.PI/180,EYE=1.45,GAP=1.9,SIZE=.66,COUNT=20;
 /** Płaska strzałka „w górę karty”: linia środkowa o stałej szerokości i grot na końcu. */
 function arrowShape(kind){
   const P={straight:[[0,-1],[0,.35]],right:[[-.45,-1],[-.45,.05],[-.33,.33],[-.05,.45],[.25,.45]],'slight-right':[[-.25,-1],[-.25,-.25],[.25,.4]],uturn:[[.5,-1],[.5,.2],[.35,.55],[0,.7],[-.35,.55],[-.5,.2],[-.5,-.25]]}[kind.replace('left','right')]||[[0,-1],[0,.35]],w=.19,L=[],R=[];
@@ -34,7 +34,7 @@ export function initAR({state,say,fmt,onChange,icon}){
     const flat=g=>{g.rotateX(-Math.PI/2);return g},body=flat(new THREE.ShapeGeometry(s)),grow=body.clone();{const a=grow.attributes.position;for(let i=0;i<a.count;i++){a.setX(i,a.getX(i)*1.19);a.setZ(i,(a.getZ(i)+.1)*1.24-.1)}}
     const mat=(col,lift)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide,uniforms:{tint:{value:new THREE.Color(col)},time:{value:0},op:{value:lift?1:.9}},
       vertexShader:`varying float vD,vI;void main(){vI=float(gl_InstanceID);vec4 m=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.0);vD=length(m.xyz);gl_Position=projectionMatrix*m;}`,
-      fragmentShader:`varying float vD,vI;uniform vec3 tint;uniform float time,op;void main(){float wave=${lift?'.80+.20*sin(time*4.2-vI*.75)':'1.0'};float a=op*wave*smoothstep(1.2,2.6,vD)*(1.0-smoothstep(24.0,40.0,vD));gl_FragColor=vec4(tint*${lift?'(.8+.35*wave)':'1.0'},a);
+      fragmentShader:`varying float vD,vI;uniform vec3 tint;uniform float time,op;void main(){float wave=${lift?'.80+.20*sin(time*4.2-vI*.75)':'1.0'};float a=op*wave*smoothstep(1.9,3.2,vD)*(1.0-smoothstep(24.0,40.0,vD));gl_FragColor=vec4(tint*${lift?'(.8+.35*wave)':'1.0'},a);
       #include <colorspace_fragment>
       }`});
     const floor=[[grow,mat('#ffffff',0)],[body,mat('#0a86ff',1)]].map(([g,m],i)=>{const q=new THREE.InstancedMesh(g,m,COUNT);q.frustumCulled=false;q.renderOrder=i;scene.add(q);return q});
@@ -67,7 +67,7 @@ export function initAR({state,say,fmt,onChange,icon}){
       catch(e){say(e.name==='NotAllowedError'?'Brak zgody na kamerę. Włącz ją w ustawieniach tej witryny w przeglądarce':'Nie mogę uruchomić kamery: '+(e.message||e.name),true);return}
       if(ask!==wanted){got.getTracks().forEach(t=>t.stop());return}
       stream=got;stream.getVideoTracks()[0]?.addEventListener?.('ended',()=>close());video.srcObject=stream;video.play?.().catch(()=>{});
-      if(!G)build();north=createNorth();ori=null;hintKind='';listen(true);on=true;el.hidden=false;document.body.classList.add('ar');size();
+      if(!G)build();north=createNorth();ori=null;raw=null;was=false;hintKind='';listen(true);on=true;el.hidden=false;document.body.classList.add('ar');size();
       tip.hidden=false;tip.textContent='Strzałki obok chodnika? Przesuń je palcem w bok.';setTimeout(()=>{tip.hidden=true},9000);
       say('Patrz na drogę, nie tylko w ekran. Przed jezdnią opuść telefon.',true);setTimeout(()=>{if(on)say('')},6000);onChange?.(true);
     }finally{busy=false}
@@ -75,22 +75,25 @@ export function initAR({state,say,fmt,onChange,icon}){
   function close(){wanted++;if(!on)return;on=false;listen(false);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;el.hidden=true;document.body.classList.remove('ar');onChange?.(false)}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)close()});
 
-  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),q1=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),q0=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),Y=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1),V=new THREE.Vector3();
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),q1=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),q0=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),Y=new THREE.Vector3(0,1,0),one=new THREE.Vector3(SIZE,1,SIZE),V=new THREE.Vector3();
+  // surowy odczyt GPS, wygładzony: tylko do oceny, czy pieszy stoi obok trasy
+  let raw=null,was=false;const spot=(s,dt)=>{const p=s.raw||s.pos,k=1-Math.exp(-dt*1.2);if(!raw||Math.hypot(raw[0]-p[0],raw[1]-p[1])>4e-4)raw=p.slice();raw=[raw[0]+(p[0]-raw[0])*k,raw[1]+(p[1]-raw[1])*k];return raw};
   function tick(dt){
     if(!on||!G)return;time+=dt;const s=state();if(!s){close();return}
     const {cam,floor,sign,shapes,text,goal,rings,name}=G,look=ori?lookOf(ori.a,ori.b,ori.g):{yaw:s.heading,pitch:0},off=ori?north.ready?north.offset:wrap(s.heading-look.yaw):0;
     if(ori){E.set(ori.b*D,ori.a*D,-ori.g*D,'YXZ');Q.setFromEuler(E).multiply(q1).multiply(q0.setFromAxisAngle(Z,-(screen.orientation?.angle??window.orientation??0)*D));cam.quaternion.copy(q0.setFromAxisAngle(Y,-off*D)).multiply(Q)}else cam.quaternion.setFromAxisAngle(Y,-s.heading*D);
-    const face=(look.yaw+off+360)%360,P=aheadPath({route:s.route,at:s.at,pos:s.pos,turnAt:s.turnAt}),n=P.xy.length;
+    const face=(look.yaw+off+360)%360,slack=Math.max(7,(s.accuracy||15)*(was?.9:1.3)),P=aheadPath({route:s.route,at:s.at,pos:spot(s,dt),turnAt:s.turnAt,slack}),n=P.xy.length;was=P.away;
     cam.position.set(0,EYE,0); // pieszy stoi w początku układu, to droga przesuwa się pod nim
     const at=d=>{const f=Math.max(0,Math.min(n-1.001,d)),i=Math.floor(f),t=f-i,a=P.xy[i],b=P.xy[Math.min(n-1,i+1)];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
     const roll=(time*1.1)%GAP,phase=GAP-(P.away?0:s.at%GAP);let k=0; // strzałki stoją w świecie, a dodatkowo powoli płyną w stronę celu
     for(let d=(phase+roll)%GAP+1.2;d<n-1&&k<COUNT;d+=GAP){const p=at(d),a=at(d-.5),b=at(d+.7);Q.setFromAxisAngle(Y,Math.atan2(-(b[0]-a[0]),-(b[1]-a[1])));V.set(p[0],0,p[1]);M.compose(V,Q,one);for(const f of floor)f.setMatrixAt(k,M);k++}
     for(const f of floor){f.count=k;f.instanceMatrix.needsUpdate=true}
     const togo=s.turnAt-s.at,kind=kindOf(s.step?.maneuver?.type,s.step?.maneuver?.modifier),show=kind!=='arrive'&&togo<60&&!P.away;sign.visible=show;
-    if(show){const p=at(Math.max(3.5,togo)),r=Math.hypot(...p)||1,z=Math.max(1,Math.min(3.2,r/9));sign.position.set(p[0],1.0+z*.95+Math.sin(time*2)*.05,p[1]);sign.rotation.y=Math.atan2(-p[0],-p[1]);sign.scale.setScalar(z);for(const q in shapes)shapes[q].visible=q===kind;text.set(togo<8?'Teraz':fmt(togo),(s.step?.name||'').slice(0,24))}
+    if(show){let p=at(Math.max(2,togo)),r=Math.hypot(...p)||1;if(r<7){p=[p[0]*7/r,p[1]*7/r];r=7} // z bliska znak nie może wyjść poza ekran
+      const z=Math.max(.8,Math.min(3.2,r/9));sign.position.set(p[0],.55+z*.95+Math.sin(time*2)*.05,p[1]);sign.rotation.y=Math.atan2(-p[0],-p[1]);sign.scale.setScalar(z);for(const q in shapes)shapes[q].visible=q===kind;text.set(togo<8?'Teraz':fmt(togo),(s.step?.name||'').slice(0,24))}
     const near=s.left<42&&!P.away;goal.visible=near;if(near){const p=at(Math.max(2,s.left));goal.position.set(p[0],0,p[1]);rings.forEach((g,i)=>{const t=(time*.45+i/3)%1;g.scale.setScalar(.5+t*1.6);g.material.opacity=.95*(1-t)});name.set(s.name.split(',')[0].slice(0,20)||'Cel',fmt(s.left));const z=Math.max(1,Math.hypot(...p)/9);name.s.scale.set(2*z,.75*z,1)}
     for(const m of G.mats)m.uniforms.time.value=time;
-    const to=at(Math.min(n-1,8)),turn=n>2?wrap(Math.atan2(to[0],-to[1])/D-face):0,half=Math.atan(Math.tan(cam.fov*D/2)*cam.aspect)/D,h=hintOf({turn,pitch:look.pitch,half}),key=h?.kind||'';
+    const to=at(Math.min(n-1,8)),turn=n>2?wrap(Math.atan2(to[0],-to[1])/D-face):0,half=Math.atan(Math.tan(cam.fov*D/2)*cam.aspect)/D,h=hintOf({turn,pitch:look.pitch,half})||(P.away?{kind:'join',text:'Dojdź do trasy: '+fmt(P.off)}:null),key=h?h.kind+h.text:'';
     if(key!==hintKind){hintKind=key;hint.hidden=!h;if(h){hint.dataset.kind=h.kind;hint.querySelector('i').innerHTML=icon('up');hint.querySelector('span').textContent=h.text}}
     G.r.render(G.scene,cam);
   }

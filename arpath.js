@@ -1,20 +1,22 @@
 // Strzałki w kamerze: gdzie na ziemi leży droga i w którą stronę patrzy telefon. Czysta logika, bez DOM i three.js.
-import {pointAt} from './motion.js?v=74';
+import {pointAt} from './motion.js?v=75';
 const D=Math.PI/180,KY=D*6378137,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const wrap=a=>((a%360)+540)%360-180;
 /** Metry względem miejsca, w którym stoi pieszy: x na wschód, z na południe. */
 export const local=(o,p)=>[(p[0]-o[0])*KY*Math.cos(o[1]*D),-(p[1]-o[1])*KY];
 /**
  * Droga przed pieszym co metr. Kończy się kawałek za najbliższym skrętem, bo dalej zasłaniałby ją róg budynku.
- * Gdy pieszy jest obok trasy (off > 15 m), droga zaczyna się przy nim i prowadzi do trasy.
+ * Gdy pieszy stoi obok trasy dalej, niż wynosi błąd GPS (slack), droga zaczyna się przy nim i prowadzi do trasy.
  */
-export function aheadPath({route,at,pos,turnAt=Infinity,len=42,after=9}){
-  const here=pointAt(route,at),off=Math.hypot(...local(pos,here)),away=off>15,o=away?pos:here,pts=[];
-  if(away){const h=local(o,here),n=Math.min(len,Math.ceil(off));for(let i=0;i<n;i++)pts.push([h[0]*i/off,h[1]*i/off])}
-  const end=Math.min(route.total??route.cum.at(-1),at+len-pts.length,Math.max(at+4,turnAt+after));
-  for(let d=at;d<=end;d++)pts.push(local(o,pointAt(route,d)))
+export function aheadPath({route,at,pos,turnAt=Infinity,len=42,after=9,slack=15}){
+  // odległość w bok od trasy, nie od znacznika postępu: ten bywa kilka metrów za pieszym albo przed nim
+  const total=route.total??route.cum.at(-1);let join=at,off=Infinity;for(let d=Math.max(0,at-60);d<=Math.min(total,at+60);d+=2){const q=Math.hypot(...local(pos,pointAt(route,d)));if(q<off){off=q;join=d}}
+  const away=off>slack,o=away?pos:pointAt(route,at),pts=[],from=away?join:at;
+  if(away){const h=local(o,pointAt(route,join)),n=Math.min(len,Math.ceil(off));for(let i=0;i<n;i++)pts.push([h[0]*i/off,h[1]*i/off])}
+  const end=Math.min(total,from+len-pts.length,Math.max(from+4,turnAt+after));
+  for(let d=from;d<=end;d++)pts.push(local(o,pointAt(route,d)))
   const g=[.4,.3,.16,.06],xy=pts.map((p,i)=>{const w=Math.min(3,i,pts.length-1-i);let x=0,z=0,q=0;for(let j=-w;j<=w;j++){const m=g[Math.abs(j)];x+=pts[i+j][0]*m;z+=pts[i+j][1]*m;q+=m}return [x/q,z/q]});
-  return {origin:o,xy,away};
+  return {origin:o,xy,away,off};
 }
 /** Kierunek [stopnie od północy układu telefonu] i pochylenie kamery z czujników: 0 = poziomo, -90 = w ziemię. */
 export function lookOf(a,b,g){

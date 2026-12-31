@@ -21,3 +21,4 @@ test('AR: kąt widzenia i podpowiedzi', () => {
   assert.equal(hintOf({ turn: 5, pitch: -10 }), null); assert.equal(hintOf({ turn: 60, pitch: 0 }).kind, 'right'); assert.equal(hintOf({ turn: -60, pitch: 0 }).kind, 'left'); assert.equal(hintOf({ turn: 175, pitch: 0 }).kind, 'back'); assert.equal(hintOf({ turn: 0, pitch: -80 }).kind, 'up');
   assert.equal(kindOf('turn', 'slight left'), 'slight-left'); assert.equal(kindOf('turn', 'sharp right'), 'right'); assert.equal(kindOf('depart', ''), 'straight'); assert.ok(declination(14.5) < declination(23));
 });
+test('AR: opóźniony postęp na trasie to nie zejście z trasy', () => { assert.equal(aheadPath({ route, at: 20, pos: ll(1, 50), turnAt: 60, slack: 8 }).away, false); const P = aheadPath({ route, at: 20, pos: ll(-14, 40), turnAt: 60, slack: 8 }); assert.ok(P.away && Math.abs(P.off - 14) < 0.5 && Math.abs(P.xy[10][1]) < 1.5); });
