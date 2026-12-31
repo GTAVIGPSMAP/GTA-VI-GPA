@@ -25,6 +25,7 @@ export const FLAGS={
   stealth:          [false,true, 'Tryb nocny bez rozpraszaczy'],
   prefetch:         [false,true, 'Wczytywanie okolicy z wyprzedzeniem'],
   ar:               [true, true, 'Strzałki w kamerze dla pieszych'],
+  arPlus:           [false,true, 'Pełne AR: znaki 3D, odjazdy i podpisy w kamerze, chodniki, droga do auta'],
   curbs:            [true, true, 'Krawężniki, strzałki na pasach, sygnalizatory i bariery z mapy'],
   glass:            [true, true, 'Tryb „Czysta szyba”: tylko trasa, manewr i prędkość'],
   asphalt:          [false,true, 'Koleiny, mokry asfalt i odbicia latarni w jezdni'],

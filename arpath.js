@@ -33,13 +33,16 @@ export function createNorth(){
   let base=null,bias=0,n=0,hold=0;
   return {
     get ready(){return base!==null},get offset(){return (base||0)+bias},
-    compass({heading,alpha,beta=60,gamma=0,accuracy=15}){
+    compass({heading,alpha,beta=60,gamma=0,accuracy=15,t=0}){
+      if(base!==null&&t<hold)return; // po ręcznym ustawieniu wierzymy żyroskopowi, nie kompasowi
       if(!(heading>=0)||accuracy<0||Math.abs(gamma)>50||beta<15||beta>120)return;const o=wrap(heading+alpha);
-      if(base===null){base=o;return}n++;base=wrap(base+wrap(o-base)*(n<60?.12:accuracy>25?.004:.012));
+      if(base===null){base=o;return}n++;base=wrap(base+wrap(o-base)*(n<60?.12:accuracy>25?.001:.003));
     },
     /** course: kierunek marszu z GPS; yaw: kierunek kamery z lookOf. Ufamy mu tylko, gdy ktoś naprawdę idzie prosto przed siebie. */
     walk({course,yaw,v,accuracy,t}){if(base===null||t<hold||!(v>.9)||accuracy>18)return;const e=wrap(course-yaw-base-bias);if(Math.abs(e)<50)bias=wrap(bias+e*.1)},
-    nudge(deg,t){bias=wrap(bias+deg);hold=t+90000}
+    nudge(deg,t,ms=90000){bias=wrap(bias+deg);hold=Math.max(hold,t+ms)},
+    /** drobna poprawka z obrazu */
+    trim(deg){bias=wrap(bias+deg)}
   };
 }
 /** Kąt widzenia w pionie dla obrazu z kamery przyciętego do ekranu (object-fit: cover). long: kąt dłuższego boku. */

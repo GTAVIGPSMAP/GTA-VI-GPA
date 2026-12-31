@@ -164,7 +164,7 @@ body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-heigh
   <div id="tools"><button id="quiet" class="ctl" aria-label="Tryb cichy" data-sw="quiet"><i data-i="moon"></i></button><button id="report" class="ctl" aria-label="Zgłoś i zobacz zdarzenia na trasie"><i data-i="report"></i></button><button id="stops" class="ctl" aria-label="Postoje po trasie"><i data-i="stops"></i></button></div>
   <div id="nav" class="box"><div id="arrow"></div><div id="what"><div id="instr"></div><div id="dist">—</div><div id="road"></div><div id="then" hidden></div></div><div id="lanes" aria-label="Pasy ruchu"></div><div id="section" hidden></div><div id="alert"></div></div>
 </div>
-<div id="side"><button id="arBtn" class="ctl" aria-label="Strzałki w kamerze" aria-pressed="false"><i data-i="ar"></i><span>AR</span></button><button id="gps" class="ctl" aria-label="Wróć do auta"><i data-i="locate"></i></button></div>
+<div id="side"><button id="arBtn" class="ctl" aria-label="Strzałki w kamerze" aria-pressed="false"><i data-i="ar"></i><span>AR</span></button><button id="arSet" class="ctl" aria-label="Ustaw kierunek wzdłuż ulicy"><i data-i="locate"></i><span>Ustaw</span></button><button id="gps" class="ctl" aria-label="Wróć do auta"><i data-i="locate"></i></button></div>
 <button id="near" class="box" hidden></button>
 <div id="sheet" class="box" hidden></div>
 <div id="events" class="box" hidden></div>
@@ -344,6 +344,7 @@ let driving=false,testing=false,testAt=0,view3d=true,follow=true,voiceOn=false,o
 
 /* ---------- tryb podróży ---------- */
 let ar=null; // widok przez kamerę dla pieszych (ar.js)
+const NONE=[];
 const MODES={
   car:{profile:'driving-traffic',zoom:20.45,pitch:77,test:13,off:60,arrive:20,warn:300,now:60,lane:1.6},
   bike:{profile:'cycling',zoom:20.7,pitch:76,test:5,off:40,arrive:15,warn:150,now:30,lane:0},
@@ -1961,6 +1962,7 @@ function frame(now){
   const goal=feat.camera&&driving&&mode==='car'?cameraTarget({speed:prevSpeed,toTurn:toTurnNow,junction:junctionView({hard:jx.hard,toTurn:toTurnNow,speed:prevSpeed,since:alongNow-jx.at,lastHard:jx.lastHard})},CONFIG.camera.drive):{zoom:0,pitch:0,ahead:0};
   camZoom.step(goal.zoom,dt);camPitch.step(goal.pitch,dt);camAhead.step(goal.ahead,dt);
   if(!ready)return;
+  if(ar?.active&&!ar.on)ar.rest(dt); // telefon opuszczony: na chwilę wraca mapa
   if(ar?.on)ar.tick(dt); // mapa stoi w miejscu, rysujemy tylko strzałki na obrazie z kamery
   else if(follow&&!touching&&!map.isZooming()&&(hasFix||saved||route||bus.followed())){
     const h=innerHeight,wide=innerWidth>h;
@@ -2038,12 +2040,13 @@ const pro=initPro({ent,release:CONFIG.release,billing,products:CONFIG.billing.pr
 $('proOpen').onclick=()=>{showMenu(false);pro.open()};
 const garageLabel=()=>{$('garageBtn').querySelector('small').textContent=rideName(pickRide(kept('navGaraz',null),feat.garage))};
 const garage=initGarage({get:()=>kept('navGaraz',null)||{},set:v=>{keep('navGaraz',v);garageLabel();carLayer.useVehicle();map.triggerRepaint()},pro:()=>feat.garage,lorry:()=>!!truck&&mode==='car',offer:()=>pro.open(),icon});
-ar=initAR({say,fmt,icon,transit,
-  state:()=>{if(mode!=='walk'||!route){if(driving||!hasFix)return null;return {route:null,pos,raw:rawFix?.ll,accuracy:rawFix?.acc,heading:shownHeading}}const at=testing?testAt:alongNow,step=stepAhead(at)||route.steps.at(-1);return {route,at,pos:testing||glide.along!==null?shown:pos,raw:testing?shown:rawFix?.ll,accuracy:testing?5:rawFix?.acc,step,turnAt:step.at,left:Math.max(0,route.total-at),name:$('destName').textContent,heading:shownHeading}},
+ar=initAR({say,fmt,icon,transit,plus:()=>feat.arPlus,elements:()=>cityData?.elements||NONE,park:()=>parkSpot&&!(mode==='car'&&driving)?parkSpot:null,speak:t=>speak(t,true),
+  state:()=>{if(mode!=='walk'||!route){if(driving||!hasFix)return null;return {route:null,pos,raw:rawFix?.ll,accuracy:rawFix?.acc,heading:shownHeading,speed}}const at=testing?testAt:alongNow,step=stepAhead(at)||route.steps.at(-1);return {route,at,pos:testing||glide.along!==null?shown:pos,raw:testing?shown:rawFix?.ll,accuracy:testing?5:rawFix?.acc,step,turnAt:step.at,left:Math.max(0,route.total-at),name:$('destName').textContent,heading:shownHeading,speed}},
   onChange:on=>{$('arBtn').classList.toggle('on',on);$('arBtn').setAttribute('aria-pressed',on);if(!on){camHeld=false;map.triggerRepaint()}}});
-$('arBtn').onclick=()=>{if(!feat.ar)return pro.open();if(ar.on)return ar.close();if(!hasFix&&!route)return say('Czekam na GPS. Włącz AR za chwilę');ar.open();if(!driving&&route)start(false)};
+$('arBtn').onclick=()=>{if(!feat.ar)return pro.open();if(ar.active)return ar.close();if(!route&&!feat.arPlus)return say('Najpierw wybierz cel. Rozglądanie się z podpisami i odjazdami jest w PRO');if(!hasFix&&!route)return say('Czekam na GPS. Włącz AR za chwilę');ar.open();if(!driving&&route)start(false)};
 $('menuOpen').addEventListener('click',()=>transit.manifest().then(m=>{$('transSrc').textContent='ZTM GZM (CC BY 4.0), Koleje Śląskie, ZTP Kraków, '+m.zrodla.map(z=>z.nazwa+' ('+z.licencja+')').join(', ')+'; dane przetworzone'},()=>{}),{once:true});
-$('busAr').onclick=()=>{if(!hasFix)return say('Czekam na GPS. Włącz kamerę za chwilę');bus.close();ar.open()};
+$('arSet').onclick=()=>ar.set();
+$('busAr').onclick=()=>{if(!feat.arPlus)return pro.open();if(!hasFix)return say('Czekam na GPS. Włącz kamerę za chwilę');bus.close();ar.open()};
 $('garageBtn').onclick=()=>{if(driving)return say('Garaż otworzysz po zakończeniu jazdy');showMenu(false);garage.open()};garageLabel();
 ent.onChange(applyTier);ent.load().then(()=>{applyTier();return ent.refresh()}).catch(e=>console.warn('[pro]',e));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!driving)ent.refresh().catch(()=>{})});

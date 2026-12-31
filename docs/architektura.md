@@ -310,3 +310,11 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Bez danych: Olsztyn i Świnoujście (stare pliki). Miasta, które nie publikują GTFS, trzeba dopisać w `FEEDS`, gdy zaczną.
 - `transit.js`: łączy spis krajowy z dokładnymi danymi Śląska i Krakowa (opóźnienia na żywo). `arstops.js`: wybór przystanku po kierunku kamery i tablica. Panel „Autobusy” działa poza Śląskiem i Krakowem jako region `pl` (bez pojazdów na mapie).
 - AR działa też bez trasy: panel „Autobusy” → „Kamera”.
+
+## Wersja 77: AR w dwóch wersjach
+
+- Flagi: `ar` (FREE: płaskie strzałki, napis przy skręcie, ostrzeżenie przed jezdnią, „Ustaw”) i `arPlus` (PRO: znaki 3D, słup celu, odjazdy, podpisy miejsc, chodniki, zasłanianie, składanie do mapy, kotwica z obrazu, droga do auta). Ostrzeżenie przed jezdnią jest dla wszystkich, bo chodzi o bezpieczeństwo.
+- `arworld.js`: jezdnie, chodniki, przejścia, ściany i miejsca z `cityData.elements`. `toSidewalk` przesuwa drogę na chodnik tylko tam, gdzie zna go mapa. `crossingAhead` wymaga przejścia na drugą stronę osi jezdni.
+- „Ustaw”: kierunek kamery = najbliższa ulica lub trasa (do 60°), potem 5 minut bez kompasu. Kompas po rozruchu poprawia teraz wolniej (0,003 na próbkę), bo to on powodował pływanie.
+- Kotwica z obrazu (`createAnchor`): na postoju porównuje jasność kolumn obrazu z tym, co było widać w tym kierunku. Próba; nie sprawdzona na telefonie.
+- Opuszczony telefon (poniżej -54°) pokazuje mapę, podniesiony (powyżej -34°) kamerę; po 3 minutach kamera gaśnie.
