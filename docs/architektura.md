@@ -407,3 +407,11 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Zastępują dawne nadwozia rysowane kodem w garażu (`suv`, `kombi`, `hatch`, `volt`, `gt`). Dawne jadą do czasu pobrania pliku i zostają w kreatorze.
 - Kształtów prawdziwych modeli nie odwzorowujemy, także bez znaczka: wygląd auta bywa zastrzeżonym wzorem.
 - Garaż: `wheel` i `rim` w `navGaraz` zmieniają felgi dokładnych aut.
+
+## v94: nowy sedan, pickup i dostawczak oraz kabiny ciężarówek z modeli
+
+- `sedan` (darmowy), `pickup` i `van` mają teraz bryły `assets/auta/przelot|bukowiec|tobol.glb`. Do czasu pobrania sedan jedzie jako `makeCar`, reszta jako `makeRide`.
+- Kabiny `kabina-lekka|nowa|stary|klasyk.glb`: sama kabina, przód w z=0, ziemia w y=0. Powstają w `scripts/auta/kabina.py` z modeli CC0 1.0 z mint.gg (refrigerated-truck, electric-semi-truck, cargo-lorry, red-cargo-truck). Auta: gold-sedan-car, electric-pickup-truck, electric-delivery-van.
+- `cabModel` w `mojeauto3d.js` zwraca null do czasu pobrania i wtedy `makeLorry` rysuje starą kabinę. Podwozie, koła, zabudowy i wymiary zostają z `lorry.js`, więc każda kabina działa jako solówka i jako ciągnik z naczepą, a wymiary do trasy się nie zmieniają.
+- Nowa zabudowa `plank` (burty z desek i plandeka). Firanka, chłodnia i plandeka działają też na najmniejszych ciężarówkach.
+- Garaż pokazuje, czy jedzie solówka, czy zestaw, i jaką to jest kategorią prawa jazdy (`rigName`).

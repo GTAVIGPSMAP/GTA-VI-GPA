@@ -1,7 +1,7 @@
 // Ciężarówka gracza: autorska bryła bez wzorowania na marce. Ten sam interfejs co car.js: {group, update, setDetail, setPaint}.
 // Przód to -z, metry. body 'set' = ciągnik z naczepą (przegub), 'box' = podwozie ze skrzynią; wymiary z ustawień kierowcy.
 import * as THREE from 'three';
-import {at,merge,sheet,curve,glowTexture,makeBeam} from './car.js?v=93';
+import {at,merge,sheet,curve,glowTexture,makeBeam} from './car.js?v=94';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),box=(w,h,d,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz);
 /** Bryła o zadanym profilu bocznym [[z,y]...], szerokości w i sfazowanych krawędziach. */
 function profile(points,w,bevel){
@@ -21,11 +21,13 @@ function lettering(text,color,sub=''){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 }
 /** cab: std | high (wysoka kabina z sypialnią) | nose (długi nos); trailer: box | curtain | reefer | tank | container | tipper. */
-export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box',tarp='#24508c',name='',badge=''}={}){
-  const W=clamp(truck.width,1.8,2.6),H=clamp(truck.height,2.3,4.2),L=clamp(truck.length,5.5,18.75),set=truck.body==='set'&&L>11,small=H<3;
+export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box',tarp='#24508c',name='',badge='',spec=null,model=null}={}){
+  const W=clamp(truck.width,1.8,2.6),H=clamp(truck.height,2.3,4.2),L=clamp(truck.length,5.5,18.75),set=truck.body==='set'&&L>11,small=H<3;if(!model)spec=null;
+  // kabina z pliku: skala do szerokości auta, a gdy trzeba, także do wysokości
+  const kx=spec?Math.min(W,2.52)/2/spec.half:1,ky=spec?Math.min(kx,(H-.06)/spec.top):1,cabEnd=spec?spec.len*kx:0;
   const group=new THREE.Group(),cab=new THREE.Group(),rear=new THREE.Group();group.add(cab,rear);
-  const front=-3.2,back=L+front,hitch=set?1.5:0,R=small?.36:.51,cabTop=set?Math.min(H-.12,3.75):small?H*.82:Math.min(H-.5,3),floor=small?.62:1.12,chest=set?.35:-.95; // chest: gdzie zaczyna się skrzynia
-  if(small)cabKind='std';if(cabKind==='nose'&&!set)cabKind='high'; // długi nos tylko przy ciągniku z naczepą
+  const front=-3.2,back=L+front,hitch=set?1.5:0,R=spec?clamp(spec.r*ky,.36,.54):small?.36:.51,cabTop=spec?spec.top*ky:set?Math.min(H-.12,3.75):small?H*.82:Math.min(H-.5,3),floor=small?(spec?2*R+.04:.62):1.12,chest=set?.35:spec?front+cabEnd+.14:-.95; // chest: gdzie zaczyna się skrzynia
+  if(small||spec)cabKind='std';if(cabKind==='nose'&&!set)cabKind='high'; // długi nos tylko przy ciągniku z naczepą
   const rich=cabKind!=='std',M={
     chrome:new THREE.MeshStandardMaterial({color:'#c6cacf',metalness:1,roughness:.15}),gloss:new THREE.MeshStandardMaterial({color:'#08090b',metalness:.35,roughness:.16}),
     tarp:new THREE.MeshStandardMaterial({color:tarp,roughness:.62,metalness:0}),load:new THREE.MeshStandardMaterial({color:'#a58a5e',roughness:1}),
@@ -41,7 +43,7 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
   const Q={tail:lamp('#5a070e'),stop:lamp('#5a070c'),left:lamp('#6b3a08'),right:lamp('#6b3a08'),reverse:lamp('#9ea2a6'),head:lamp('#c9d3dc'),mark:lamp('#8a5208')};
   const parts=new Map(),put=(g,m,...list)=>{const k=parts.get(g)||new Map();parts.set(g,k);k.set(m,[...(k.get(m)||[]),...list])},two=f=>[f(1),f(-1)];
   const y0=small?.42:.62,yb=y0+(cabTop-y0)*.42,yw=y0+(cabTop-y0)*(set?.74:.86),zr=set?front+2.25:chest-.12,cw=Math.min(W,2.5)-.04;
-  if(rich)richCab();else{
+  if(spec)fileCab();else if(rich)richCab();else{
   /* kabina nad silnikiem: płaski przód, pochylona szyba, spojler na dachu */
   put(cab,M.paint,profile([[front+.1,y0],[front,y0+.25],[front+.02,yb],[front+.3,yw],[front+.62,cabTop-.16],[front+1.05,cabTop],[zr,cabTop],[zr,y0]],cw,.09));
   const face=(ya,yb2,za,zb,w,m)=>put(cab,m,at(new THREE.BoxGeometry(w,Math.hypot(yb2-ya,zb-za),.03),0,(ya+yb2)/2,(za+zb)/2-.022,Math.atan2(zb-za,yb2-ya)));
@@ -62,11 +64,11 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
   if(set){
     put(cab,M.frame,...two(k=>at(new THREE.CapsuleGeometry(.3,.75,6,16),k*(W/2-.36),.72,.15,Math.PI/2)));                                        // zbiorniki
     put(cab,M.black,box(1,.1,.9,0,1.05,hitch),...two(k=>box(.56,.05,1.3,k*(W/2-.32),1.08,1.9)));                                                // siodło, błotniki
-    put(cab,M.paint,...two(k=>box(.05,cabTop-1.2,.5,k*(cw/2-.03),(cabTop+1.2)/2,zr+.22)));                                                       // boczne owiewki
+    if(!spec||spec.fair){const z=spec?front+cabEnd:zr,y=spec?1.2*ky:1.2;put(cab,M.paint,...two(k=>box(.05,cabTop-y-.06,.5,k*(cw/2-.05),(cabTop+y)/2-.03,z+.22)))}                                                       // boczne owiewki
   }
   /* skrzynia albo naczepa; początek układu w sworzniu */
   const zf=chest-hitch,ze=back-hitch,len=ze-zf,mid=(zf+ze)/2;rear.position.z=hitch;
-  if(trailer!=='box'&&!small)richBody();else{
+  if(trailer!=='box'&&(!small||['curtain','plank','reefer'].includes(trailer)))richBody();else{
   put(rear,M.side,box(W-.05,H-floor,len,0,(H+floor)/2,mid));
   put(rear,M.frame,...two(k=>box(.05,.09,len+.01,k*(W/2-.02),floor+.03,mid)),...two(k=>box(.06,.07,len+.01,k*(W/2-.025),H-.03,mid)),...two(k=>box(.09,H-floor,.09,k*(W/2-.035),(H+floor)/2,ze-.03)),box(W,.09,.09,0,H-.035,ze-.03),box(W,.12,.09,0,floor+.02,ze-.03));
   put(rear,M.side,...two(k=>box(W/2-.13,H-floor-.24,.03,k*(W/4-.03),(H+floor)/2,ze+.02)));                                                    // drzwi
@@ -86,7 +88,7 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
   const ly=small?floor-.02:floor-.42,lx=W/2-.36,lz=ze-.02,cell=(m,k,i,w=.13)=>put(rear,m,box(w,.13,.03,k*(lx+.2-i*.145),ly,lz+.03));
   put(rear,M.black,...two(k=>box(.64,.2,.06,k*(lx-.02),ly,lz)));
   cell(Q.left,-1,0);cell(Q.right,1,0);for(const k of [1,-1]){cell(Q.stop,k,1);cell(Q.tail,k,2);cell(Q.reverse,k,3,.1)}
-  put(rear,Q.tail,...two(k=>box(.09,.04,.03,k*(W/2-.08),trailer==='tipper'?floor+.1:trailer==='tank'?floor+.02:H-.08,ze+.02)));
+  put(rear,Q.tail,...two(k=>box(.09,.04,.03,k*(W/2-.08),trailer==='tipper'||trailer==='plank'?floor+.1:trailer==='tank'?floor+.02:H-.08,ze+.02)));
   if(len>5)for(let z=zf+1.5;z<ze-.5;z+=2.6)put(rear,Q.mark,...two(k=>box(.02,.05,.1,k*(W/2+.005),floor-.02,z)));
   // tablica
   const c=document.createElement('canvas');c.width=256;c.height=56;const x=c.getContext('2d');x.fillStyle='#eef0ee';x.fillRect(0,0,256,56);x.fillStyle='#1b3f91';x.fillRect(0,0,26,56);x.fillStyle='#15171a';x.font='700 42px "DIN Alternate","Arial Narrow",Arial,sans-serif';x.textAlign='center';x.fillText('PL 3D 40',142,44);
@@ -124,6 +126,14 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
     put(cab,Q.mark,...[-.42,-.24,0,.24,.42].map(x=>box(.11,.045,.07,x*w,T+(nose?.1:.02),f+lean(T)+.03)));put(cab,M.chrome,...two(k=>[cyl(.045,.075,.42,14,k*.38,T+.16,f+lean(T)+.5,Math.PI/2)]).flat());
     if(name){const m=lettering(name,'#d9dde1'),p=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.215),m);p.rotation.y=Math.PI;p.position.set(0,nose?1.66:yw0-.04,(nose?front+.08:f+lean(yw0)-.075)-.045);if(!nose)p.position.y=yw0-.052;cab.add(p)}
   }
+  /** Kabina z modelu: koło ma trafić w środek nadkola, dlatego bryła jest przesunięta w pionie o różnicę promieni. */
+  function fileCab(){
+    const n=model.node,dy=R-spec.r*ky,[my,mz,ms]=spec.lus,x=spec.half*kx,ye=1.0*ky+dy;n.scale.set(kx,ky,kx);n.position.set(0,dy,front);cab.add(n);
+    for(const k in model.lamps)for(const o of model.lamps[k])if(Q[k])o.material=Q[k];
+    put(cab,M.black,box(x*1.72,(cabTop+dy)*.95-ye,.04,0,((cabTop+dy)*.95+ye)/2,front+cabEnd-.05));                                            // tylna ściana
+    const h=ms*ky,y=my*ky+dy,z=front+mz*kx;put(cab,M.black,...two(k=>[box(.2,h,.1,k*(x+.17),y,z),box(.24,.03,.04,k*(x+.02),y+h*.42,z+.05),box(.24,.03,.04,k*(x+.02),y-h*.42,z+.05)]).flat());put(cab,M.chrome,...two(k=>box(.17,h*.9,.012,k*(x+.17),y,z+.056)));  // lusterka
+    if(!small)put(cab,M.black,box(1.5,.3,1.2,0,.72,front+.95));                                                                                  // silnik i oś, żeby pod kabiną nie było pusto
+  }
   /* ---- bogate naczepy ---- */
   function doors(m){ // tylna ściana z drzwiami, ryglami i zawiasami
     put(rear,m,...two(k=>box(W/2-.07,H-floor-.16,.03,k*(W/4-.02),(H+floor)/2,ze+.015)));put(rear,M.black,box(.018,H-floor-.16,.036,0,(H+floor)/2,ze+.018));
@@ -139,6 +149,14 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
       put(rear,M.tarp,...two(k=>sheet(Math.round(len*9),3,(u,v)=>[k*(W/2+.004+.012*Math.sin(u*len*5.2)*Math.sin(v*Math.PI)),floor+.02+(hh-.1)*v,zf+.1+(len-.2)*u])),box(W-.08,.02,len-.1,0,H+.005,mid));
       const n=Math.round(len/.62);for(let i=0;i<n;i++){const z=zf+.35+i*(len-.7)/(n-1);put(rear,M.black,...two(k=>box(.012,.62,.045,k*(W/2+.022),floor+.25,z)));put(rear,M.chrome,...two(k=>box(.022,.09,.055,k*(W/2+.03),floor+.16,z)))}
       doors(M.side);print(name||'TRANSPORT',badge||'',Math.min(7,len*.6),cy+hh*.12,'#f2f4f6',tarp,.024);
+    }else if(trailer==='plank'){ // burty z desek i plandeka na pałąkach
+      const hb=Math.min(.72,hh*.3),yb2=floor+hb,ys=H-Math.min(.42,hh*.16),wood=new THREE.MeshStandardMaterial({color:'#8a6238',roughness:.85});
+      put(rear,M.black,box(W-.06,.12,len,0,floor+.02,mid));const nb=4,bh=(hb-.1)/nb;for(let i=0;i<nb;i++)put(rear,wood,...two(k=>box(.035,bh-.012,len-.04,k*(W/2-.03),floor+.1+bh*(i+.5),mid)),box(W-.1,bh-.012,.035,0,floor+.1+bh*(i+.5),ze-.02),box(W-.1,bh-.012,.035,0,floor+.1+bh*(i+.5),zf+.02));
+      const n=Math.max(3,Math.round(len/1.1));for(let i=0;i<=n;i++)put(rear,M.frame,...two(k=>box(.03,hb,.06,k*(W/2-.004),floor+hb/2+.05,zf+.05+(len-.1)*i/n)));put(rear,M.frame,...[-.42,0,.42].map(x=>box(.06,hb,.03,x*W,floor+hb/2+.05,ze+.004)));
+      const arc=t=>{const a=t*2-1,s=Math.sign(a),q=Math.abs(a);return q>.62?[s*(W/2-.015),yb2-.05+(ys-yb2+.05)*(1-q)/.38]:[(W/2-.015)*Math.sin(a/.62*Math.PI/2),ys+(H-ys)*Math.cos(a/.62*Math.PI/2)]};
+      put(rear,M.tarp,sheet(Math.round(len*7),40,(u,v)=>{const [x,y]=arc(v),w=.028*Math.abs(Math.sin(u*n*Math.PI))**1.6;return [x*(1-w*.55),y-w*(y>ys?1.3:0),zf+.04+(len-.06)*u]}));
+      for(const z of [zf+.05,ze-.02])put(rear,M.tarp,sheet(24,8,(u,v)=>{const [x,y]=arc(u);return [x*.995,yb2-.05+(y-yb2+.05)*v*.995,z+.012*Math.sin(x*9)]}));
+      const nh=Math.round(len/.45);for(let i=0;i<nh;i++)put(rear,M.black,...two(k=>box(.012,.16,.014,k*(W/2+.004),yb2-.02,zf+.2+(len-.4)*i/(nh-1))));print(badge||'','',3,0,'#fff',false);
     }else if(trailer==='reefer'){
       M.side.color.set('#eef0f1');M.side.roughness=.32;put(rear,M.side,box(W-.03,hh,len,0,cy,mid));rails();
       put(rear,M.side,box(W*.78,hh*.52,.42,0,H-hh*.3,zf-.2));put(rear,M.black,box(W*.66,hh*.2,.02,0,H-hh*.24,zf-.42),...[0,1,2,3].map(i=>box(W*.62,.015,.03,0,H-hh*.32+i*.09,zf-.43)));
@@ -173,7 +191,7 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
     const rim=[at(new THREE.CylinderGeometry(R*.56,R*.5,.02,24),k*(w/2+.004),0,0,0,0,k*-Math.PI/2),at(new THREE.CylinderGeometry(R*.2,R*.24,.09,16),k*(w/2+.03),0,0,0,0,k*-Math.PI/2)];
     for(let i=0;i<10;i++){const a=i*Math.PI/5;rim.push(at(new THREE.CylinderGeometry(.018,.018,.04,6),k*(w/2+.02),Math.sin(a)*R*.38,Math.cos(a)*R*.38,0,0,Math.PI/2))}
     p.add(new THREE.Mesh(merge(rim),M.rim));g.add(s);wheels.push({s,p,steers})}};
-  tyre(cab,front+(small?1:cabKind==='nose'?.95:1.4),true,false);
+  tyre(cab,front+(spec?spec.os*kx:small?1:cabKind==='nose'?.95:1.4),true,false);
   if(set){tyre(cab,1.9,false,true);for(let i=0;i<3;i++)tyre(rear,ze-2-i*1.31,false,false)}
   else{tyre(rear,ze-(small?1.3:2.3),false,!small);if(truck.rating>18)tyre(rear,ze-3.65,false,true)}
   /* poświaty, cień, reflektory */
@@ -191,7 +209,7 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
     now.stop+=(s.stop-now.stop)*k;now.reverse+=((s.reverse?1:0)-now.reverse)*k;for(const d of ['left','right'])now[d]+=((s.signal===d&&s.blink?1:0)-now[d])*(1-Math.exp(-s.dt*26));
     const on=(q,c,v)=>{q.emissive.set(c);q.emissiveIntensity=v};
     on(Q.tail,'#b80d1a',dusk?.6:.05);on(Q.stop,'#ff2014',(dusk?.05:0)+now.stop*2.4);on(Q.left,'#ff6a00',now.left*1.8);on(Q.right,'#ff6a00',now.right*1.8);on(Q.reverse,'#eaf2ff',now.reverse*1.6);on(Q.head,'#f4f8ff',dusk?1.5:.35);on(Q.mark,'#ff8a1a',dusk?.9:.05);
-    M.tape.emissiveIntensity=dark?.3:.05;M.board.emissiveIntensity=dark?.28:.05;
+    if(spec)for(const m of model.coat)m.envMapIntensity=M.paint.envMapIntensity;M.tape.emissiveIntensity=dark?.3:.05;M.board.emissiveIntensity=dark?.28:.05;
     for(const h of Hs.stop)h.material.opacity=now.stop*(dark?.5:.28);for(const h of Hs.tail)h.material.opacity=dark?.12:0;for(const d of ['left','right'])Hs[d][0].material.opacity=now[d]*(dark?.55:.3);
     beam.visible=dusk||(s.light.weather?.fog||0)>.5;for(const m of shades)m.material.opacity=dark?.7:.85;
     now.steer+=(clamp(s.steer,-.5,.5)-now.steer)*(1-Math.exp(-s.dt*5));
@@ -202,5 +220,5 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
     }
     cab.rotation.z=clamp(s.roll,-.03,.03)*.6;
   }
-  return {group,update,setDetail,setPaint:v=>M.paint.color.set(v),length:L,height:H};
+  return {group,update,setDetail,setPaint:v=>{M.paint.color.set(v);if(spec)model.setPaint(v)},length:L,height:H};
 }

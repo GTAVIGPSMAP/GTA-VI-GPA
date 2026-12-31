@@ -4,7 +4,7 @@ import { chase } from '../../pursuit.js';
 import { createGlide } from '../../motion.js';
 import { drivePath, speedCaps, capAt } from '../../drivepath.js';
 import { vague, coastFade } from '../../gps.js';
-import { pickRide, carSpec, lorrySpec, CARS, CABS, TRAILERS } from '../../garage.js';
+import { pickRide, carSpec, lorrySpec, rigName, CARS, CABS, TRAILERS } from '../../garage.js';
 const D = Math.PI / 180, KY = D * 6378137, KX = KY * Math.cos(50 * D), ll = (x, y) => [19 + x / KX, 50 + y / KY], xy = (p) => [(p[0] - 19) * KX, (p[1] - 50) * KY], wrap = (a) => ((a % 360) + 540) % 360 - 180;
 test('bez trasy: skręt w prawo z GPS raz na sekundę to łuk, bez jazdy bokiem', () => {
   const g = createGlide(), V = 7; let car = { at: ll(0, -60), heading: 0 }, slip = 0, turn = 0, off = 0; const pos = (t) => { const d = V * t - 60; return d < 0 ? [0, d, 0] : [d, 0, 90]; };
@@ -29,4 +29,16 @@ test('garaż: bez PRO wracają modele podstawowe, śmieci w zapisie nie szkodzą
   const s = { car: 'gt', cab: 'nose', trailer: 'tank', paint: '#112233' }; assert.equal(pickRide(s, true).car.id, 'gt'); const f = pickRide(s, false); assert.deepEqual([f.car.id, f.cab.id, f.trailer.id, f.paint], ['sedan', 'std', 'box', null]);
   for (const bad of [null, 5, 'x', { car: '<b>', paint: 'url(x)' }]) { const r = pickRide(bad, true); assert.equal(r.car.id, 'sedan'); assert.equal(r.paint, null); } assert.equal(carSpec(pickRide({ car: 'van' }, true)).body, 'van'); assert.equal(lorrySpec(pickRide(s, true), { a: 1 }).trailer, 'tank');
   for (const l of [CARS, CABS, TRAILERS]) assert.equal(l.filter((x) => x.free).length, 1);
+});
+
+test('garaż: pliki dokładnych aut i kabin istnieją, kategoria wynika z zestawu i masy', async () => {
+  const { existsSync } = await import('node:fs');
+  const has = (p) => existsSync(new URL('../../assets/' + p, import.meta.url));
+  for (const c of CARS) assert.ok(c.glb && has(`auta/${c.glb}.glb`) && has(`garaz/${c.id}.webp`), c.id);
+  for (const c of CABS) assert.ok((!c.model || has(`auta/${c.model.glb}.glb`)) && has(`garaz/kabina-${c.id}.webp`), c.id);
+  for (const t of TRAILERS) assert.ok(has(`garaz/naczepa-${t.id}.webp`), t.id);
+  assert.equal(rigName({ body: 'set', rating: 40 }), 'ciągnik z naczepą 40 t, prawo jazdy C+E');
+  assert.match(rigName({ body: 'box', rating: 26 }), /solówka 26 t, prawo jazdy C$/);
+  assert.match(rigName({ body: 'box', rating: 7.5 }), /C1$/);
+  assert.match(rigName({ body: 'box', rating: 3.5 }), /B$/);
 });

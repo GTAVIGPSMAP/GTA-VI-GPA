@@ -9,6 +9,10 @@ CFG=dict(
  skok=dict(warga=.305,dziury=[[(0,.625),(.36,.635),(.52,.74),(.46,.815),(0,.82)],[(.50,.72),(.62,.715),(.86,.725),(.92,.88),(.56,.805)],[(0,.30),(.60,.31),(.48,.495),(0,.495)],[(.63,.50),(.80,.505),(.89,.39),(.70,.39)]],prog=.33,okno=[(-1.36,1.38),(-1.1,1.5),(-.4,1.57),(.1,1.55),(.36,1.42),(.70,1.135),(.3,1.12),(-.4,1.155),(-1.1,1.21)],przednia=((1.135,.80),(1.545,.64)),force=.80,rgl=40,sx=.92,sy=.90,lamp=('strzala',.36,.85,.93,1.085),plate=.82,boot=(.62,.62),black=.40,bot=.30,glass=[(1.12,.72),(1.47,.58)],fplate=.565,drl=[(.52,.79),(.70,.835),(.89,.88)],belt=1.10),
  szlak=dict(relingi=1,sx=.92,sy=.96,lamp=('linia',.50,.95,.93,1.02),plate=.80,boot=(.70,.60),black=.40,bot=.25,glass=[(1.10,.73),(1.34,.66)],fplate=.55,drl=[(0,.722),(.5,.722),(.72,.745),(.93,.785)],belt=1.05,silver=1),
  luk=dict(drzwi=2,sx=.95,sy=.99,lamp=('luk',.40,.84,.79,.93),plate=.66,boot=(.62,.55),black=.34,bot=.20,glass=[(1.08,.62),(1.33,.52)],win=2,fplate=.50,drl=[(.0,.655),(.5,.652),(.70,.672),(.87,.715)],belt=.97),
+ sedan=dict(sx=.95,sy=.97,lamp=('hak',.44,.80,.80,1.0),plate=.755,boot=(.62,.60),black=.37,bot=.28,glass=[(1.17,.61),(1.43,.55)],win=2,fplate=.475,drl=[(.46,.69),(.60,.652),(.82,.71)],belt=1.07),
+ pickup=dict(sx=.89,sy=.96,lamp=('klamra',.80,1.0,.93,1.35),plate=.695,boot=(.79,.83),black=.80,bot=.50,glass=[(1.52,.80),(1.82,.72)],fplate=.95,drl=[(0,1.145),(.86,1.15)],belt=1.40,silver=1),
+ van2=dict(sx=.80,sy=.75,lamp=('pion',1.03,1.20,.95,1.65),plate=.85,boot=(1.0,.62),black=.50,bot=.32,glass=None,fplate=.88,drl=[(.62,1.245),(1.07,1.255)],belt=1.67,silver=1,wszystko=1,force=.3,rgl=0,drzwi=2,
+  okno=[(.50,1.67),(.50,2.53),(1.2,2.53),(1.9,1.67)],przednia=((1.73,1.06),(2.62,.98)),warga=0,dziury=[[(.60,1.10),(.62,1.27),(1.07,1.28),(1.09,1.12),(.95,1.09)]],czarne=[[(0,.47),(.72,.47),(.72,.68),(0,.68)],[(0,1.195),(.62,1.195),(.62,1.25),(0,1.25)]]),
  zryw=dict(warga=.185,dziury=[[(.44,.655),(.52,.605),(.62,.595),(.80,.625),(.85,.70),(.62,.70),(.50,.665)],[(0,.205),(.47,.205),(.42,.415),(0,.415)],[(.52,.44),(.80,.475),(.82,.25),(.63,.25),(.57,.35)]],prog=.23,okno=[(-1.16,1.07),(-.9,1.165),(-.45,1.235),(0,1.205),(.3,1.055),(.43,.975),(0,.965),(-.6,.97),(-1.08,1.02)],przednia=((.96,.76),(1.255,.60)),force=.74,rgl=40,drzwi=2,sx=1,sy=.98,lamp=('petla',.38,.78,.80,.95),plate=.62,boot=(.6,.52),black=.40,bot=.21,glass=[(1.05,.58),(1.27,.50)],win=2,fplate=.56,drl=[(.48,.622),(.62,.61),(.80,.64)],belt=.94))
 def gladz(P,N,I,moc,skip,zr=9):
     """wygładzenie blachy: położenie i normalne z otoczenia o podobnym kierunku, więc ostre krawędzie zostają"""
@@ -86,16 +90,18 @@ class Mapa:
     """odległość powierzchni od tyłu (d=1) albo przodu (d=-1) dla punktu x,y"""
     res=.004
     def __init__(s,P,I,d,blur=4):
-        W,H=int(2.4/s.res),int(2.3/s.res);D=np.full((H,W),-9.)
+        W,H=int(2.8/s.res),int(4.2/s.res);D=np.full((H,W),-9.)
         for t in I:
             q=P[t]*[1,1,d]
             if q[:,2].max()<.6:continue
-            x,y,z=(q[:,0]+1.2)/s.res,q[:,1]/s.res,q[:,2];e=(y[1]-y[2])*(x[0]-x[2])+(x[2]-x[1])*(y[0]-y[2])
+            x,y,z=(q[:,0]+1.4)/s.res,q[:,1]/s.res,q[:,2];e=(y[1]-y[2])*(x[0]-x[2])+(x[2]-x[1])*(y[0]-y[2])
             if abs(e)<1e-9:continue
-            x0,x1,y0,y1=max(0,int(x.min())),min(W-1,int(x.max())+1),max(0,int(y.min())),min(H-1,int(y.max())+1);gy,gx=np.mgrid[y0:y1+1,x0:x1+1];a=((y[1]-y[2])*(gx-x[2])+(x[2]-x[1])*(gy-y[2]))/e;b=((y[2]-y[0])*(gx-x[2])+(x[0]-x[2])*(gy-y[2]))/e;c=1-a-b;ok=(a>=-.01)&(b>=-.01)&(c>=-.01)
+            x0,x1,y0,y1=max(0,int(x.min())),min(W-1,int(x.max())+1),max(0,int(y.min())),min(H-1,int(y.max())+1)
+            if x1<x0 or y1<y0:continue
+            gy,gx=np.mgrid[y0:y1+1,x0:x1+1];a=((y[1]-y[2])*(gx-x[2])+(x[2]-x[1])*(gy-y[2]))/e;b=((y[2]-y[0])*(gx-x[2])+(x[0]-x[2])*(gy-y[2]))/e;c=1-a-b;ok=(a>=-.01)&(b>=-.01)&(c>=-.01)
             np.maximum.at(D,(gy[ok],gx[ok]),(a*z[0]+b*z[1]+c*z[2])[ok])
         D=np.maximum(D,D[:,::-1]);bad=D<.6;D=D[tuple(ni.distance_transform_edt(bad,return_distances=False,return_indices=True))];s.D=D;s.F=np.maximum(ni.gaussian_filter(D,blur),D-.004);s.G=ni.gaussian_filter(D,blur+3);s.d=d
-    def z(s,x,y,m=None):x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float));return ni.map_coordinates(s.F if m is None else m,[y.ravel()/s.res,(np.abs(x).ravel()+1.2)/s.res],order=1,mode='nearest').reshape(x.shape)
+    def z(s,x,y,m=None):x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float));return ni.map_coordinates(s.F if m is None else m,[y.ravel()/s.res,(np.abs(x).ravel()+1.4)/s.res],order=1,mode='nearest').reshape(x.shape)
 def zbuduj(key,OUT):
     a=Auto(key);c=CFG[key];P,N,UV,I,C,MR,S=a.P,a.N,a.UV,a.I,a.C,a.MR,a.S;H=P[:,1].max()
     # ---- koła: promień z szerokości opony tuż nad ziemią
@@ -119,12 +125,13 @@ def zbuduj(key,OUT):
         for t_ in I[sel]:dr.polygon([tuple(p) for p in UV[t_]*S],fill=255,outline=255)
         return np.array(m.filter(ImageFilter.MaxFilter(grow)))/255.
     Mk=sm(ni.gaussian_filter(Mk,1.6),.35,.62)                      # ostry brzeg zamiast rozmytego
-    zr=K[1][0]+K[1][1]+.03;g=c['glass'];yb=c['black']
+    zr=K[1][0]+K[1][1]+.03;szyba=c['glass'] is not None;g=c['glass'] or [(H*.97,.6),(H*.99,.6)];yb=c['black']
     rear=(ctr[:,2]>zr)&(ctr[:,1]>yb-.02)&(ctr[:,1]<g[0][0]+.02)|(ctr[:,2]>zr-.35)&(fn[:,2]>.22)&(ctr[:,1]>yb)|(ctr[:,2]>K[1][0]-.1)&(fn[:,2]>.3)&(ctr[:,1]>c['belt']*.8)&(np.abs(ctr[:,0])<a.half*.9)
     if c.get('win')==2:rear|=(ctr[:,2]>.55)&(ctr[:,1]>c['belt'])&(fn[:,2]>.12)&(np.abs(ctr[:,0])<g[0][1]+.08)
     rm=fill(rear);Mk=np.maximum(Mk,rm);low=fill((ctr[:,1]<c['bot']+.04)&(fn[:,1]<-.5));Mk[low>0]=0
     if c.get('force'):
         up=fn[:,1];blacha=((up>.55)&(ctr[:,2]<K[0][0]+.45)&(ctr[:,1]>c['force'])&(ctr[:,1]<c['belt']))|((up>.72)&(ctr[:,1]>H*.9)&(ctr[:,2]>-.3))|((np.abs(fn[:,0])>.5)&(ctr[:,1]>c['bot']+.06)&(ctr[:,1]<c['belt']*.965)&(ctr[:,2]>K[0][0]+K[0][1]*.2))|((np.abs(fn[:,0])>.6)&(ctr[:,1]>.45)&(ctr[:,1]<c['belt']*.9))
+        if c.get('wszystko'):blacha=np.ones(len(I),bool)
         rgh=ni.gaussian_filter(MR[...,1],1);Mk=np.maximum(Mk,fill(blacha));Mk=np.maximum(Mk,fill((ctr[:,1]>c['belt']*.96)&~rear)*sm(rgh,c['rgl'],c['rgl']+14)*(mx>45));Mk=sm(ni.gaussian_filter(Mk,1),.4,.6);Mk[low>0]=0
     cab=fill((ctr[:,1]>c['belt'])&~rear,1);gl=(1-Mk)*np.maximum(cab*(mx<235)*((mx-mn)<60),(1-sm(MR[...,1],55,100))*(mx<120));gl=sm(ni.gaussian_filter(gl,1),.3,.6)*(rm<.5)
     # jasność lakieru: zostają tylko wąskie, ciemne szczeliny drzwi, bez plam
@@ -157,6 +164,9 @@ def zbuduj(key,OUT):
     for w2,lak,gg in ustaw:
         Mk=np.where(w2,lak*1.,Mk);gl=np.where(w2,0. if gg is None else gg*1.,gl);ln=np.where(w2,1,ln) if False else ln
     czern=has&(np.abs(nz_[...,0])>.2)&(Y0<c.get('prog',0))&(Z_>K[0][0]+.2)&(Z_<K[1][0]-.2)
+    czp=np.zeros_like(has)
+    for q_ in c.get('czarne',[]):czp|=has&wiel(X_,Y_,q_)&(nz_[...,2]<-.2)&(Z_<0)
+    czern|=czp
     if c.get('relingi'):
         zb_=((Z_+3)/.05);r_=np.array([P[(np.abs(P[:,0])<.35)&(np.abs(P[:,2]-(i*.05-3))<.06)][:,1].max(initial=0) for i in range(121)]);rl=has&(X_>.4)&(Y0>H*.8)&(Y0>r_[np.nan_to_num(zb_,nan=0).astype(int).clip(0,120)]-.0);czern|=rl&(X_<a.half*.75)
     Mk=np.where(czern,0,Mk);gl=np.where(czern,0,gl);Mk=np.where(has,sm(ni.gaussian_filter(Mk,.8),.25,.75),Mk);gl=np.where(has,sm(ni.gaussian_filter(gl,.8),.25,.75),gl)*(1-Mk)
@@ -186,7 +196,7 @@ def zbuduj(key,OUT):
         hw=I_(y,[gy0,gy1],[gx0,gx1]);rr=min((y-gy0),(gy1-y))/.05;hw-=.03*(1-min(1,rr))**2
         for u in np.linspace(-1,1,n_+1):
             x_,y_=u*hw*sx,y*sy;h=.015;gx=(T.z(x_+h,y_,T.G)-T.z(x_-h,y_,T.G))/(2*h)*(1 if x_>=0 else 1);gyy=(T.z(x_,y_+h,T.G)-T.z(x_,y_-h,T.G))/(2*h);nn=np.array([-float(gx),-float(gyy),1.]);nn/=np.linalg.norm(nn);V.append(np.array([x_,y_,float(T.z(x_,y_))])+nn*.007)
-    q=np.array([[r*(n_+1)+i+o for o in tr] for r in range(14) for i in range(n_) for tr in((0,1,n_+1),(1,n_+2,n_+1))]);add('szyba',np.array(V),q)
+    if szyba:q=np.array([[r*(n_+1)+i+o for o in tr] for r in range(14) for i in range(n_) for tr in((0,1,n_+1),(1,n_+2,n_+1))]);add('szyba',np.array(V),q)
     # ---- lampy, każde auto inne
     st,x0,x1,y0,y1=c['lamp'];h=y1-y0;mid=(y0+y1)/2;w_=x1-x0;sg=lambda xa,xb,ya,yb2:[pas('swiatlo_prawe',xa,xb,ya,yb2,.0125,k=(1,)),pas('swiatlo_lewe',xa,xb,ya,yb2,.0125,k=(-1,)),pas('klosz',xa,xb,ya,yb2,.0095)]
     TL=lambda *z,**k:pas('swiatlo_tyl',*z,.012,**k);ST=lambda *z,**k:pas('swiatlo_stop',*z,.012,**k);GL=lambda *z,**k:pas('gloss',*z,.006,**k)
@@ -220,10 +230,18 @@ def zbuduj(key,OUT):
         lo=lambda x:y0+.10*h+0*x;up=lambda x:y1-.06*h+0*x;GL(x0,x1,lambda x:lo(x)-.05*h+.25*h*np.clip((x0+.06-x)/.06,0,1)+.12*h*np.clip((x-x1+.05)/.05,0,1),lambda x:up(x)+.04*h-.25*h*np.clip((x0+.06-x)/.06,0,1))
         TL(x0+.05,x1-.03,lambda x:up(x)-.12*h,lambda x:up(x)-.03*h);TL(x0+.05,x1-.045,lambda x:lo(x)+.03*h,lambda x:lo(x)+.12*h);TL(x1-.045,x1-.027,lambda x:lo(x)+.08*h,lambda x:up(x)-.05*h,nx=2,ny=5);TL(x0+.035,x0+.053,lambda x:lo(x)+.12*h,lambda x:up(x)-.12*h,nx=2,ny=5)
         ST(x0+.08,x1-.08,mid+.02*h,mid+.17*h);sg(x0+.08,x1-.08,mid-.2*h,mid-.06*h)
+    if st=='hak':
+        lo=lambda x:I_(x,[x0,x0+.14,x1],[mid+.02*h,y0+.1*h,y0]);up=lambda x:I_(x,[x0,x0+.1,x1],[mid+.22*h,y1-.05*h,y1]);GL(x0,x1,lo,up)
+        TL(x0+.05,x1-.015,lambda x:lo(x)+.07*h,lambda x:lo(x)+.17*h);TL(x1-.04,x1-.015,lambda x:lo(x)+.17*h,lambda x:up(x)-.08*h,nx=2,ny=6)
+        ST(x0+.1,x1-.06,lambda x:up(x)-.24*h,lambda x:up(x)-.1*h);sg(x0+.13,x1-.06,lambda x:lo(x)+.27*h,lambda x:lo(x)+.42*h)
+    if st=='klamra':
+        GL(x0,x1,y0,y1,ny=8);TL(x1-.045,x1-.015,y0+.03*h,y1-.03*h,nx=2,ny=10);TL(x0+.02,x1-.045,y1-.09*h,y1-.03*h);TL(x0+.02,x1-.045,y0+.03*h,y0+.09*h)
+        ST(x0+.025,x1-.065,mid+.06*h,y1-.16*h,ny=5);sg(x0+.025,x1-.065,y0+.16*h,mid-.02*h);GL(0,x0,y1-.12*h,y1-.05*h);TL(0,x0,y1-.095*h,y1-.075*h)
     # ---- klapa, tablica, zderzak
     bx,by=c['boot'];side=min(a.half*.97,T.D.shape[1]);bw=min(.78,x1+.0);pas('szpara',0,bx,by-.003,by+.003,.002);pas('szpara',bx-.003,bx+.003,by-.003,y0+(.05*h if st!='pion' else .0),.002,nx=1,ny=14)
     bt=c['bot'];hw=x1-.08;pas('czarny',0,hw,bt+.005,yb,.006,ny=6);pas('chrom',0,hw-.05,yb,yb+.007,.009);pas('odblask',hw-.24,hw-.04,yb+.03,yb+.052,.006);pas('swiatlo_cofania',hw-.26,hw-.14,yb-.06,yb-.04,.010)
     if key in('zryw',):[pas('chrom',b,b+.09,bt+.06,bt+.115,.012,nx=5) for b in(.42,.54)];[pas('gloss',b+.01,b+.08,bt+.068,bt+.107,.015,nx=5) for b in(.42,.54)]
+    if key=='van2':pas('szpara',0,.004,by,H*.93,.002,nx=1,ny=40);pas('szpara',bx-.003,bx+.003,y1,H*.93,.002,nx=1,ny=20);pas('szpara',0,bx,H*.93-.004,H*.93+.004,.002);[pas('gloss',.04,.075,1.35,1.62,.02,nx=2)]
     pas('swiatlo_stop',0,.13,g[1][0]+.012 if c.get('win')!=2 else g[0][0]-.03,g[1][0]+.02 if c.get('win')!=2 else g[0][0]-.022,.008)
     py_=c['plate']*sy;zg=lambda y:max(float(T.z(x,y)) for x in np.linspace(0,.27,8));za,zb=zg(py_-.056),zg(py_+.056)
     for m_,ex,ey,o in(('tablica',.26,.056,.018),('gloss',.273,.069,.013)):add(m_,np.array([[x,y,(za if y<py_ else zb)+o] for x in(-ex,ex) for y in(py_-ey,py_+ey)]),np.array([[0,2,1],[1,2,3]]))
@@ -259,7 +277,7 @@ def zapisz(OUT,key,P,N,UV,I,A,Q,nt,parts,kola,R):
     def enc(x,size,q):
         o=io.BytesIO();x=Image.fromarray(np.clip(x,0,255).astype('uint8')).resize((size,size),Image.LANCZOS);x.save(o,'WEBP',quality=q,method=6,exact=True);return o.getvalue()
     T=[enc(A,2048,78),enc(Q,1024,78),enc(nt,1024,80)];us=np.unique(I);re=np.full(len(P),-1);re[us]=np.arange(len(us));P,N,UV,I=P[us],N[us],UV[us],re[I]
-    MAT=dict(gloss=((.004,.004,.005),.2,.12),szyba=((.006,.008,.01),0,.05),klosz=((.16,.06,.01),0,.25),swiatlo_tyl=((.2,.004,.006),0,.25),swiatlo_stop=((.17,.004,.006),0,.25),swiatlo_lewe=((.4,.2,.05),0,.3),swiatlo_prawe=((.4,.2,.05),0,.3),swiatlo_cofania=((.5,.52,.55),0,.2),swiatlo_przod=((.7,.72,.75),0,.2),chrom=((.6,.62,.64),1,.15),tablica=((.78,.79,.8),0,.5),szpara=((.003,.003,.003),0,.9),czarny=((.012,.012,.013),0,.7),nadkole=((.004,.004,.004),0,1),odblask=((.25,.005,.008),0,.3),guma=((.01,.01,.01),0,.9))
+    MAT=dict(gloss=((.004,.004,.005),.2,.12),szyba=((.006,.008,.01),0,.05),klosz=((.16,.06,.01),0,.25),swiatlo_tyl=((.2,.004,.006),0,.25),swiatlo_stop=((.17,.004,.006),0,.25),swiatlo_lewe=((.4,.2,.05),0,.3),swiatlo_prawe=((.4,.2,.05),0,.3),swiatlo_cofania=((.5,.52,.55),0,.2),swiatlo_przod=((.7,.72,.75),0,.2),swiatlo_kab=((.4,.2,.05),0,.3),chrom=((.6,.62,.64),1,.15),tablica=((.78,.79,.8),0,.5),szpara=((.003,.003,.003),0,.9),czarny=((.012,.012,.013),0,.7),nadkole=((.004,.004,.004),0,1),odblask=((.25,.005,.008),0,.3),guma=((.01,.01,.01),0,.9))
     G=dict(asset=dict(version='2.0',generator='nawigacja3d',copyright=f'CC0 1.0; bryła bazowa: mint.gg/{AUTA[key][0]} (CC0), tył, lampy i koła własne'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],accessors=[],bufferViews=[],buffers=[{}],extensionsUsed=['EXT_texture_webp','KHR_materials_clearcoat','KHR_mesh_quantization'],extensionsRequired=['EXT_texture_webp','KHR_mesh_quantization']);b=bytearray()
     def view(d,**k):
         while len(b)%4:b.append(0)

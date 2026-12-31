@@ -3,9 +3,10 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as ni
 from scipy.spatial import cKDTree
-ZRODLA='zrodla'  # katalog z plikami z https://mint.gg/free-3d-models (CC0)
+sys.path.insert(0,'/tmp/t3/moje')
 from tx import load,img
-AUTA=dict(rejs=('blue-sedan-car',4.82),turkus=('blue-crossover-suv',4.42),gran=('blue-suv',4.85),skok=('burgundy-hatchback-car',4.3),szlak=('electric-station-wagon',4.92),luk=('electric-coupe',4.85),zryw=('burgundy-coupe-car',4.6))
+AUTA=dict(rejs=('blue-sedan-car',4.82),turkus=('blue-crossover-suv',4.42),gran=('blue-suv',4.85),skok=('burgundy-hatchback-car',4.3),szlak=('electric-station-wagon',4.92),luk=('electric-coupe',4.85),zryw=('burgundy-coupe-car',4.6),sedan=('gold-sedan-car',4.72),pickup=('electric-pickup-truck',5.45),van1=('compact-cargo-van',4.9),van2=('electric-delivery-van',5.6),van3=('electric-camper-van',5.6),
+ lekka=('refrigerated-truck',7.6),stary=('cargo-lorry',8.4),klasyk=('red-cargo-truck',7.0),nowa=('electric-semi-truck',6.6),nos=('day-cab-semi-truck',6.9))
 sm=lambda x,a,b:np.clip((x-a)/(b-a),0,1)
 def M(n):
     m=np.eye(4)
@@ -15,7 +16,7 @@ def M(n):
     m[:3,:3]=m[:3,:3]@np.diag(n.get('scale',[1,1,1]));m[:3,3]=n.get('translation',[0,0,0]);return m
 class Auto:
     def __init__(s,key):
-        src,len_=AUTA[key];s.key=key;j,B=load(f'{ZRODLA}/{src}.glb')
+        src,len_=AUTA[key];s.key=key;j,B=load(f'/tmp/t3/mint/{src}.glb')
         def acc(i):
             a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t={5126:'<f4',5125:'<u4',5123:'<u2'}[a['componentType']];n={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']];o=v.get('byteOffset',0)+a.get('byteOffset',0);return np.frombuffer(B,t,a['count']*n,o).reshape(-1,n).astype('f8' if t=='<f4' else 'i8')
         V=[];N=[];U=[];I=[];o=0
@@ -34,7 +35,7 @@ class Auto:
     def kola(s):
         P=s.P;s.K=[]
         for d in(-1,1):
-            q=P[(P[:,1]<.1)&(P[:,2]*d>.6)&(np.abs(P[:,0])>s.half*.55)];low=q[q[:,1]<.02];zc=(low[:,2].min()+low[:,2].max())/2
+            q=P[(P[:,1]<.1)&(P[:,2]*d>.6)&(np.abs(P[:,0])>s.half*.55)];low=q[q[:,1]<q[:,1].min()+.03] if len(q) else np.array([[1.,0,d*1.5]]);q=q if len(q) else low;zc=(low[:,2].min()+low[:,2].max())/2
             for _ in range(4):
                 dz=q[:,2]-zc;r=(dz**2+q[:,1]**2)/(2*np.maximum(q[:,1],1e-4));e=(np.abs(dz)>.12)&(q[:,1]>.01);R=np.percentile(r[e],8)if e.any() else .33;env=e&(r<R*1.12);L_=q[env&(dz<0)];H_=q[env&(dz>0)]
                 if len(L_)>3 and len(H_)>3:
