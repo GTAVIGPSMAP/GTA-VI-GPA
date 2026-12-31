@@ -11,15 +11,17 @@ async function cutout(source,mask){
 const fail=t=>Object.assign(Error(t),{plain:t});
 /** Zamienia komunikat serwera na zrozumiały powód. */
 export function reason(e){
-  const t=String(e?.message||e?.title||e||'');if(/quota|exceeded|larger than the maximum/i.test(t))return 'Darmowy limit na dziś się skończył. Spróbuj jutro albo z innej sieci.';
+  const t=String(e?.message||e?.title||e||'');
+  if(/quota|exceeded|larger than the maximum/i.test(t)){ // serwer podaje, za ile limit wróci: „Try again in 23:59:22”
+    const m=t.match(/in (\d+):(\d+):(\d+)/),when=m?` Wróci o ${new Date(Date.now()+((+m[1]*60+ +m[2])*60+ +m[3])*1000).toLocaleString('pl',{weekday:'long',hour:'2-digit',minute:'2-digit'})}.`:'';return 'Darmowy limit serwera w tej sieci jest już wykorzystany.'+when+' Większy limit dostaniesz z darmowym kontem, opis jest pod przyciskiem.';}
   if(/fetch|network|connect|load failed|timeout/i.test(t))return 'Nie ma połączenia z serwerem modeli. Spróbuj za chwilę.';if(/not found|sleep|paused|building|runtime error/i.test(t))return 'Serwer modeli teraz nie działa. Spróbuj później.';return 'Serwer nie zrobił modelu z tych zdjęć. Spróbuj z innymi.';
 }
 /** photos: canvasy z różnych stron (1 do 6). Zwraca ArrayBuffer z plikiem GLB. say(tekst) mówi, co się dzieje. */
-export async function photosToGlb(photos,{say=()=>{},alive=()=>true}={}){
-  const {cutCar}=await import('./mojeauto-maska.js?v=84'),blobs=[];
+export async function photosToGlb(photos,{say=()=>{},alive=()=>true,token=''}={}){
+  const {cutCar}=await import('./mojeauto-maska.js?v=85'),blobs=[];
   for(const [i,p] of photos.slice(0,MOST).entries()){say(`Wycinam auto z tła, zdjęcie ${i+1} z ${Math.min(MOST,photos.length)}…`);blobs.push(await cutout(p,await cutCar(p)));if(!alive())return null}
   let app;try{
-    say('Łączę się z serwerem…');const {Client,handle_file}=await import('./vendor/gradio-2.9.0/client.js');app=await Client.connect(SPACE,{events:['data','status']});
+    say('Łączę się z serwerem…');const {Client,handle_file}=await import('./vendor/gradio-2.9.0/client.js');app=await Client.connect(SPACE,{events:['data','status'],...(token&&{token})});
     const run=async(name,data={})=>{ // submit zamiast predict, żeby pokazać kolejkę
       const job=app.submit(name,data);let out=null;for await(const e of job){if(!alive()){job.cancel?.();return null}if(e.type==='data')out=e.data;if(e.type==='status'){if(e.stage==='error')throw Error(e.message||'error');if(e.stage==='pending'&&e.position>0)say(`Czekam w kolejce, miejsce ${e.position+1}…`);if(e.stage==='complete')break}}return out};
     await run('/start_session');await run('/lambda_1');say('Wysyłam wycięte zdjęcia…');

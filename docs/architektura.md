@@ -364,3 +364,8 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - `mojeauto-model3d.js`: 1–6 zdjęć → wycięcie tła na telefonie (`cutCar`) → TRELLIS (MIT) na publicznej przestrzeni `trellis-community/TRELLIS` (Hugging Face ZeroGPU) → GLB → `slim`. Klient Gradio 2.9.0 (Apache 2.0) w `vendor/gradio-2.9.0`, składany workflowem `gradio.yml`.
 - Limit jest liczony na adres IP użytkownika, bez konta. Publiczna przestrzeń może zniknąć: przed wydaniem potrzebna własna (zmiana stałej `SPACE`).
 - Próby: `proba3d.yml` (sam serwer) i `probaweb.yml` (przeglądarka na opublikowanej stronie, zdjęcia z Wikimedia Commons).
+
+## Wersja 85: limit serwera modeli
+
+- Przestrzeń TRELLIS rezerwuje 120 s GPU na model, a bez logowania limit to 2 minuty na dobę na adres IP, więc wychodzi jeden model na sieć. We własnej przestrzeni ustawić `@spaces.GPU(duration=60)`: model liczy się ok. 40 s.
+- Token Hugging Face (`navHf` w localStorage, fine-grained bez uprawnień) przełącza na limit konta.

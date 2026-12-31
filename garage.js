@@ -1,6 +1,6 @@
 // Garaż: jakim autem jedziemy na ekranie. Zmienia tylko wygląd; trasa i zakazy zależą od rodzaju pojazdu i wymiarów z ustawień.
 // Marki i modele są wymyślone na potrzeby aplikacji. Czysta logika wyboru jest na górze, panel niżej.
-import {cleanOwn,ownSpec,ownStore,KINDS} from './mojeauto.js?v=84';
+import {cleanOwn,ownSpec,ownStore,KINDS} from './mojeauto.js?v=85';
 export const CARS=[
   {id:'sedan',name:'Sedan',kind:'Limuzyna',paint:'#8f979f',free:true},
   {id:'suv',brand:'Halnik',name:'Turnia',badge:'X4',kind:'SUV',paint:'#4b5a66'},
@@ -37,7 +37,7 @@ export function initGarage({get,set,pro,lorry,offer,icon}){
   const stop=()=>{wizard?.dispose?.();wizard=null};
   async function create(){
     if(!pro()){close();offer();return}const mine=wizard={};
-    try{const m=await import('./mojeauto-ui.js?v=84');if(wizard!==mine)return;
+    try{const m=await import('./mojeauto-ui.js?v=85');if(wizard!==mine)return;
       wizard=m.openOwn({root:el,own:get().own,paints:PAINTS,icon,back(){stop();el.scrollTop=0;draw()},close,save(own,note){stop();mini=null;word=note;el.scrollTop=0;set({...get(),car:'own',own,paint:null});draw()},remove(){stop();mini=null;el.scrollTop=0;const {own,...rest}=get();set({...rest,car:rest.car==='own'?'sedan':rest.car});draw()}});
     }catch(e){console.error('[moje auto]',e);if(wizard===mine){wizard=null;word='Nie udało się otworzyć. Sprawdź internet i spróbuj jeszcze raz.';draw()}}
   }
