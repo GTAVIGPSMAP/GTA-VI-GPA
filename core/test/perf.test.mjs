@@ -6,15 +6,17 @@ import { createCache } from '../../buildings/cache.js';
 const L = [{ dpr: 2 }, { dpr: 1.6 }, { dpr: 1.25 }], sq = (lon, lat) => [[lon, lat], [lon + 1e-4, lat], [lon + 1e-4, lat + 1e-4], [lon, lat]];
 test('jakość: schodzi, gdy klatki albo karta nie nadążają, i nie skacze w górę i w dół', () => {
   const q = createQuality(L);
-  for (let i = 0; i < 40; i++) q.frame(100);
+  for (let i = 0; i < 400; i++) q.frame(q.level === 2 ? 50 : 100); // niższa rozdzielczość pomaga
   assert.equal(q.level, 2);
   for (let i = 0; i < 3000; i++) q.frame(16);
   assert.equal(q.level, 2); // 48 s to za mało po spowolnieniu
   for (let i = 0; i < 12000; i++) q.frame(16);
   assert.ok(q.level < 2);
   const g = createQuality(L); for (let i = 0; i < 20; i++) g.latency(150);
-  for (let i = 0; i < 200; i++) g.frame(16);
+  for (let i = 0; i < 600; i++) { if (i % 20 === 0) g.latency(g.level === 2 ? 40 : 150); g.frame(16); }
   assert.equal(g.level, 2);
+  const cap = createQuality(L); let lows = 0; for (let i = 0; i < 9000; i++) { cap.frame(42); if (cap.level === 2) lows++; }
+  assert.equal(cap.level, 1); assert.ok(lows * 42 < 6000, 'jedna krótka próba'); // telefon trzyma 24 kl./s: rozmywanie nic nie daje
   const lpm = createQuality(L); for (let i = 0; i < 2000; i++) lpm.frame(33);
   assert.equal(lpm.level, 1); // tryb oszczędzania baterii (30 kl./s) nie obniża jakości
 });

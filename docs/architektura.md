@@ -278,3 +278,8 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - `pursuit.js`: bez trasy auto skręca w stronę punktu z GPS po łuku, nie jedzie bokiem. W `motion.js` tempo skrętu liczone jest z dwóch odczytów, bo wcześniej przewidywanie wahało się o ±20°.
 - `speedCaps` w `drivepath.js`: przed ciasnym łukiem szacowana prędkość spada, zanim GPS pokaże hamowanie.
 - Tunele: w tunelu z OSM jedziemy po trasie do 4 minut bez GPS, odczyty o słabej dokładności są pomijane (`vague`), po wyjeździe auto dogania właściwe miejsce.
+
+## Wersja 72: ostrość obrazu i dokładniejszy test
+
+- `quality.js`: obniżenie jakości jest próbą. Jeśli po 5 s klatki nie przyspieszyły o co najmniej 12%, wracamy do ostrego obrazu i nie próbujemy ponownie, dopóki nie zrobi się wyraźnie wolniej. Powód: iPhone z równymi 24 kl./s schodził do obrazu x1 bez żadnego zysku. Poziom zapisujemy pod nowym kluczem `navJakosc`.
+- Test płynności: najpierw 2,5 s bez rysowania (ile klatek daje sam telefon), potem pomiar pracy głównego wątku na klatkę z podziałem na nasze warstwy i mapę.
