@@ -165,6 +165,59 @@ export function rectify(src,sw,sh,quad,w,h){
   }
   return out;
 }
+/** Gładkie przekształcenie płaszczyzny (thin plate spline), które każdy punkt z `from` przenosi dokładnie na odpowiednik z `to`. Zwraca f(x,y) → [x,y] albo null. */
+export function spline(from,to){
+  const n=from.length,N=n+3,U=(a,b)=>{const d=(a[0]-b[0])**2+(a[1]-b[1])**2;return d>1e-12?d*Math.log(d):0},A=[];
+  for(let i=0;i<n;i++)A.push([...from.map(p=>U(from[i],p)),1,from[i][0],from[i][1],to[i][0],to[i][1]]);for(let k=0;k<3;k++)A.push([...from.map(p=>k?p[k-1]:1),0,0,0,0,0]);
+  for(let c=0;c<N;c++){let p=c;for(let r=c+1;r<N;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<1e-10)return null;[A[c],A[p]]=[A[p],A[c]];for(let r=0;r<N;r++)if(r!==c){const m=A[r][c]/A[c][c];if(m)for(let k=c;k<N+2;k++)A[r][k]-=m*A[c][k]}}
+  const w=A.map((r,i)=>[r[N]/r[i],r[N+1]/r[i]]);
+  return (x,y)=>{const o=[0,1].map(j=>w[n][j]+w[n+1][j]*x+w[n+2][j]*y);for(let i=0;i<n;i++){const u=U([x,y],from[i]);o[0]+=w[i][0]*u;o[1]+=w[i][1]*u}return o};
+}
+export const MARKS=['Lewy róg dachu','Prawy róg dachu','Prawy dolny róg szyby','Prawy brzeg lampy','Prawy dół zderzaka','Lewy dół zderzaka','Lewy brzeg lampy','Lewy dolny róg szyby'];
+/** Punkty z prawej połowy modelu [dach, szyba, lampa, zderzak] na wszystkie osiem, w kolejności MARKS, w ułamkach tylnej ściany (y w dół). */
+export function modelMarks(tail){const at=([x,y],k)=>[.5+k*x/tail.w/2,(tail.y1-y)/(tail.y1-tail.y0)],[r,g,l,b]=tail.marks;return [at(r,-1),at(r,1),at(g,1),at(l,1),at(b,1),at(b,-1),at(l,-1),at(g,-1)]}
+/** Czy osiem punktów na zdjęciu układa się w tył auta (współrzędne w ułamkach zdjęcia). */
+export function goodMarks(m){
+  if(!Array.isArray(m)||m.length!==8||!m.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>typeof n==='number'&&Number.isFinite(n))))return false;
+  for(const [l,r] of [[0,1],[7,2],[6,3],[5,4]])if(m[r][0]-m[l][0]<.05)return false;for(const c of [[0,7,6,5],[1,2,3,4]])for(let i=1;i<4;i++)if(m[c[i]][1]-m[c[i-1]][1]<.01)return false;return true;
+}
+/** Para tylnych lamp na zdjęciu: dwie podobne, mocno czerwone plamy na tej samej wysokości. data RGBA; zwraca [lewa,prawa] jako {x0,x1,y0,y1} w ułamkach albo null. */
+export function findLamps(data,w,h){
+  const k=Math.max(1,Math.round(Math.max(w,h)/320)),W=Math.floor(w/k),H=Math.floor(h/k),on=new Uint8Array(W*H),blobs=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*k*w+x*k)*4,r=data[i],g=data[i+1],b=data[i+2];if(r>75&&r>b*2.1&&(r>g*2.3||r>225&&b<90&&r>g*1.15))on[y*W+x]=1}
+  for(let s=0;s<on.length;s++){if(on[s]!==1)continue;const q=[s];on[s]=2;let x0=W,x1=0,y0=H,y1=0,n=0;while(q.length){const p=q.pop(),x=p%W,y=(p-x)/W;n++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const a=x+dx,c=y+dy;if(a>=0&&c>=0&&a<W&&c<H&&on[c*W+a]===1){on[c*W+a]=2;q.push(c*W+a)}}}
+    if(n>W*H*.0004)blobs.push({x0:x0/W,x1:(x1+1)/W,y0:y0/H,y1:(y1+1)/H,n})}
+  let best=null,score=0;for(const a of blobs)for(const b of blobs){const gap=b.x0-a.x1,span=b.x1-a.x0,ha=a.y1-a.y0,hb=b.y1-b.y0,wa=a.x1-a.x0,wb=b.x1-b.x0,tilt=Math.abs((a.y0+a.y1-b.y0-b.y1)/2)*h/(span*w);
+    if(gap<.12||span<.25||tilt>.12||Math.max(wa,wb)>span*.42||Math.max(ha,hb)*h>span*w*.6)continue;const same=Math.min(a.n,b.n)/Math.max(a.n,b.n)*Math.min(ha,hb)/Math.max(ha,hb);if(same<.25)continue;
+    const mid=1-Math.abs((a.x0+b.x1)/2-.5),q=(a.n+b.n)*same*mid*mid*(1-tilt*4);if(q>score){score=q;best=[a,b]}}
+  return best&&best.map(({x0,x1,y0,y1})=>({x0,x1,y0,y1}));
+}
+/** Osiem punktów na start: od lamp, gdy się znalazły, inaczej auto pośrodku zdjęcia. tall: auta z pionową tylną szybą. */
+export function guessMarks(lamps,w,h,tall=false){
+  const L=lamps?[lamps[0].x0*w,(lamps[0].y0+lamps[0].y1)/2*h]:[w*.18,h*.52],R=lamps?[lamps[1].x1*w,(lamps[1].y0+lamps[1].y1)/2*h]:[w*.82,h*.52],c=[(L[0]+R[0])/2,(L[1]+R[1])/2],u=[(R[0]-L[0]),(R[1]-L[1])],n=[-u[1],u[0]];
+  const at=(x,y)=>[(c[0]+u[0]*x+n[0]*y)/w,(c[1]+u[1]*x+n[1]*y)/h].map(v=>Math.max(0,Math.min(1,v))),T=tall?[[.37,-.5],[.41,-.1],[.5,0],[.48,.4]]:[[.27,-.4],[.373,-.17],[.5,0],[.482,.355]];
+  return [at(-T[0][0],T[0][1]),...T.map(([x,y])=>at(x,y)),at(-T[3][0],T[3][1]),at(-T[2][0],T[2][1]),at(-T[1][0],T[1][1])];
+}
+/** Tył auta ze zdjęcia ułożony na prostokącie modelu: osiem punktów trafia dokładnie na swoje miejsca, a wszystko poza autem dostaje kolor lakieru. marks w pikselach źródła, model w ułamkach. */
+export function unwrap(src,sw,sh,marks,model,w,h,fill){
+  const f=spline(model.map(p=>[p[0]*w/h,p[1]]),marks),out=new Uint8ClampedArray(w*h*4);if(!f)return out;
+  // obrys bez rogów szyby, bo te leżą wewnątrz auta; dach jest lekko wypukły
+  const [a,b,,c,d,e,g]=marks,up=(b[0]-a[0])*.045,ring=[a,[(a[0]*3+b[0])/4,(a[1]*3+b[1])/4-up*.8],[(a[0]+b[0])/2,(a[1]+b[1])/2-up],[(a[0]+b[0]*3)/4,(a[1]+b[1]*3)/4-up*.8],b,c,d,e,g],soft=(c[0]-g[0])*.012;
+  const inside=(x,y)=>{let s=1e9,q=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],r=ring[j],dx=r[0]-p[0],dy=r[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1)));s=Math.min(s,Math.hypot(x-p[0]-dx*t,y-p[1]-dy*t));if((p[1]>y)!==(r[1]>y)&&x<dx*(y-p[1])/dy+p[0])q=!q}return q?s:-s};
+  const step=8,gw=Math.ceil(w/step)+1,gh=Math.ceil(h/step)+1,grid=new Float32Array(gw*gh*2); // przekształcenie co 8 punktów, między nimi prosto
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const p=f(x*step/h,y*step/h);grid.set(p,(y*gw+x)*2)}
+  for(let y=0,o=0;y<h;y++)for(let x=0;x<w;x++,o+=4){
+    const gx=x/step|0,gy=y/step|0,u=x/step-gx,v=y/step-gy,i=(gy*gw+gx)*2,P=j=>(grid[i+j]*(1-u)+grid[i+2+j]*u)*(1-v)+(grid[i+gw*2+j]*(1-u)+grid[i+gw*2+2+j]*u)*v,px=P(0),py=P(1),k=Math.max(0,Math.min(1,inside(px,py)/soft));
+    const fx=Math.max(0,Math.min(sw-1.001,px-.5)),fy=Math.max(0,Math.min(sh-1.001,py-.5)),ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,q=(iy*sw+ix)*4,r=sw>1?4:0,n=sh>1?sw*4:0;
+    for(let j=0;j<3;j++)out[o+j]=fill[j]*(1-k)+k*((src[q+j]*(1-ax)+src[q+r+j]*ax)*(1-ay)+(src[q+n+j]*(1-ax)+src[q+n+r+j]*ax)*ay);out[o+3]=255;
+  }
+  return out;
+}
+/** Kolor lakieru z tyłu auta: środkowa wartość z łatek między lampami a zderzakiem, gdzie nie ma tablicy. Zwraca '#rrggbb'. */
+export function bodyColor(src,sw,sh,marks,model){
+  const f=spline(model,marks);if(!f)return null;const l=model[3][1],b=model[4][1],s=[];for(const x of [.2,.26,.74,.8])for(const t of [.3,.4,.5,.6]){const p=f(x,l+(b-l)*t),c=pickColor(src,sw,sh,p[0],p[1],Math.max(2,Math.round(sw/180)));if(c)s.push([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))}
+  if(s.length<4)return null;s.sort((p,q)=>p[0]+p[1]+p[2]-q[0]-q[1]-q[2]);const c=s[Math.floor(s.length*.3)];return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
 /** Rozmiar po zmniejszeniu: dłuższy bok najwyżej max. */
 export const fitSize=(w,h,max)=>{const k=Math.min(1,max/Math.max(w,h));return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))]};
 /** Kolor lakieru ze zdjęcia: średnia małej łatki, lekko poprawiona o jasność całego zdjęcia (najwyżej 25%). */

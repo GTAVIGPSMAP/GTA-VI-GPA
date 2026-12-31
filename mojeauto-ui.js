@@ -1,10 +1,9 @@
 // Kreator „Moje auto” w panelu garażu: model, wygląd, zdjęcie tyłu i własny plik 3D, z podglądem na żywo. Nic stąd nie wychodzi z telefonu.
 import * as THREE from 'three';
-import {carEnv} from './car.js?v=79';
-import {lighting} from './atmosphere.js?v=79';
-import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,GLB_RAW,findModels,years,cleanOwn,cleanPlate,goodQuad,rectify,fitSize,pickColor,fitSpec} from './mojeauto.js?v=79';
-import {BODIES} from './rides3d.js?v=79';
-import {buildOwn,store,prime,toCanvas,readGlb} from './mojeauto3d.js?v=79';
+import {carEnv} from './car.js?v=80';
+import {lighting} from './atmosphere.js?v=80';
+import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,GLB_RAW,findModels,years,cleanOwn,cleanPlate,MARKS,goodMarks,modelMarks,findLamps,guessMarks,unwrap,bodyColor,spline,fitSize,pickColor} from './mojeauto.js?v=80';
+import {buildOwn,store,prime,toCanvas,readGlb,rearOf} from './mojeauto3d.js?v=80';
 const make=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),free=o=>o.traverse(m=>{m.geometry?.dispose();for(const q of [m.material].flat())if(q){q.map?.dispose();q.dispose()}});
 const bytes=(c,type='image/jpeg',q=.86)=>new Promise((ok,no)=>c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,type:b.type})):no(Error('obraz')),type,q));
 
@@ -31,7 +30,7 @@ function preview(canvas){
 /** root: panel garażu, own: zapisane auto albo null, paints: paleta, save(own), back(), close(), remove(). Zwraca {dispose}. */
 export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   let own=cleanOwn(was)||cleanOwn({body:'liftback',paint:'#8f979f'}),step=0,gone=false,timer=0,view=null;const fresh=!cleanOwn(was);if(fresh)own.name='';
-  const files={photo:null,glb:null,glbRaw:null,dirtyPhoto:false,dirtyGlb:false};let source=null,quad=null,loaded=null,known=fresh?null:own.name;
+  const files={photo:null,glb:null,glbRaw:null,dirtyPhoto:false,dirtyGlb:false};let source=null,quad=null,found=null,loaded=null,known=fresh?null:own.name;
   root.textContent='';root.scrollTop=0;const box=make('div','own');root.append(box);
   const iconBtn=(n,label,f)=>{const b=make('button');b.type='button';b.innerHTML=icon(n);b.setAttribute('aria-label',label);b.onclick=f;return b},btn=(text,f,cls='wide')=>{const b=make('button',cls,text);b.type='button';b.onclick=f;return b};
   const head=make('header'),leave=iconBtn('next','Wróć do garażu',()=>back());leave.classList.add('back');head.append(leave,make('b','','Moje auto'),iconBtn('close','Zamknij',()=>close()));
@@ -70,20 +69,25 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   }
 
   /* 3. zdjęcie tyłu i plik 3D */
-  const ratio=()=>{const S=fitSpec(BODIES[own.body],{len:own.len/1000,width:own.width/1000,height:own.height/1000,base:own.base/1000});return own.width/1000/Math.max(.6,Math.max(...S.top.map(p=>p[1]))+.012-S.sill.at(-1)[1]+.02)};
-  const straighten=()=>{const c=source,[w,h]=fitSize(1000*ratio(),1000,PHOTO_MAX),d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height),o=make('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(new ImageData(rectify(d.data,c.width,c.height,quad.map(p=>[p[0]*c.width,p[1]*c.height]),w,h),w,h),0,0);files.photo=o;files.dirtyPhoto=true;rebuild()};
+  const pixels=c=>c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;
+  const straighten=(lamps=null)=>{
+    const c=source,t=rearOf(clean()),model=modelMarks(t),px=quad.map(p=>[p[0]*c.width,p[1]*c.height]),d=pixels(c),col=bodyColor(d,c.width,c.height,px,model);if(col)own.paint=col;
+    const [w,h]=fitSize(1000*2*t.w/(t.y1-t.y0),1000,PHOTO_MAX),fill=[1,3,5].map(i=>parseInt(own.paint.slice(i,i+2),16)),o=make('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(new ImageData(unwrap(d,c.width,c.height,px,model,w,h,fill),w,h),0,0);files.photo=o;files.dirtyPhoto=true;
+    // lampy ze zdjęcia: prostokąt z obu stron, przeniesiony na model
+    if(lamps){const f=spline(px,model),b=lamps.map((l,k)=>[[l.x0,l.y0],[l.x1,l.y0],[l.x0,l.y1],[l.x1,l.y1]].map(p=>f(p[0]*c.width,p[1]*c.height)).map(p=>[(p[0]*2-1)*(k?1:-1),p[1]])).flat();if(b.every(p=>p.every(Number.isFinite)))own.lamp={x0:clamp(Math.min(...b.map(p=>p[0])),0,.9),x1:clamp(Math.max(...b.map(p=>p[0])),.1,1),y0:clamp(Math.min(...b.map(p=>p[1])),0,.95),y1:clamp(Math.max(...b.map(p=>p[1])),.05,1)}}
+    rebuild()};
   /** Przeciąganie w obrębie obrazka: f dostaje położenie w ułamkach. */
   const drag=(el,area,f,end)=>{let off=null;el.style.touchAction='none';el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();const r=area.getBoundingClientRect();off=f(null,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);try{el.setPointerCapture(e.pointerId)}catch(x){}};el.onpointermove=e=>{if(!off)return;const r=area.getBoundingClientRect();f(off,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height])};el.onpointerup=el.onpointercancel=()=>{if(off){off=null;end?.()}}};
   function corners(place){
     const wrap=make('div','quad'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),poly=document.createElementNS('http://www.w3.org/2000/svg','polygon'),lens=make('canvas','lens');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.append(poly);lens.width=lens.height=192;lens.hidden=true;wrap.append(source,svg);
-    const names=['Lewy górny róg','Prawy górny róg','Prawy dolny róg','Lewy dolny róg'],hs=names.map(n=>{const b=make('button','grip');b.type='button';b.setAttribute('aria-label',n);return b});
-    const show=()=>{poly.setAttribute('points',quad.map(p=>p[0]*100+','+p[1]*100).join(' '));poly.classList.toggle('bad',!goodQuad(quad));hs.forEach((b,i)=>{b.style.left=quad[i][0]*100+'%';b.style.top=quad[i][1]*100+'%'})};
+    const hs=MARKS.map(n=>{const b=make('button','grip');b.type='button';b.setAttribute('aria-label',n);return b});const pane=document.createElementNS('http://www.w3.org/2000/svg','polygon');pane.classList.add('pane');svg.append(pane);
+    const show=()=>{const line=l=>l.map(i=>quad[i][0]*100+','+quad[i][1]*100).join(' ');poly.setAttribute('points',line([0,1,3,4,5,6]));pane.setAttribute('points',line([0,1,2,7]));poly.classList.toggle('bad',!goodMarks(quad));hs.forEach((b,i)=>{b.style.left=quad[i][0]*100+'%';b.style.top=quad[i][1]*100+'%'})};
     // lupa po drugiej stronie zdjęcia, bo palec zasłania róg
     const zoom=i=>{const [u,v]=quad[i],x=lens.getContext('2d'),s=source.width*.14;lens.hidden=false;lens.style.left=u<.5?'auto':'6px';lens.style.right=u<.5?'6px':'auto';x.fillStyle='#111';x.fillRect(0,0,192,192);x.drawImage(source,u*source.width-s/2,v*source.height-s/2,s,s,0,0,192,192);x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(96,76);x.lineTo(96,116);x.moveTo(76,96);x.lineTo(116,96);x.stroke()};
-    const done=()=>{lens.hidden=true;if(goodQuad(quad)){tell('');straighten();view?.turn(.12)}else tell('Rogi się krzyżują albo ramka jest za mała')};
-    hs.forEach((b,i)=>{drag(b,source,(off,p)=>{if(!off)return zoom(i),[quad[i][0]-p[0],quad[i][1]-p[1]];quad[i]=[clamp(p[0]+off[0],0,1),clamp(p[1]+off[1],0,1)];show();zoom(i)},done);
+    const done=()=>{lens.hidden=true;if(goodMarks(quad)){tell('');straighten(found);view?.turn(.12)}else tell('Kropki się krzyżują albo są za blisko siebie')};
+    hs.forEach((b,i)=>{drag(b,source,(off,p)=>{if(!off)return zoom(i),tell(MARKS[i]),[quad[i][0]-p[0],quad[i][1]-p[1]];quad[i]=[clamp(p[0]+off[0],0,1),clamp(p[1]+off[1],0,1)];show();zoom(i)},done);
       b.onkeydown=e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return;e.preventDefault();quad[i]=quad[i].map((n,j)=>clamp(n+k[j]*.005,0,1));show();clearTimeout(b.t);b.t=setTimeout(done,300)};wrap.append(b)});
-    wrap.append(lens);show();place.append(make('p','','Przeciągnij rogi tak, żeby ramka objęła tył auta: od dachu do dołu zderzaka i od boku do boku.'),wrap);
+    wrap.append(lens);show();place.append(make('p','',(found?'Lampy znalazłem sam. ':'Nie znalazłem lamp, więc ustaw kropki ręcznie. ')+'Sprawdź osiem kropek i przeciągnij te, które nie trafiły: rogi dachu, dolne rogi tylnej szyby, zewnętrzne brzegi lamp i dół zderzaka.'),wrap);
   }
   function lamps(place){
     const wrap=make('div','quad'),img=make('canvas'),a=make('div','lamp'),b=make('div','lamp'),grip=make('button','grip');img.width=files.photo.width;img.height=files.photo.height;img.getContext('2d').drawImage(files.photo,0,0);grip.type='button';grip.setAttribute('aria-label','Rozmiar światła');wrap.append(img,b,a,grip);
@@ -101,17 +105,17 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   function stepPhoto(){
     const place=make('div'),state=make('div');const redraw=()=>{body.textContent='';stepPhoto()};
     const more=make('div'),find=make('a','wide pick','Znajdź model mojego auta');find.href='https://sketchfab.com/search?features=downloadable&type=models&q='+encodeURIComponent(own.name||'samochód');find.target='_blank';find.rel='noopener noreferrer';more.append(make('h3','','Dokładny model 3D (GLB)'),make('p','','Tak auto wygląda najbardziej jak prawdziwe. Model zastąpi całe auto, a zbyt dokładny sam się odchudzi. Limit to 160 MB. Używaj tylko takiego, do którego masz prawo.'),...(files.glb?[]:[find]),
-      file(files.glb?'Wybierz inny plik':'Wybierz plik','',async f=>{const bad=t=>Object.assign(Error(t),{plain:t});if(f.size>GLB_RAW)throw bad('Plik jest za duży, limit to 160 MB');const buf=await f.arrayBuffer();let scene,slimmed=null;try{scene=await readGlb(buf,true)}catch(e){throw bad(/draco|meshopt|ktx2/i.test(e.message)?'Ten model jest skompresowany. Zapisz go bez kompresji i spróbuj jeszcze raz.':/^(To nie|Potrzebny|Plik|W pliku|Model ma)/.test(e.message)?e.message:'Nie udało się odczytać modelu')}let ready=buf;try{const {slim}=await import('./mojeauto-slim.js?v=79');slimmed=await slim(scene,{len:own.len/1000,credit:scene.userData.credit||null,say:tell});if(slimmed.buf.byteLength>GLB_MAX)throw Error('po odchudzeniu nadal za duży');free(scene);ready=slimmed.buf;scene=await readGlb(ready)}
+      file(files.glb?'Wybierz inny plik':'Wybierz plik','',async f=>{const bad=t=>Object.assign(Error(t),{plain:t});if(f.size>GLB_RAW)throw bad('Plik jest za duży, limit to 160 MB');const buf=await f.arrayBuffer();let scene,slimmed=null;try{scene=await readGlb(buf,true)}catch(e){throw bad(/draco|meshopt|ktx2/i.test(e.message)?'Ten model jest skompresowany. Zapisz go bez kompresji i spróbuj jeszcze raz.':/^(To nie|Potrzebny|Plik|W pliku|Model ma)/.test(e.message)?e.message:'Nie udało się odczytać modelu')}let ready=buf;try{const {slim}=await import('./mojeauto-slim.js?v=80');slimmed=await slim(scene,{len:own.len/1000,credit:scene.userData.credit||null,say:tell});if(slimmed.buf.byteLength>GLB_MAX)throw Error('po odchudzeniu nadal za duży');free(scene);ready=slimmed.buf;scene=await readGlb(ready)}
         catch(e){console.warn('[moje auto] odchudzanie',e);if(gone)return;if(buf.byteLength>GLB_MAX)throw bad('Nie udało się odchudzić tego modelu. Spróbuj z innym.');scene=await readGlb(buf);slimmed=null}
         if(gone)return;tell(slimmed&&slimmed.from>slimmed.tris*1.1?`Gotowe. Model ma teraz ${Math.round(slimmed.tris/1000)} zamiast ${Math.round(slimmed.from/1000)} tys. trójkątów.`:'');
         files.glb=scene;files.glbRaw={buf:ready,type:'model/gltf-binary'};files.dirtyGlb=true;const z=new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());own.turn=z.x>z.z?1:0;own.repaint=false;rebuild();redraw()}));
     if(files.glb){state.append(make('p','',view?.auto?.wheels?'Koła znalezione, będą się kręcić.':'Nie udało się znaleźć kół, więc nie będą się kręcić.'),btn('Obróć o 90 stopni',()=>{own.turn=(own.turn+1)%4;rebuild()}),...recolor(),btn('Usuń model',()=>{files.glb=files.glbRaw=null;files.dirtyGlb=true;rebuild();redraw()},'wide bad'));more.append(state)}
     body.append(more);
     body.append(make('h3','','Zdjęcie tyłu auta'),make('p','','Gdy nie masz modelu 3D. Stań prosto za autem, kilka kroków dalej, najlepiej w pochmurny dzień.'),
-      file(files.photo?'Wybierz inne zdjęcie':'Zrób albo wybierz zdjęcie','image/*',async f=>{source=await toCanvas(await f.arrayBuffer(),f.type,1600);quad=[[.14,.16],[.86,.16],[.86,.86],[.14,.86]];own.lamp=null;straighten();view?.turn(.12);redraw()}),place);
+      file(files.photo?'Wybierz inne zdjęcie':'Zrób albo wybierz zdjęcie','image/*',async f=>{source=await toCanvas(await f.arrayBuffer(),f.type,1600);found=findLamps(pixels(source),source.width,source.height);quad=guessMarks(found,source.width,source.height,!['liftback','sedan','gt','volt','pickup'].includes(own.body));own.lamp=null;straighten(found);view?.turn(.12);redraw()}),place);
     if(source)corners(place);
     if(files.photo){const on=!!own.lamp,sw=btn('Pokażę światła na zdjęciu',()=>{own.lamp=own.lamp?null:{x0:.62,x1:.97,y0:.42,y1:.54};rebuild();redraw()},'wide switch');sw.setAttribute('role','switch');sw.setAttribute('aria-checked',on);body.append(sw);if(on)lamps(body);else body.append(make('p','','Teraz światła są tam, gdzie w modelu nadwozia. Włącz, jeśli na Twoim aucie są w innym miejscu.'));
-      body.append(btn('Usuń zdjęcie',()=>{files.photo=null;files.dirtyPhoto=true;source=quad=own.lamp=null;rebuild();redraw()},'wide bad'))}
+      body.append(btn('Usuń zdjęcie',()=>{files.photo=null;files.dirtyPhoto=true;source=quad=found=own.lamp=null;rebuild();redraw()},'wide bad'))}
     body.append(make('p','','Zdjęcie i model zostają na tym telefonie. Nigdzie ich nie wysyłamy.'));
   }
 

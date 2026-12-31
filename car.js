@@ -61,9 +61,10 @@ export function glowTexture(){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 export function shadowTexture(){ // kształt podwozia, najciemniej pod kołami
-  const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');
-  x.filter='blur(13px)';if(x.filter!=='blur(13px)'){const g=x.createRadialGradient(64,128,10,64,128,120);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');x.setTransform(1,0,0,1,0,0);x.fillStyle=g;x.fillRect(0,0,128,256)}
-  else{x.fillStyle='rgba(0,0,0,.82)';x.fillRect(27,34,74,188);x.filter='blur(5px)';x.fillStyle='rgba(0,0,0,.75)';for(const a of [28,86])for(const b of [54,176])x.fillRect(a,b,15,30)}
+  // liczony punkt po punkcie: Safari nie zna rozmycia w canvasie i rysowało twardy prostokąt
+  const c=document.createElement('canvas'),W=c.width=64,H=c.height=128,x=c.getContext('2d'),im=x.createImageData(W,H),box=(u,v,a,b,r)=>{const p=Math.max(0,Math.abs(u)-a),q=Math.max(0,Math.abs(v)-b),t=Math.max(0,1-Math.hypot(p,q)/r);return t*t*(3-2*t)};
+  for(let j=0,o=3;j<H;j++)for(let i=0;i<W;i++,o+=4){const u=(i+.5)*2-64,v=(j+.5)*2-128;let k=.82*box(u,v,20,78,30);for(const a of [-29,29])for(const b of [-59,63])k=Math.max(k,.9*box(u-a,v-b,4,9,17));im.data[o]=k*255}
+  x.putImageData(im,0,0);
   return new THREE.CanvasTexture(c);
 }
 /** Otoczenie do odbić w lakierze i szybach, osobne dla każdej pory dnia. */

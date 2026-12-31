@@ -332,3 +332,11 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Autor i licencja z pliku (Sketchfab) zostają w modelu i są pokazane w kreatorze. Żadnego cudzego modelu nie ma w repozytorium.
 - „Kolor z zakładki Wygląd” przemalowuje materiały rozpoznane jako lakier (`paintOf`).
 - Nadwozia `liftback` i `sedan` mają rzeźbiony tył i przód (`relief`), większe lampy i dyfuzor; nocne odbicia są cieplejsze.
+
+## Wersja 80: zdjęcie tyłu dopasowane w ośmiu punktach
+
+- Zamiast czterech rogów: rogi dachu, dolne rogi tylnej szyby, brzegi lamp i dół zderzaka (`MARKS`). `makeRide` zwraca te same punkty na modelu (`tail.marks`), `spline` (thin plate spline) przenosi zdjęcie tak, że każdy trafia dokładnie na swoje miejsce. Tło poza obrysem dostaje kolor lakieru (`unwrap`).
+- `findLamps` szuka pary czerwonych plam na jednej wysokości, `guessMarks` rozstawia od nich resztę punktów. Kolor auta bierze się ze zdjęcia (`bodyColor`).
+- Ze zdjęciem tył jest gładki (bez `relief`), pod szybą jest nieprzezroczysty podkład, a światła świecą tylko tam, gdzie zdjęcie ma czerwony klosz.
+- Cień pod autem jest liczony punkt po punkcie; `ctx.filter` nie działa w Safari i dawał twardy prostokąt.
+- Zdjęć użytkowników nie wolno dodawać do repozytorium.

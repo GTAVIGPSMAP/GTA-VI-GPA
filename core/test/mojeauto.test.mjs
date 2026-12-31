@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MODELS, KINDS, KIND_SIZE, LIMITS, GLB_MAX, findModels, cleanOwn, cleanPlate, cleanLamp, ownSpec, fitSpec, homography, project, goodQuad, rectify, fitSize, pickColor, findWheels,islands,wheelOf,paintOf,GLB_RAW, glbError } from '../../mojeauto.js';
+import { MODELS, KINDS, KIND_SIZE, LIMITS, GLB_MAX, findModels, cleanOwn, cleanPlate, cleanLamp, ownSpec, fitSpec, homography, project, goodQuad, rectify, fitSize, pickColor, findWheels,spline,modelMarks,goodMarks,findLamps,guessMarks,unwrap,bodyColor,islands,wheelOf,paintOf,GLB_RAW, glbError } from '../../mojeauto.js';
 import { pickRide, carSpec, rideName } from '../../garage.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, a + ' ' + b);
 test('moje auto: tabela ma tylko sensowne i niepowtarzalne wiersze', () => {
@@ -54,4 +54,15 @@ test('moje auto: odchudzanie dzieli model na kawałki, koła i lakier', () => {
   const w = [{ c: [-0.8, 0.33, -1.4], r: 0.33, h: 0.11 }, { c: [0.8, 0.33, 1.3], r: 0.33, h: 0.11 }]; assert.equal(wheelOf({ min: [0.75, 0.2, 1.2], max: [0.88, 0.4, 1.4] }, w), 1); assert.equal(wheelOf({ min: [-0.9, 0, -2.3], max: [0.9, 1.4, 2.3] }, w), -1); assert.equal(wheelOf({ min: [0.3, 0.2, 1.2], max: [0.88, 0.4, 1.4] }, w), -1);
   const m = (name, area, color, glass = false) => ({ name, area, glass, color }); assert.deepEqual(paintOf([m('Glass', 9, [0, 0, 0], true), m('Car Paint', 8, [0.5, 0, 0]), m('Paint black', 3, [0, 0, 0]), m('Tire', 9, [0, 0, 0])]), [1]); assert.deepEqual(paintOf([m('Material.001', 9), m('Material.002', 4), m('Interior', 20)]), [0]); assert.deepEqual(paintOf([m('Rim', 5)]), []);
   assert.ok(GLB_RAW > 1e8); assert.equal(cleanOwn({ body: 'sedan', repaint: 1 }).repaint, false);
+});
+test('moje auto: zdjęcie dopasowane w ośmiu punktach', () => {
+  const tail = { w: 0.95, y0: 0.2, y1: 1.47, marks: [[0.55, 1.42], [0.6, 1.02], [0.88, 0.82], [0.85, 0.24]] }, model = modelMarks(tail); assert.equal(model.length, 8); assert.ok(goodMarks(model)); near(model[0][0] + model[1][0], 1);
+  // rysunek auta: niebieskie nadwozie, dwie czerwone lampy, zielone tło i czerwony dach domu
+  const w = 400, h = 400, d = new Uint8ClampedArray(w * h * 4), rect = (x0, x1, y0, y1, c) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) d.set([...c, 255], (y * w + x) * 4) };
+  rect(0, w, 0, h, [60, 140, 60]); rect(60, 360, 10, 40, [200, 40, 30]); rect(74, 326, 90, 306, [30, 60, 160]); rect(80, 130, 195, 215, [220, 30, 30]); rect(270, 320, 195, 215, [220, 30, 30]);
+  const lamps = findLamps(d, w, h); assert.ok(lamps); near(lamps[0].x0, 0.2, 0.02); near(lamps[1].x1, 0.8, 0.02); const m = guessMarks(lamps, w, h); assert.ok(goodMarks(m)); near(m[3][0], 0.8, 0.02);
+  const px = m.map(p => [p[0] * w, p[1] * h]), f = spline(model, px); model.forEach((p, i) => { const q = f(...p); near(q[0], px[i][0], 1e-3); near(q[1], px[i][1], 1e-3) });
+  const col = bodyColor(d, w, h, px, model); assert.ok(parseInt(col.slice(5), 16) > 110 && parseInt(col.slice(1, 3), 16) < 60);
+  const out = unwrap(d, w, h, px, model, 120, 80, [1, 2, 3]), at = (u, v) => [...out.slice((Math.floor(v * 80) * 120 + Math.floor(u * 120)) * 4).slice(0, 3)]; assert.deepEqual(at(0.01, 0.02), [1, 2, 3]); assert.ok(at(0.5, 0.75)[2] > 140); for (let i = 0; i < out.length; i += 4) assert.ok(out[i + 1] < 100, 'tło nie trafia na auto');
+  assert.equal(findLamps(new Uint8ClampedArray(w * h * 4), w, h), null); assert.ok(goodMarks(guessMarks(null, w, h))); assert.ok(goodMarks(guessMarks(null, w, h, true))); assert.ok(!goodMarks([...m].reverse())); assert.ok(!goodMarks(null));
 });

@@ -1,8 +1,8 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=79';
-import {makeRide} from './rides3d.js?v=79';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=79';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=80';
+import {makeRide} from './rides3d.js?v=80';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=80';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęcia: tylko powierzchnie zwrócone do tyłu, miękko na brzegach. Kolor idzie przez zwykłe oświetlenie, więc nocą ciemnieje razem z autem. */
@@ -11,6 +11,7 @@ export function wearPhoto(ride,image){
   const U={uFoto:{value:tex},uFotoR:{value:new THREE.Vector4(-t.w,t.y0,t.w*2,t.y1-t.y0)},uFotoZ:{value:new THREE.Vector2(t.z,t.deck)}},mats=new Set();
   ride.shell.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)mats.add(o.material)});let first=true;
   for(const m of mats){
+    // klosz lampy kończy się tam, gdzie zdjęcie, dlatego reszta płytki jest odrzucana
     const lamp=m.emissive&&m.emissive.getHex()!==0&&!m.map;
     m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFotoP;varying vec3 vFotoN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFotoP=position;vFotoN=normal;');
@@ -24,11 +25,12 @@ export function wearPhoto(ride,image){
           float up=smoothstep(uFotoZ.y-.06,uFotoZ.y+.05,vFotoP.y);
           vec2 e=smoothstep(vec2(0.0),vec2(.02,.03),q)*smoothstep(vec2(0.0),vec2(.02,.02),1.0-q);
           fotoK=e.x*e.y*smoothstep(mix(.2,.06,up),mix(.42,.2,up),back)*(1.0-up*smoothstep(.3,.55,abs(normalize(vFotoN).x)))*smoothstep(uFotoZ.x-.05,uFotoZ.x+.05,vFotoP.z);
-          fotoC=texture2D(uFoto,clamp(q,0.0,1.0)).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,fotoC,fotoK);diffuseColor.a=mix(diffuseColor.a,1.0,fotoK); }`)
+          fotoC=texture2D(uFoto,clamp(q,0.0,1.0)).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,fotoC,fotoK);diffuseColor.a=mix(diffuseColor.a,1.0,fotoK);${lamp?'\n          if(vFotoP.z>uFotoZ.x&&vFotoP.y<uFotoZ.y&&fotoK<.5)discard;':''} }`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.55,fotoK);')
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.0-fotoK;')
       .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.0-.75*fotoK;\n#endif')
-      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${lamp?'totalEmissiveRadiance*=mix(1.0,.45+1.4*max(fotoC.r,max(fotoC.g,fotoC.b)),fotoK);':''}`)};
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${lamp?`{ float red=smoothstep(.06,.25,fotoC.r-max(fotoC.g*.8,fotoC.b));
+          totalEmissiveRadiance*=mix(1.0,red*(.5+1.6*fotoC.r),fotoK); } // świeci tylko klosz, nie lakier obok`:''}`)};
     m.customProgramCacheKey=()=>'foto'+(lamp?1:0);m.needsUpdate=true;
     if(first){first=false;m.addEventListener('dispose',()=>tex.dispose())} // teksturę zwalnia ten, kto zwalnia auto
   }
@@ -71,6 +73,9 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false}={})
   const M={paint:new THREE.MeshPhysicalMaterial({color:paint}),glass:new THREE.MeshPhysicalMaterial()},rig=carRig({car,body,M,L,H,wheels,shadow,beam,radius});
   return {...rig,setPaint(c){if(repaint)for(const m of coat)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length};
 }
+
+/** Tylna ściana nadwozia dla zdjęcia: wymiary i punkty dopasowania. */
+export function rearOf(own){const r=makeRide({...ownSpec(own),photo:true});r.group.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose()}});return r.tail}
 
 /* ---------- pliki i budowanie ---------- */
 export const store=ownStore();
