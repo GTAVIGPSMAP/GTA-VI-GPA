@@ -1,7 +1,7 @@
 // Garaż: jakim autem jedziemy na ekranie. Zmienia tylko wygląd; trasa i zakazy zależą od rodzaju pojazdu i wymiarów z ustawień.
 // Marki i modele są wymyślone na potrzeby aplikacji. Czysta logika wyboru jest na górze, panel niżej.
-import {cleanOwn,ownSpec,ownStore,KINDS} from './mojeauto.js?v=90';
-import {carLink,publicOwn} from './autolink.js?v=90';
+import {cleanOwn,ownSpec,ownStore,KINDS} from './mojeauto.js?v=91';
+import {carLink,publicOwn} from './autolink.js?v=91';
 export const CARS=[
   {id:'sedan',name:'Sedan',kind:'Limuzyna',paint:'#8f979f',free:true},
   {id:'suv',brand:'Halnik',name:'Turnia',badge:'X4',kind:'SUV',paint:'#4b5a66'},
@@ -39,16 +39,16 @@ export function initGarage({get,set,pro,lorry,offer,icon}){
   const stop=()=>{wizard?.dispose?.();wizard=null};
   async function create(){
     if(!pro()){close();offer();return}const mine=wizard={};
-    try{const m=await import('./mojeauto-ui.js?v=90');if(wizard!==mine)return;
+    try{const m=await import('./mojeauto-ui.js?v=91');if(wizard!==mine)return;
       wizard=m.openOwn({root:el,own:get().own,paints:PAINTS,icon,back(){stop();el.scrollTop=0;draw()},close,save(own,note){stop();mini=null;word=note;el.scrollTop=0;set({...get(),car:'own',own,paint:null});draw()},remove(){stop();mini=null;el.scrollTop=0;const {own,...rest}=get();set({...rest,car:rest.car==='own'?'sedan':rest.car});draw()}});
     }catch(e){console.error('[moje auto]',e);if(wizard===mine){wizard=null;word='Nie udało się otworzyć. Sprawdź internet i spróbuj jeszcze raz.';draw()}}
   }
   function ownCard(cur){
-    const own=cleanOwn(get().own),b=make('button',cur==='own'?'on own':'own'),pic=make('span','pic'),t=make('span');pic.innerHTML=icon('car');t.append(make('b','',own?own.name:'Dodaj swoje auto'),make('small','',own?'Moje auto, '+KINDS.find(k=>k[0]===own.body)[1].toLowerCase():'Prawdziwe wymiary, kolor i zdjęcie'));b.append(pic,t);if(!pro())b.append(make('em','','PRO'));b.setAttribute('aria-pressed',cur==='own');
+    const own=cleanOwn(get().own),b=make('button',cur==='own'?'on own':'own'),pic=make('span','pic'),t=make('span');pic.innerHTML=icon('car');t.append(make('b','',own?own.name:'Dodaj swoje auto'),make('small','',own?'Moje auto, '+kindOf(own):'Prawdziwe wymiary, kolor i zdjęcie'));b.append(pic,t);if(!pro())b.append(make('em','','PRO'));b.setAttribute('aria-pressed',cur==='own');
     if(own){const show=u=>{const i=make('img');i.src=u;i.alt='';pic.replaceChildren(i)};if(mini)show(mini);else ownStore().get('mini').then(f=>{if(f){mini=URL.createObjectURL(new Blob([f.buf],{type:f.type}));show(mini)}})}
     b.onclick=()=>{if(!pro()){close();offer();return}if(!own)return create();set({...get(),car:'own',paint:null});draw()};return b;
   }
-  const kindOf=o=>KINDS.find(k=>k[0]===o.body)[1].toLowerCase();
+  const kindOf=o=>{const n=KINDS.find(k=>k[0]===o.body)[1];return n==='SUV'?n:n.toLowerCase()};
   function giftCard(cur){
     const o=publicOwn(get().gift);if(!o)return null;const b=make('button',cur==='gift'?'on own':'own'),pic=make('span','pic'),t=make('span');pic.innerHTML=icon('car');pic.style.color=o.paint;t.append(make('b','',o.name),make('small','','Auto z linku, '+kindOf(o)));b.append(pic,t);b.setAttribute('aria-pressed',cur==='gift');b.onclick=()=>{set({...get(),car:'gift',paint:null});draw()};return b;
   }
@@ -62,7 +62,7 @@ export function initGarage({get,set,pro,lorry,offer,icon}){
     canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Podgląd auta. Przesuń w bok, żeby obrócić');stage.append(canvas);const yes=make('button','main','Jedź tym autem'),no=make('button','','Nie, dziękuję'),foot=make('footer');yes.type=no.type='button';foot.append(yes,no);
     yes.onclick=()=>{const {gift:old,...rest}=get();set({...rest,car:'gift',gift:o,paint:null});stop();tab='car';word='Gotowe, jedziesz tym autem.';draw()};no.onclick=close;
     box.append(h,stage,make('h3','',o.name),make('p','',`${KINDS.find(k=>k[0]===o.body)[1]}, ${(o.len/1000).toFixed(2).replace('.',',')} m długości. Ktoś przysłał Ci wygląd swojego auta. Swoje auto z garażu zachowasz${publicOwn(get().gift)?', a poprzednie auto z linku zostanie zastąpione':''}.`),foot);el.append(box);
-    try{const m=await import('./mojeauto-ui.js?v=90');if(wizard!==mine)return;const v=m.showCar(canvas,o);if(wizard!==mine)return v.dispose();wizard={gift:true,dispose:()=>v.dispose()}}catch(e){console.warn('[auto z linku]',e);stage.hidden=true}
+    try{const m=await import('./mojeauto-ui.js?v=91');if(wizard!==mine)return;const v=m.showCar(canvas,o);if(wizard!==mine)return v.dispose();wizard={gift:true,dispose:()=>v.dispose()}}catch(e){console.warn('[auto z linku]',e);stage.hidden=true}
   }
   function draw(){
     stop();

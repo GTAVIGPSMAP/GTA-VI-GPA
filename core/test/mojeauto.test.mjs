@@ -75,3 +75,13 @@ test('moje auto: zdjęcie boku ustawia się od kół', () => {
   const f = findTyres(d, w, h, 300 / 37); assert.ok(f); near(f.front[0], 150, 9); near(f.back[0], 450, 9); near(f.front[1], 290, 9); assert.equal(findTyres(new Uint8ClampedArray(w * h * 4).fill(120), w, h, 8.1), null);
   assert.deepEqual(matchGain('#808080', '#808080'), [1, 1, 1]); assert.deepEqual(matchGain('#202020', '#f0f0f0'), [1, 1, 1]); const o = cleanOwn({ body: 'sedan', side: true, nose: 'tak' }); assert.ok(o.side && !o.nose);
 });
+
+import { PARTS, DESIGNS, cleanParts, noPart, dress } from '../../mojeauto.js';
+test('części: tylko znane, dozwolone w danym nadwoziu', () => {
+  assert.deepEqual(cleanParts({ front: 'slim', grille: 'zły', __proto__: { rear: 'bar' }, constructor: 1, exhaust: 'quad', x: 2 }, 'suv'), { front: 'slim', exhaust: 'quad' });
+  assert.deepEqual(cleanParts({ rear: 'bar', spoiler: 'wing' }, 'van'), {}); for (const v of [null, 5, 'a', []]) assert.deepEqual(cleanParts(v, 'suv'), {});
+  const B = { rear: 'bar', spoiler: .16, rails: 1, cladding: 1.25, skid: 1 }; assert.deepEqual(dress(B, null, 'suv'), B);
+  const d = dress(B, { spoiler: 'wing', rails: 'no', guard: 'no', roof: 'black' }, 'suv'); assert.deepEqual([d.spoiler, d.wing, d.rails, d.cladding, d.skid, d.darkRoof], [0, 1, 0, 0, 0, true]);
+  for (const x of DESIGNS) { const o = cleanOwn(x); assert.deepEqual(o.parts, x.parts, x.id); assert.equal(o.wheel, x.wheel); assert.equal(o.paint, x.paint) }
+  assert.ok(Object.values(PARTS).every(([n, l]) => n && l.length > 1) && noPart('van', 'rear'));
+});

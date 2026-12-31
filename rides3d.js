@@ -1,10 +1,10 @@
 // Modele z garażu: jeden budowniczy, wiele nadwozi. Wszystkie bryły i marki są wymyślone na potrzeby tej aplikacji.
 // Przód to -z, metry. Kształt opisują krzywe wzdłuż auta (szerokość, maska, linia okien, próg, dach), reszta to detale nakładane na te powierzchnie.
 import * as THREE from 'three';
-import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=90';
-import {lightShow,flowStrips} from './swiatla.js?v=90';
-import {fitSpec} from './mojeauto.js?v=90';
-import {reshape} from './mojeauto-ksztalt.js?v=90';
+import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=91';
+import {lightShow,flowStrips} from './swiatla.js?v=91';
+import {fitSpec,dress} from './mojeauto.js?v=91';
+import {reshape} from './mojeauto-ksztalt.js?v=91';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),box=(w,h,d,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz),pair=f=>[f(1),f(-1)];
 const cyl=(r1,r2,h,n,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.CylinderGeometry(r1,r2,h,n),x,y,z,rx,ry,rz);
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
@@ -108,8 +108,8 @@ export function makeWheel(kind,R,w,k,color='#8b9197'){
 }
 /** spec: {body: klucz BODIES, name, badge, paint}. Dla własnego auta także: dims {len,width,height,base} w metrach, wheel, text (napis na klapie), tint (ciemne szyby z tyłu),
     emblem false = bez znaku, photo true = tył przykryje zdjęcie (bez wycieraczki, napisu i tablicy), lamp = położenie świateł ze zdjęcia. */
-export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,plate='PL 3D 26',dims=null,wheel='',text='',tint=false,emblem:sign=true,photo=false,side:flank=false,nose=false,shape=null,lamp:spot=null}={}){
-  const base=reshape(fitSpec(BODIES[body]||BODIES.suv,dims),shape),S=photo||nose?{...base,smoothRear:photo,smoothNose:nose}:base,KX=S.kx||1,KY=S.ky||1,Z0=-S.len/2,Z1=S.len/2,AY=S.R,ra=S.R+(S.cladding?.075:.06),AX=S.axle,Z=t=>Z0+(Z1-Z0)*t;
+export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,plate='PL 3D 26',dims=null,wheel='',text='',tint=false,emblem:sign=true,photo=false,side:flank=false,nose=false,shape=null,lamp:spot=null,parts:wish=null}={}){
+  const base=reshape(fitSpec(dress(BODIES[body]||BODIES.suv,wish,body),dims),shape),S=photo||nose?{...base,smoothRear:photo,smoothNose:nose}:base,KX=S.kx||1,KY=S.ky||1,Z0=-S.len/2,Z1=S.len/2,AY=S.R,ra=S.R+(S.cladding?.075:.06),AX=S.axle,Z=t=>Z0+(Z1-Z0)*t;
   const [half,deck,belt,sill,top,roofHalf]=['half','deck','belt','sill','top','roof'].map(k=>along(S[k],Z0,Z1)),cz0=Z(S.cab[0]),cz1=Z(S.cab[1]);
   const car=new THREE.Group(),shellG=new THREE.Group();car.add(shellG);
   const M={
@@ -118,7 +118,7 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
     black:new THREE.MeshStandardMaterial({color:'#101113',metalness:.05,roughness:.72}),gloss:new THREE.MeshStandardMaterial({color:'#07080a',metalness:.35,roughness:.14}),
     chrome:new THREE.MeshStandardMaterial({color:'#c3c8cd',metalness:1,roughness:.16}),satin:new THREE.MeshStandardMaterial({color:'#8b9096',metalness:.85,roughness:.42}),
     rubber:new THREE.MeshStandardMaterial({color:'#131415',roughness:.94}),rim:new THREE.MeshStandardMaterial({color:rimPaint||'#8b9197',metalness:.95,roughness:.24}),
-    seat:new THREE.MeshStandardMaterial({color:'#25272b',roughness:.85}),caliper:new THREE.MeshStandardMaterial({color:'#a01c1c',metalness:.2,roughness:.45})
+    seat:new THREE.MeshStandardMaterial({color:'#25272b',roughness:.85}),caliper:new THREE.MeshStandardMaterial({color:{black:'#17181a',yellow:'#d8a516',blue:'#1f4fa0',green:'#2f8a4a'}[wish?.caliper]||'#a01c1c',metalness:.2,roughness:.45})
   };
   M.seat.userData.inside=true;
   const parts={},put=(m,...g)=>(parts[m]??=[]).push(...g.flat());
@@ -168,7 +168,7 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
   const pane=q=>pair(k=>sheet(q.length-1,16,(u,v,i)=>{const p=cabin(q[i],v);return [k*p[0],p[1],q[i]]},[7])),zp=Z(S.pillars[0]),glass=pane(tint?[...cz.filter(z=>z<zp),zp]:cz),dark=tint?pane([zp,...cz.filter(z=>z>zp)]):null;
   const strip=(z0,z1,v0,v1,out,k,nu=12,nv=4)=>sheet(nu,nv,(u,t)=>{const f=q=>typeof q==='function'?q:()=>q,a=f(v0)(u),v=a+(f(v1)(u)-a)*t,s=f(z0)(t),z=s+(f(z1)(t)-s)*u,p=cabin(z,v);return [k*(p[0]+out*(v<.6?1:.2)),p[1]+out*(v<.42?.4:1),z]});
   const zB=Z(S.roofB),zT=Z(S.tail);
-  put(S.panorama?'gloss':'paint',pair(k=>strip(zA,zB,.45,1,.012,k,24,8)));                               // dach
+  put(S.panorama||S.darkRoof?'gloss':'paint',pair(k=>strip(zA,zB,.45,1,.012,k,24,8)));                               // dach
   if(!S.panorama&&body!=='van'&&body!=='pickup')put('gloss',pair(k=>strip(zA+.16,zA+.62,.66,1,.017,k,8,4))); // szyberdach
   put('paint',pair(k=>strip(cz0,zA+.02,.33,.5,.013,k,18,3)),pair(k=>strip(zA,zB,.385,.47,.016,k,24,2)));      // słupek A, rynienka
   if(!flank)for(const q of S.pillars)put('gloss',pair(k=>strip(Z(q)-.05,Z(q)+.05,0,.44,.009,k,2,8)));                   // słupki B i C

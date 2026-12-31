@@ -1,9 +1,9 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=90';
-import {flowing,lightShow} from './swiatla.js?v=90';
-import {makeRide,makeWheel,plateTexture} from './rides3d.js?v=90';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=90';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=91';
+import {flowing,lightShow} from './swiatla.js?v=91';
+import {makeRide,makeWheel,plateTexture} from './rides3d.js?v=91';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=91';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęć: tył, bok (drugi jest odbiciem) i przód, każde tylko na powierzchniach zwróconych w jego stronę, miękko na brzegach.

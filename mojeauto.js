@@ -108,10 +108,42 @@ export function findModels(query,limit=6){
 }
 export const years=m=>m.to?`${m.from}–${m.to}`:`od ${m.from}`;
 
-import {cleanShape} from './mojeauto-ksztalt.js?v=90';
+import {cleanShape} from './mojeauto-ksztalt.js?v=91';
 /* ---------- zapis ---------- */
 export const WHEELS=[['twin5','Podwójne ramiona'],['five','Pięć ramion'],['multi','Wieloramienne'],['y10','Ramiona Y'],['aero','Pełne, aero'],['steel','Stalowe']];
 export const RIMS=[['Srebrne','#8b9197'],['Grafitowe','#4a4e53'],['Czarne','#17181a'],['Białe','#d9dbdc'],['Miedziane','#8a6242']];
+/* części do wyboru; pusta wartość znaczy „jak w nadwoziu” */
+export const PARTS={
+  front:['Reflektory',[['slim','Wąskie'],['blade','Ostre'],['full','Listwa'],['block','Kanciaste'],['round','Okrągłe']]],
+  grille:['Grill',[['mesh','Plaster miodu'],['bars','Listwy'],['wide','Szeroki'],['bold','Masywny'],['closed','Zamknięty']]],
+  rear:['Tylne lampy',[['wedge','Klin'],['bar','Listwa'],['full','Cienki pas'],['line','Wąskie'],['hook','Haki'],['blocks','Okrągłe']]],
+  spoiler:['Spoiler',[['none','Bez spoilera'],['roof','Dachowy'],['wing','Skrzydło']]],
+  exhaust:['Wydech',[['hidden','Ukryty'],['single','Pojedynczy'],['dual','Podwójny'],['quad','Cztery końcówki']]],
+  roof:['Dach',[['paint','W kolorze auta'],['black','Czarny'],['glass','Szklany']]],
+  rails:['Relingi',[['no','Bez'],['yes','Z relingami']]],
+  guard:['Osłony terenowe',[['no','Bez'],['yes','Czarne nakładki']]],
+  caliper:['Zaciski hamulców',[['red','Czerwone'],['black','Czarne'],['yellow','Żółte'],['blue','Niebieskie'],['green','Zielone']]]
+};
+/** Gotowe projekty: punkt startu w kreatorze. Wszystko poza nazwą i tablicą. Obrazki: assets/garaz/projekt-*.webp. */
+export const DESIGNS=[
+  {id:'miejski',name:'Miejski retro',body:'hatch',paint:'#8fb7a8',wheel:'steel',rim:'#d9dbdc',parts:{front:'round',grille:'bars',rear:'blocks',spoiler:'none',exhaust:'single',roof:'black'}},
+  {id:'hot',name:'Hot hatch',body:'hatch',paint:'#a8262b',wheel:'y10',rim:'#17181a',parts:{front:'blade',grille:'wide',rear:'line',spoiler:'roof',exhaust:'dual',roof:'black',caliper:'yellow'}},
+  {id:'rodzinne',name:'Rodzinne kombi',body:'kombi',paint:'#24395c',wheel:'multi',rim:'#8b9197',parts:{front:'slim',grille:'bars',rear:'bar',rails:'yes',exhaust:'hidden',roof:'glass'}},
+  {id:'teren',name:'Kombi w teren',body:'kombi',paint:'#5a6350',wheel:'twin5',rim:'#4a4e53',parts:{front:'block',grille:'bold',rear:'hook',rails:'yes',guard:'yes',roof:'black'}},
+  {id:'limuzyna',name:'Czarna limuzyna',body:'sedan',paint:'#15171a',wheel:'multi',rim:'#8b9197',tint:true,parts:{front:'full',grille:'wide',rear:'full',exhaust:'dual',roof:'glass'}},
+  {id:'tor',name:'Na tor',body:'gt',paint:'#cf6a14',wheel:'y10',rim:'#17181a',parts:{front:'blade',grille:'wide',rear:'full',spoiler:'wing',exhaust:'quad',roof:'black',caliper:'yellow'}},
+  {id:'prad',name:'Na prąd',body:'volt',paint:'#e4e6e7',wheel:'aero',rim:'#4a4e53',parts:{front:'full',grille:'closed',rear:'full',spoiler:'none',exhaust:'hidden',roof:'glass',caliper:'black'}},
+  {id:'wyprawa',name:'Wyprawa',body:'suv',paint:'#b5a58a',wheel:'five',rim:'#17181a',parts:{front:'block',grille:'bold',rear:'blocks',spoiler:'roof',rails:'yes',guard:'yes',roof:'black'}}
+];
+/** Których części nie da się wymienić w danym nadwoziu: dostawczy i pickup mają lampy w słupkach, a skrzynia i furgon nie mieszczą skrzydła. */
+export const noPart=(body,k)=>body==='van'?['rear','spoiler','roof'].includes(k):body==='pickup'?['rear','spoiler','rails'].includes(k):body==='gt'?k==='rails':false;
+export const cleanParts=(v,body)=>{const o={};if(v&&typeof v==='object')for(const k in PARTS)if(!noPart(body,k)&&Object.hasOwn(v,k)&&PARTS[k][1].some(x=>x[0]===v[k]))o[k]=v[k];return o};
+/** Nadwozie z wymienionymi częściami. */
+export function dress(B,v,body){
+  const p=cleanParts(v,body),S={...B};for(const k of ['front','grille','rear','exhaust'])if(p[k])S[k]=p[k];
+  if(p.spoiler){S.spoiler=p.spoiler==='roof'?B.spoiler||.13:0;S.wing=p.spoiler==='wing'?1:0}if(p.rails)S.rails=p.rails==='yes'?1:0;if(p.guard){S.cladding=p.guard==='yes'?B.cladding||1:0;S.skid=S.cladding?1:0}
+  if(p.roof){S.panorama=p.roof==='glass'?1:0;S.darkRoof=p.roof==='black'}return S;
+}
 export const LIMITS={len:[2500,6500],width:[1300,2200],height:[1100,2900],base:[1600,4200]};
 export const GLB_MAX=12*1024*1024,GLB_RAW=160*1024*1024,PHOTO_MAX=768;
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null,num=(v,[a,b],d)=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.max(a,Math.min(b,v))):d;
@@ -129,13 +161,14 @@ export function cleanOwn(v){
   ['len','width','height','base'].forEach((k,i)=>{o[k]=num(v[k],LIMITS[k],d[i])});o.base=Math.min(o.base,o.len-1000);
   o.paint=hex(v.paint)||'#8f979f';o.plate=cleanPlate(v.plate);o.text=line(v.text,14).trimEnd();
   o.wheel=WHEELS.some(w=>w[0]===v.wheel)?v.wheel:'multi';o.rim=hex(v.rim)||RIMS[0][1];o.tint=v.tint===true;
+  o.parts=cleanParts(v.parts,body);
   // zmiany we wgranym modelu; puste znaczy „jak w pliku”
   o.glbWheel=WHEELS.some(w=>w[0]===v.glbWheel)?v.glbWheel:'';o.glbRim=hex(v.glbRim)||'';
   o.photo=v.photo===true;o.side=v.side===true;o.nose=v.nose===true;o.lamp=cleanLamp(v.lamp);o.glb=v.glb===true;o.repaint=v.repaint===true;o.mold=v.mold!==false;o.shape=o.mold?cleanShape(v.shape):null;o.turn=Number.isInteger(v.turn)?((v.turn%4)+4)%4:0;
   o.stamp=typeof v.stamp==='number'&&Number.isFinite(v.stamp)?v.stamp:0;return o;
 }
 /** Opis dla budowniczego: wymiary w metrach. Bez znaku marki; napis na klapie tylko własny. */
-export const ownSpec=o=>({body:o.body,dims:{len:o.len/1000,width:o.width/1000,height:o.height/1000,base:o.base/1000},paint:o.paint,rimPaint:o.rim,wheel:o.wheel,plate:o.plate,text:o.text,tint:o.tint,emblem:false,shape:o.shape||null});
+export const ownSpec=o=>({body:o.body,dims:{len:o.len/1000,width:o.width/1000,height:o.height/1000,base:o.base/1000},paint:o.paint,rimPaint:o.rim,wheel:o.wheel,plate:o.plate,text:o.text,tint:o.tint,emblem:false,shape:o.shape||null,parts:o.parts});
 
 /* ---------- wymiary → opis nadwozia ---------- */
 export const noseBulge=.075,tailBulge=S=>S.panel||S.bed?.022:.07;

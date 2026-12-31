@@ -391,3 +391,7 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `autolink.js`: `mapbox.html#auto=…` niesie same ustawienia wyglądu (base64url, bez serwera). Tablica, zdjęcia, kształt ze zdjęć i pliki GLB nie trafiają do linku. Odczyt przechodzi przez `cleanOwn`.
 - Auto z linku siedzi w `navGaraz.gift`, osobno od `own`, i działa bez PRO razem ze zmianą koloru.
 - `swiatla.js`: płynący kierunkowskaz, pasek pozycyjny i powitanie dla `car.js`, `rides3d.js` i wgranych modeli. Pickup, van i auta ze zdjęciem tyłu migają zwykłą lampą.
+
+## v91: części i gotowe projekty
+- `PARTS`, `noPart`, `cleanParts`, `dress` w `mojeauto.js`: reflektory, grill, tylne lampy, spoiler, wydech, dach, relingi, osłony, zaciski. Zapis w `own.parts`, brak klucza znaczy „jak w nadwoziu”. `makeRide({parts})` składa z tego opis nadwozia przed przeliczeniem wymiarów.
+- `DESIGNS`: gotowe projekty na początku kreatora, bez serwera. Obrazki `assets/garaz/projekt-*.webp`.
