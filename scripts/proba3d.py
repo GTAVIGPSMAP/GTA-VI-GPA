@@ -8,6 +8,10 @@ if os.environ['KROK']=='zrodlo':
         t=requests.get(f'https://huggingface.co/spaces/{x}/raw/main/app.py').text;L=t.split('\n');print('=====',x,len(L))
         for i,l in enumerate(L):
             if 'spaces.GPU' in l or 'duration' in l or 'is_multiimage' in l or 'queue(' in l or 'launch(' in l:print('KOD',i,l[:200])
+    for x in os.environ['SPACE'].split(','):
+        try:Client(x,verbose=False).view_api(all_endpoints=True)
+        except Exception as e:print('BLAD',x,str(e)[:300])
+    raise SystemExit
     j=requests.get('https://huggingface.co/api/spaces',params=dict(search='trellis',limit=100,full='true')).json()
     for q in j:print('SPACE',q['id'],q.get('likes'),(q.get('runtime') or {}).get('stage'),((q.get('runtime') or {}).get('hardware') or {}).get('current'))
     d=requests.get('https://huggingface.co/docs/hub/spaces-zerogpu.md').text;print('\n'.join('DOK '+l for l in d.split('\n') if re.search('quota|minute|unauth|duration|IP',l,re.I)));raise SystemExit
