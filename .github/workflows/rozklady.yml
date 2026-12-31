@@ -1,6 +1,9 @@
-# Spis polskich rozkładów GTFS z Mobility Database: co jest, na jakiej licencji i do kiedy ważne.
+# Odjazdy z całej Polski (scripts/rozklady.py) → gałąź polska-rozklady. Co trzy dni; pliki obejmują 10 dni.
+# Tryb „spis” tylko wypisuje polskie źródła GTFS z Mobility Database.
 name: Rozkłady Polska
 on:
+  schedule:
+    - cron: '40 1 */3 * *'
   workflow_dispatch:
     inputs:
       tryb:
@@ -26,3 +29,13 @@ jobs:
               if x.get('location.country_code')=='PL' or 'PL' in (x.get('location.country_code') or '').split('|'):
                   print('##',x['id'],'|',x['data_type'],'|',x.get('status'),'|',x['provider'],'|',x.get('location.municipality'),'|',x.get('urls.direct_download'),'|',x.get('urls.latest'),'|LIC',x.get('urls.license'),'|AUTH',x.get('urls.authentication_type'),'|',[v for k,v in x.items() if 'bounding' in k and 'extracted' not in k])
           P
+      - name: Buduj
+        if: inputs.tryb != 'spis'
+        run: |
+          python3 scripts/rozklady.py /tmp/rozklady
+          cd /tmp/rozklady
+          git init -q -b polska-rozklady
+          git add -A
+          git -c user.name=ztm-bot -c user.email=ztm-bot@users.noreply.github.com commit -qm "Rozkłady Polska [skip ci]"
+          du -sh .git
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" polska-rozklady
