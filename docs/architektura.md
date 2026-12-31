@@ -358,3 +358,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - `mojeauto-maska.js`: sieć U²-Net p (4,6 MB, Apache 2.0) w ONNX Runtime Web 1.31.1 (MIT, pobrane z npm workflowem `silnik.yml`) wycina auto z tła na telefonie. Ładuje się dopiero przy pierwszym zdjęciu.
 - Z sylwetki (`carBlob`): kierunek auta (`frontLeft`, zdjęcie samo się odwraca), koła (`wheelsOf`), obrys (`sideLine`), punkty tyłu i przodu (`faceMarks`). `traceEdge` tylko dociąga linię do krawędzi.
 - Kropki są ukryte; „Popraw ręcznie” je pokazuje. Gdy sieć się nie wczyta, zostaje sposób z wersji 81.
+
+## Wersja 84: prawdziwy model 3D ze zdjęć
+
+- `mojeauto-model3d.js`: 1–6 zdjęć → wycięcie tła na telefonie (`cutCar`) → TRELLIS (MIT) na publicznej przestrzeni `trellis-community/TRELLIS` (Hugging Face ZeroGPU) → GLB → `slim`. Klient Gradio 2.9.0 (Apache 2.0) w `vendor/gradio-2.9.0`, składany workflowem `gradio.yml`.
+- Limit jest liczony na adres IP użytkownika, bez konta. Publiczna przestrzeń może zniknąć: przed wydaniem potrzebna własna (zmiana stałej `SPACE`).
+- Próby: `proba3d.yml` (sam serwer) i `probaweb.yml` (przeglądarka na opublikowanej stronie, zdjęcia z Wikimedia Commons).

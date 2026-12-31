@@ -1,10 +1,10 @@
 // Kreator „Moje auto” w panelu garażu: model, wygląd, zdjęcie tyłu i własny plik 3D, z podglądem na żywo. Nic stąd nie wychodzi z telefonu.
 import * as THREE from 'three';
-import {carEnv} from './car.js?v=83';
-import {lighting} from './atmosphere.js?v=83';
-import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,GLB_RAW,findModels,years,cleanOwn,cleanPlate,MARKS,NOSE_MARKS,SIDE_MARKS,sideMarks,sideFromWheels,findTyres,goodSide,doorSpots,matchGain,goodMarks,modelMarks,findLamps,guessMarks,unwrap,bodyColor,spline,fitSize,pickColor} from './mojeauto.js?v=83';
-import {sideShape,faceShape,carBlob,frontLeft,wheelsOf,sideLine,faceMarks} from './mojeauto-ksztalt.js?v=83';
-import {buildOwn,store,prime,toCanvas,readGlb,rearOf,SHOTS} from './mojeauto3d.js?v=83';
+import {carEnv} from './car.js?v=84';
+import {lighting} from './atmosphere.js?v=84';
+import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,GLB_RAW,findModels,years,cleanOwn,cleanPlate,MARKS,NOSE_MARKS,SIDE_MARKS,sideMarks,sideFromWheels,findTyres,goodSide,doorSpots,matchGain,goodMarks,modelMarks,findLamps,guessMarks,unwrap,bodyColor,spline,fitSize,pickColor} from './mojeauto.js?v=84';
+import {sideShape,faceShape,carBlob,frontLeft,wheelsOf,sideLine,faceMarks} from './mojeauto-ksztalt.js?v=84';
+import {buildOwn,store,prime,toCanvas,readGlb,rearOf,SHOTS} from './mojeauto3d.js?v=84';
 const make=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),free=o=>o.traverse(m=>{m.geometry?.dispose();for(const q of [m.material].flat())if(q){q.map?.dispose();q.dispose()}});
 const bytes=(c,type='image/jpeg',q=.86)=>new Promise((ok,no)=>c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,type:b.type})):no(Error('obraz')),type,q));
 
@@ -118,7 +118,7 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   async function take(kind,c,keep=false){
     const base=plain(),tall=!['liftback','sedan','gt','volt','pickup'].includes(own.body),side=kind==='side';let blob=null;
     tell('Szukam auta na zdjęciu… Za pierwszym razem pobieram do tego ok. 9 MB.');
-    try{const {cutCar}=await import('./mojeauto-maska.js?v=83');blob=carBlob(await cutCar(c));if(blob&&side&&!keep&&!frontLeft(blob,pixels(c),c.width,c.height)){c=flip(c);blob=carBlob(await cutCar(c))}}catch(e){console.warn('[moje auto] wycinanie',e)}
+    try{const {cutCar}=await import('./mojeauto-maska.js?v=84');blob=carBlob(await cutCar(c));if(blob&&side&&!keep&&!frontLeft(blob,pixels(c),c.width,c.height)){c=flip(c);blob=carBlob(await cutCar(c))}}catch(e){console.warn('[moje auto] wycinanie',e)}
     if(gone)return;const S={source:c,own:new Set(),base,lamps:null,auto:false,hand:false},w=c.width,h=c.height,d=pixels(c),px=p=>[clamp(p[0]/w,0,1),clamp(p[1]/h,0,1)];
     if(kind==='photo'){S.lamps=findLamps(d,w,h);own.lamp=null}
     if(side){
@@ -153,20 +153,27 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   }
   function stepPhoto(){
     const place=make('div'),state=make('div');const redraw=()=>{body.textContent='';stepPhoto()};
-    const more=make('div'),find=make('a','wide pick','Znajdź model mojego auta');find.href='https://sketchfab.com/search?features=downloadable&type=models&q='+encodeURIComponent(own.name||'samochód');find.target='_blank';find.rel='noopener noreferrer';more.append(make('h3','','Dokładny model 3D (GLB)'),make('p','','Tak auto wygląda najbardziej jak prawdziwe. Model zastąpi całe auto, a zbyt dokładny sam się odchudzi. Limit to 160 MB. Używaj tylko takiego, do którego masz prawo.'),...(files.glb?[]:[find]),
-      file(files.glb?'Wybierz inny plik':'Wybierz plik','',async f=>{const bad=t=>Object.assign(Error(t),{plain:t});if(f.size>GLB_RAW)throw bad('Plik jest za duży, limit to 160 MB');const buf=await f.arrayBuffer();let scene,slimmed=null;try{scene=await readGlb(buf,true)}catch(e){throw bad(/draco|meshopt|ktx2/i.test(e.message)?'Ten model jest skompresowany. Zapisz go bez kompresji i spróbuj jeszcze raz.':/^(To nie|Potrzebny|Plik|W pliku|Model ma)/.test(e.message)?e.message:'Nie udało się odczytać modelu')}let ready=buf;try{const {slim}=await import('./mojeauto-slim.js?v=83');slimmed=await slim(scene,{len:own.len/1000,credit:scene.userData.credit||null,say:tell});if(slimmed.buf.byteLength>GLB_MAX)throw Error('po odchudzeniu nadal za duży');free(scene);ready=slimmed.buf;scene=await readGlb(ready)}
+    const bad=t=>Object.assign(Error(t),{plain:t});
+    /** Model z pliku albo z serwera: odchudzenie, sprawdzenie, podgląd. */
+    const bring=async(buf,turn=0)=>{let scene,slimmed=null;try{scene=await readGlb(buf,true)}catch(e){throw bad(/draco|meshopt|ktx2/i.test(e.message)?'Ten model jest skompresowany. Zapisz go bez kompresji i spróbuj jeszcze raz.':/^(To nie|Potrzebny|Plik|W pliku|Model ma)/.test(e.message)?e.message:'Nie udało się odczytać modelu')}let ready=buf;try{const {slim}=await import('./mojeauto-slim.js?v=84');slimmed=await slim(scene,{len:own.len/1000,credit:scene.userData.credit||null,say:tell});if(slimmed.buf.byteLength>GLB_MAX)throw Error('po odchudzeniu nadal za duży');free(scene);ready=slimmed.buf;scene=await readGlb(ready)}
         catch(e){console.warn('[moje auto] odchudzanie',e);if(gone)return;if(buf.byteLength>GLB_MAX)throw bad('Nie udało się odchudzić tego modelu. Spróbuj z innym.');scene=await readGlb(buf);slimmed=null}
         if(gone)return;tell(slimmed&&slimmed.from>slimmed.tris*1.1?`Gotowe. Model ma teraz ${Math.round(slimmed.tris/1000)} zamiast ${Math.round(slimmed.from/1000)} tys. trójkątów.`:'');
-        files.glb=scene;files.glbRaw={buf:ready,type:'model/gltf-binary'};dirty.add('glb');const z=new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());own.turn=z.x>z.z?1:0;own.repaint=false;rebuild();redraw()}));
+        files.glb=scene;files.glbRaw={buf:ready,type:'model/gltf-binary'};dirty.add('glb');const z=new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());own.turn=(z.x>z.z?1:0)+turn;own.repaint=false;rebuild();};
+    const magic=make('label','wide pick main','Zrób model 3D ze zdjęć'),many=make('input');many.type='file';many.accept='image/*';many.multiple=true;magic.append(many);
+    many.onchange=async()=>{const list=[...many.files];many.value='';if(!list.length)return;many.disabled=true;magic.classList.add('busy');try{tell('Wczytuję zdjęcia…');const pics=[];for(const f of list.slice(0,6))pics.push(await toCanvas(await f.arrayBuffer(),f.type,1280));const {photosToGlb}=await import('./mojeauto-model3d.js?v=84'),buf=await photosToGlb(pics,{say:tell,alive:()=>!gone});if(!buf||gone)return;await bring(buf,2);tell('Gotowe. Jeśli auto stoi tyłem do przodu, obróć je niżej.');view?.turn(.5);redraw()}
+      catch(e){console.warn('[moje auto] model 3D',e);tell(e.plain||'Nie udało się zrobić modelu. Spróbuj jeszcze raz.')}finally{many.disabled=false;magic.classList.remove('busy')}};
+    body.append(make('h3','','Model 3D ze zdjęć'),make('p','','Wybierz naraz 3 do 6 zdjęć: przód ukosem, tył ukosem, bok, przód i tył. Całe auto w kadrze, telefon prosto. Z telefonu wychodzi tylko auto wycięte z tła, razem z tablicą. Model liczy darmowy serwer Hugging Face.'),magic);
+    const more=make('div'),find=make('a','wide pick','Znajdź model mojego auta');find.href='https://sketchfab.com/search?features=downloadable&type=models&q='+encodeURIComponent(own.name||'samochód');find.target='_blank';find.rel='noopener noreferrer';more.append(make('h3','','Gotowy model z pliku (GLB)'),make('p','','Model zastąpi całe auto, a zbyt dokładny sam się odchudzi. Limit to 160 MB. Używaj tylko takiego, do którego masz prawo.'),...(files.glb?[]:[find]),
+      file(files.glb?'Wybierz inny plik':'Wybierz plik','',async f=>{if(f.size>GLB_RAW)throw bad('Plik jest za duży, limit to 160 MB');await bring(await f.arrayBuffer());redraw()}));
     if(files.glb){state.append(make('p','',view?.auto?.wheels?'Koła znalezione, będą się kręcić.':'Nie udało się znaleźć kół, więc nie będą się kręcić.'),btn('Obróć o 90 stopni',()=>{own.turn=(own.turn+1)%4;rebuild()}),...recolor(),btn('Usuń model',()=>{files.glb=files.glbRaw=null;dirty.add('glb');rebuild();redraw()},'wide bad'));more.append(state)}
     body.append(more);
     redrawPhoto=redraw;const NAMES=[['photo','Tył'],['side','Bok'],['nose','Przód']],HOW={photo:'Stań prosto za autem, 4 do 5 metrów dalej, z telefonem na wysokości klapy.',side:'Stań na wprost środka auta, jak najdalej się da, z telefonem na wysokości klamek. Całe auto ma być w kadrze. Drugi bok powstanie jako odbicie.',nose:'Stań prosto przed autem, 4 do 5 metrów dalej, z telefonem na wysokości maski.'};
-    body.append(make('h3','','Zdjęcia auta dookoła'),make('p','','Gdy nie masz modelu 3D. Z trzech zdjęć powstanie całe auto. Najlepiej w pochmurny dzień, bez słońca i odbić.'),chips(NAMES.map(([k,n])=>[k,files[k]?n+' ✓':n]),shot,k=>{shot=k;view?.turn(FACE[k]);redraw()},'Strona auta'),make('p','',HOW[shot]),
+    body.append(make('h3','','Zdjęcia na ogólnej bryle'),make('p','','Prostszy sposób, bez wysyłania czegokolwiek. Zdjęcia rób prosto, w pochmurny dzień.'),chips(NAMES.map(([k,n])=>[k,files[k]?n+' ✓':n]),shot,k=>{shot=k;view?.turn(FACE[k]);redraw()},'Strona auta'),make('p','',HOW[shot]),
       moldSwitch(),file(files[shot]?'Wybierz inne zdjęcie':'Zrób albo wybierz zdjęcie','image/*',async f=>{const kind=shot,c=await toCanvas(await f.arrayBuffer(),f.type,1600);if(gone)return;await take(kind,c);if(!gone)redraw()}),place);
     if(shots[shot].source)corners(place);
     if(files[shot]){if(shot==='photo'&&(!shots.photo.source||shots.photo.hand)){const on=!!own.lamp,sw=btn('Pokażę światła na zdjęciu',()=>{own.lamp=own.lamp?null:{x0:.62,x1:.97,y0:.42,y1:.54};rebuild();redraw()},'wide switch');sw.setAttribute('role','switch');sw.setAttribute('aria-checked',on);body.append(sw);if(on)lamps(body);else body.append(make('p','','Teraz światła są tam, gdzie w modelu nadwozia. Włącz, jeśli na Twoim aucie są w innym miejscu.'))}
       body.append(btn('Usuń to zdjęcie',()=>{files[shot]=null;dirty.add(shot);shots[shot]={};if(shot==='photo')own.lamp=null;rebuild();redraw()},'wide bad'))}
-    body.append(make('p','','Zdjęcia i model zostają na tym telefonie. Nigdzie ich nie wysyłamy.'));
+    body.append(make('p','','Gotowe auto i zdjęcia na ogólnej bryle zostają na tym telefonie.'));
   }
 
   async function finish(b){
@@ -186,5 +193,5 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   rebuild();
   // pliki zapisane wcześniej dochodzą po chwili
   if(own.glb||SHOTS.some(k=>own[k]))loaded=(async()=>{const [g,...p]=await Promise.all(['glb',...SHOTS].map(k=>own[k]?store.get(k).catch(()=>null):null));for(const [i,k] of SHOTS.entries())try{if(p[i]&&!files[k])files[k]=await toCanvas(p[i].buf,p[i].type)}catch(e){}try{if(g&&!files.glb){files.glb=await readGlb(g.buf);files.glbRaw=g}}catch(e){}if(gone)return;rebuild();if(step===2)draw()})();
-  return {dispose(){gone=true;import('./mojeauto-maska.js?v=83').then(m=>m.dropCutter()).catch(()=>{});clearTimeout(timer);view?.dispose();view=null}};
+  return {dispose(){gone=true;import('./mojeauto-maska.js?v=84').then(m=>m.dropCutter()).catch(()=>{});clearTimeout(timer);view?.dispose();view=null}};
 }

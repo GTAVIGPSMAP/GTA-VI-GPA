@@ -1,5 +1,5 @@
 // Wątek roboczy: pobieranie, rozpakowywanie i łączenie danych bez zatrzymywania obrazu.
-import {createAreaLoader} from './area.js?v=83';
+import {createAreaLoader} from './area.js?v=84';
 let load=null;
 onmessage=async({data:{id,search,job}})=>{
   load||=createAreaLoader({search});

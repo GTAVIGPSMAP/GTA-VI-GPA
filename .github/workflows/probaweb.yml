@@ -1,0 +1,20 @@
+# Próba od początku do końca: Chromium na opublikowanej stronie robi model 3D ze zdjęć z Wikimedia Commons.
+name: probaweb
+on:
+  workflow_dispatch:
+    inputs:
+      pliki: { description: Nazwy z Commons rozdzielone |, default: "Skoda Octavia IV liftback 2 (cropped).jpg|Skoda Octavia IV liftback (cropped).jpg|Skoda Octavia IV liftback 4.jpg|Skoda Octavia IV liftback 3.jpg|Skoda Octavia IV liftback 1.jpg" }
+      wersja: { description: Wersja strony, default: "84" }
+permissions: { contents: write }
+jobs:
+  proba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright requests && playwright install --with-deps chromium >/dev/null && python scripts/probaweb.py
+        env: { PLIKI: "${{ inputs.pliki }}", W: "${{ inputs.wersja }}" }
+      - if: always()
+        run: |
+          [ -d out ] && cd out && git init -q -b probaweb && git config user.name proba && git config user.email proba@users.noreply.github.com && git add -A && git commit -qm proba && git push -qf "https://x-access-token:${T}@github.com/${GITHUB_REPOSITORY}" probaweb || true
+        env: { T: "${{ github.token }}" }
