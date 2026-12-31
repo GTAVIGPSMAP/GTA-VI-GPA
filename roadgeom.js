@@ -70,3 +70,23 @@ export function tapered(points,half,startHalf=half,endHalf=half,length=16){
 }
 /** Wstęga między dwoma odsunięciami podanymi dla każdego punktu. */
 export function between(pts,l,r){const a=offset(pts,l),b=offset(pts,r),out=[];for(let i=1;i<pts.length;i++)out.push([a[i-1],a[i],b[i],b[i-1]]);return out}
+/**
+ * Łuk zamiast łamanej: krzywa przechodzi przez wszystkie punkty z mapy, więc droga nie zmienia miejsca, znikają tylko kanty.
+ * before i after: sąsiednie punkty dróg, które są przedłużeniem. Proste odcinki i ostre skręty zostają bez zmian.
+ */
+export function curved(points,before=null,after=null,step=4){
+  const p=clean(points);if(p.length<2||p.length<3&&!before&&!after)return p;
+  const angle=(a,b,c)=>{const x=b[0]-a[0],y=b[1]-a[1],u=c[0]-b[0],v=c[1]-b[1];return Math.abs(Math.atan2(x*v-y*u,x*u+y*v))},at=i=>i<0?before:i>=p.length?after:p[i],bend=i=>{const a=at(i-1),c=at(i+1);if(!a||!c)return 0;const k=angle(a,p[i],c);return k>1.05?0:k};
+  const o=[p[0]];
+  for(let i=0;i<p.length-1;i++){
+    const a=p[i],b=p[i+1],l=len(a,b),k0=bend(i),k1=bend(i+1);
+    if(l>step*1.5&&l<160&&Math.max(k0,k1)>.045){
+      // styczne: kierunek sąsiadów, a przy prostej lub ostrym skręcie kierunek samego odcinka
+      const tan=(j,k)=>{const q=k?at(j-1):null,r=k?at(j+1):null;let x=b[0]-a[0],y=b[1]-a[1];if(q&&r){const d1=len(q,p[j])||1,d2=len(p[j],r)||1;x=(p[j][0]-q[0])/d1*d2+(r[0]-p[j][0])/d2*d1;y=(p[j][1]-q[1])/d1*d2+(r[1]-p[j][1])/d2*d1}const m=Math.hypot(x,y)||1;return [x/m*l,y/m*l]};
+      const T=tan(i,k0),U=tan(i+1,k1),n=Math.min(24,Math.ceil(l/step));
+      for(let s=1;s<n;s++){const t=s/n,t2=t*t,t3=t2*t,h0=2*t3-3*t2+1,h1=t3-2*t2+t,h2=3*t2-2*t3,h3=t3-t2;o.push([a[0]*h0+T[0]*h1+b[0]*h2+U[0]*h3,a[1]*h0+T[1]*h1+b[1]*h2+U[1]*h3])}
+    }
+    o.push(b);
+  }
+  return o;
+}

@@ -431,3 +431,11 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 
 - Aplikacja nazywa się Neonav (`CONFIG.app.name`, manifest, tytuły, Capacitor), w adresach `neonav`. W v97 przez chwilę miała nazwę roboczą Tędy.
 - `dataBase` w `config.js` składa adres gałęzi z danymi z adresu strony (`konto.github.io/repozytorium`), więc zmiana nazwy konta albo repozytorium nie psuje danych.
+
+## v101: jazda próbna z prawdziwymi prędkościami i ostrzejsza droga
+
+- `testride.js`: prędkość jazdy próbnej z ograniczeń na trasie, z hamowaniem przed łukiem, skrętem i niższym limitem. Dawniej było najwyżej 47 km/h.
+- `curved` w `roadgeom.js`: jezdnia przechodzi łukiem przez wszystkie punkty z OSM, także na styku dwóch odcinków. Łącznice jednopasowe mają linie krawędziowe.
+- `groundDetail` w `surface.js`: drobna faktura na zdjęciu terenu do 90 m od auta, mnożona przez kolor zdjęcia (0,5 = bez zmian). Nie dodaje obiektów. Asfalt ma drugie ziarno i smugi wzdłuż jazdy zamiast plam.
+- `ground-sat2`: zdjęcia satelitarne z zoomu 17–18 tam, gdzie są; pod spodem zostaje zoom 16.
+- Ikona na ekranie głównym iPhone'a: klasa `gap` wydłuża stronę o brakujący pas na dole.

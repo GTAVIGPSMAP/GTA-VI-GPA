@@ -1,28 +1,28 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=100';
-import {offset as offsetOf} from './roadgeom.js?v=100';
-import {laneInfo} from './lanes.js?v=100';
-import {arrowShape,arrowSpots} from './arrows.js?v=100';
-import {parseSign,mountSign} from './signs.js?v=100';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=100';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=100';
-import {CONFIG} from './config.js?v=100';
-import {verifyBuilding} from './buildings/verify.js?v=100';
-import {pitchedRoof,inset} from './roofs.js?v=100';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=100';
-import {osmBuildings} from './buildings/providers/osm.js?v=100';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=101';
+import {offset as offsetOf} from './roadgeom.js?v=101';
+import {laneInfo} from './lanes.js?v=101';
+import {arrowShape,arrowSpots} from './arrows.js?v=101';
+import {parseSign,mountSign} from './signs.js?v=101';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=101';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=101';
+import {CONFIG} from './config.js?v=101';
+import {verifyBuilding} from './buildings/verify.js?v=101';
+import {pitchedRoof,inset} from './roofs.js?v=101';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=101';
+import {osmBuildings} from './buildings/providers/osm.js?v=101';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=100';
-import {splitMesh} from './sectors.js?v=100';
-import {makeTrees,treeHint} from './trees.js?v=100';
-import {LIGHT} from './atmosphere.js?v=100';
-import {createClock} from './clock.js?v=100';
-import {districtSteps} from './districts.js?v=100';
-import * as lm from './landmarks.js?v=100';
-import {churchPlan,isChurch,inscribed} from './church.js?v=100';
-import {brandOf,isShop} from './brands.js?v=100';
-import {makeCars} from './traffic.js?v=100';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=101';
+import {splitMesh} from './sectors.js?v=101';
+import {makeTrees,treeHint} from './trees.js?v=101';
+import {LIGHT} from './atmosphere.js?v=101';
+import {createClock} from './clock.js?v=101';
+import {districtSteps} from './districts.js?v=101';
+import * as lm from './landmarks.js?v=101';
+import {churchPlan,isChurch,inscribed} from './church.js?v=101';
+import {brandOf,isShop} from './brands.js?v=101';
+import {makeCars} from './traffic.js?v=101';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -321,10 +321,14 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   // kafle mapy jeszcze się nie wczytały: ulice bierzemy z OSM, żeby szyldy trafiły od właściwej strony
   if(!segs.length)for(const w of streets)for(let i=1;i<w.pts.length;i++)segs.push({a:w.pts[i-1],b:w.pts[i],cls:'street',bridge:false,oneway:false});
   /* niweleta: mosty, wiadukty i najazdy z tagów bridge, layer i level */
-  const net=[],lifted=new Map();
+  const net=[],lifted=new Map(),FOOTWAY=/^(footway|path|pedestrian|cycleway|steps|track|service)$/,tips=new Map(),tipKey=q=>q.lon.toFixed(6)+','+q.lat.toFixed(6);
+  // droga w danych jest pocięta na odcinki: łuk ma przechodzić gładko także przez miejsce cięcia
+  for(const e of elements)if(e.type==='way'&&e.tags?.highway&&e.geometry?.length>1&&!FOOTWAY.test(e.tags.highway))for(const [q,n] of [[e.geometry[0],e.geometry[1]],[e.geometry.at(-1),e.geometry.at(-2)]]){const k=tipKey(q);tips.has(k)?tips.get(k).push([e,n]):tips.set(k,[[e,n]])}
+  const beyond=(e,end)=>{const l=tips.get(tipKey(end?e.geometry.at(-1):e.geometry[0]));if(l?.length!==2)return null;const o=l.find(x=>x[0]!==e);return o?XZ(o[1].lon,o[1].lat):null};
   for(const e of elements){
     const t=e.tags||{},rail=t.railway&&isBridge(t);if(e.type!=='way'||!e.geometry||!(t.highway||rail)||t.area==='yes'||isTunnel(t))continue;
-    const pts=e.geometry.map(q=>XZ(q.lon,q.lat));if(pts.length<2||!pts.some(p=>Math.hypot(...p)<620))continue;
+    let pts=e.geometry.map(q=>XZ(q.lon,q.lat));if(pts.length<2||!pts.some(p=>Math.hypot(...p)<620))continue;
+    if(t.highway&&!FOOTWAY.test(t.highway)&&t.junction!=='roundabout')pts=curved(pts,beyond(e,0),beyond(e,1));
     const c=rail?{walk:true,w:5}:roadSpec(t,strict),w={e,pts,half:c.w/2,walk:!!c.walk,rail:!!rail,bridge:isBridge(t),layer:levelOf(t)};net.push(w);lifted.set(e,w);
   }
   yield;yield* elevateSteps(net);yield;
@@ -1010,7 +1014,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   const zebras=new Set(),zebraAt=[];for(const e of elements)if(e.type==='node'&&e.tags?.highway==='crossing'&&/marked|zebra|traffic_signals|uncontrolled/.test(e.tags.crossing||e.tags['crossing:markings']||'')){const p=XZ(e.lon,e.lat);zebras.add(nodeKey(p));if(Math.hypot(...p)<420)zebraAt.push(p)}
   /* oznakowanie poziome: urywa się przed skrzyżowaniem; na wlocie podporządkowanym linia warunkowego zatrzymania */
   for(const r of drawn){
-    const {pts,t,s,half}=r;if(s.service||s.lanes<2)continue;
+    const {pts,t,s,half}=r,ramp=s.lanes===1&&s.main&&/_link$/.test(t.highway);if(s.service||s.lanes<2&&!ramp)continue; // łącznica ma same linie krawędziowe
     if(++step%8===0)yield;
     const cum=measure(pts),total=cum.at(-1),cut=r.t2.cut,gaps=[[-1,Math.max(1.5,cut[0])],[total-Math.max(1.5,cut[1]),total+1]];
     pts.forEach((p,i)=>{
@@ -1317,7 +1321,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       vertexShader:`attribute vec2 corner;uniform vec3 eye;varying vec2 vC;varying float vF;void main(){vC=corner;float d=distance(position,eye);${vertex}}`,
       fragmentShader:`varying vec2 vC;varying float vF;void main(){float r2=dot(vC,vC);if(r2>1.0||vF<.004)discard;float edge=(1.0-r2)*(1.0-r2);${fragment}\n#include <colorspace_fragment>\n}`});
     // plama na ziemi: dzwon bez widocznego brzegu, z daleka gaśnie
-    haloMesh.add(new THREE.Mesh(g,lampMaterial('vF=1.0-smoothstep(70.0,170.0,d);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x+corner.x*7.0,position.y-6.69,position.z+corner.y*7.0,1.0);','gl_FragColor=vec4(vec3(1.0,.70,.38)*edge*exp(-r2*2.2)*.17*vF,1.0);')));
+    haloMesh.add(new THREE.Mesh(g,lampMaterial('vF=1.0-smoothstep(70.0,170.0,d);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x+corner.x*7.0,position.y-6.69,position.z+corner.y*7.0,1.0);','gl_FragColor=vec4(vec3(1.0,.76,.48)*edge*exp(-r2*2.2)*.14*vF,1.0);')));
     // poświata przy kloszu: mała, przodem do kamery, wysunięta przed słup, żeby nic jej nie przecinało
     haloMesh.add(new THREE.Mesh(g,lampMaterial('vF=1.0-smoothstep(60.0,190.0,d);mat4 m=projectionMatrix*modelViewMatrix;vec4 q=m*vec4(position+(eye-position)/d*min(.6,d*.2),1.0);vec2 k=vec2(length(vec3(m[0][0],m[1][0],m[2][0])),length(vec3(m[0][1],m[1][1],m[2][1])));q.xy+=corner*k*(.62+d*.0035);gl_Position=q;','gl_FragColor=vec4(vec3(1.0,.82,.56)*edge*(exp(-r2*7.0)*.34+exp(-r2*70.0)*.6)*vF,1.0);')));
   }
@@ -1341,8 +1345,9 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   if(refl.p.length){const m=refl.mesh();m.material.dispose();m.material=reflectorMaterial(signTint,drive,haze);group.add(m)}
   const own=new Set([sheen,paintMat]);
   const flat=[walk,asphalt,paint].map((m,i)=>{const mesh=m.mesh({depthWrite:false});if(m!==walk){mesh.material.dispose();mesh.material=m===asphalt?sheen:paintMat}mesh.renderOrder=i-3;group.add(mesh);return mesh});
+  const soil=look.asphalt?groundDetail(haze):null;if(soil){soil.renderOrder=-9;group.add(soil)}
   const lotMesh=lot.p.length?lot.mesh({depthWrite:false}):null;if(lotMesh){lotMesh.renderOrder=-4;group.add(lotMesh)}
-  const setGround=photo=>{if(lotMesh)lotMesh.visible=!photo};
+  const setGround=photo=>{if(lotMesh)lotMesh.visible=!photo;if(soil)soil.visible=!!photo};
   const deckMesh=deckSolid.mesh(),upMeshes=[[walkUp,0,0],[asphaltUp,-1,-1],[paintUp,-2,-4]].filter(([m])=>m.p.length).map(([m,f,u])=>{
     const mesh=m.mesh({polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:u});
     if(m!==walkUp){mesh.material.dispose();const mat=m===asphaltUp?asphaltMaterial(look.asphalt):paintMaterial(sheen);mat.uniforms=sheen.uniforms;mat.depthWrite=m===asphaltUp;own.add(mat);mat.polygonOffset=true;mat.polygonOffsetFactor=f;mat.polygonOffsetUnits=u;mesh.material=mat}
@@ -1379,7 +1384,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   let radius=LOD.detail,lodAt=null;
   /** Wołane z pętli rysowania: tanie, a wybór kawałków i latarni dopiero po 4 m jazdy. */
   const setEye=(ex,ey,ez,x=ex,z=ez)=>{
-    glowEye.value.set(ex,ey,ez);haze.hazeEye.value.set(x,ey,z);
+    glowEye.value.set(ex,ey,ez);haze.hazeEye.value.set(x,ey,z);if(soil){soil.position.set(x,.012,z);soil.material.uniforms.eye.value.set(ex,ey,ez)}
     for(const e of [sheen.uniforms.eye.value,walls.material.uniforms.eye.value])e.set(ex,ey,ez);
     if(lodAt&&Math.hypot(x-lodAt[0],z-lodAt[1])<4&&lodAt[2]===radius)return;
     lodAt=[x,z,radius];trees.lod(x,z,radius*.4);

@@ -1,7 +1,7 @@
 // Nawierzchnia: atlas asfaltu i shadery jezdni, farby, znaków i odblasków. Bez świateł three.js i bez śledzenia promieni:
 // jeden wspólny zestaw uniformów, w asfalcie dwa odczyty tekstury na piksel.
 import * as THREE from 'three';
-import {HAZE,LAMPS} from './facade.js?v=100';
+import {HAZE,LAMPS} from './facade.js?v=101';
 let shared=null;
 /** Kafel 256×256, bez widocznych krawędzi. R: ziarno kruszywa, G: spękania i łaty, B: plamy (zużycie, kałuże). */
 export function asphaltAtlas(){
@@ -31,7 +31,9 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
         float d=distance(vP,eye);vec3 V=(eye-vP)/max(d,.001);
         vec3 fine=texture2D(atlas,vP.xz*.39).rgb,wide=texture2D(atlas,vP.zx*.043+.37).rgb;
         float near=1.0-smoothstep(18.0,75.0,d);
-        vec3 c=vC*tint*(1.0+(fine.r-.45)*.62*near+(wide.b-.5)*.2);
+        // drugie, drobniejsze ziarno przy aucie i smugi wzdłuż jazdy zamiast plam w poprzek
+        float grit=texture2D(atlas,vP.xz*1.63+.21).r,close=1.0-smoothstep(7.0,30.0,d),streak=vR.y>.1?texture2D(atlas,vec2(vR.x*.31,vR.z*.0065)).b-.5:0.0;
+        vec3 c=vC*tint*(1.0+(fine.r-.45)*.62*near+(grit-.45)*.42*close+(wide.b-.5)*(vR.y>.1?.07:.16)+streak*.17);
         c*=1.0-.32*fine.g*near*smoothstep(.52,.75,wide.b);              // spękania tylko w starszych łatach
         float graze=pow(1.0-clamp(V.y,0.0,1.0),9.0);
         #ifdef RICH
@@ -63,6 +65,28 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
         gl_FragColor=vec4(haze(c,vP),1.0);
         #include <colorspace_fragment>
       }`});
+}
+/** Kafel 256×256 trawy i ziemi: krótkie kreski źdźbeł na drobnych kępach. 128 = bez zmiany jasności. */
+let turf=null;
+function turfAtlas(){
+  if(turf)return turf;const n=256,h=new Float32Array(n*n);let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const clump=k=>{const g=Array.from({length:k*k},rnd),at=(i,j)=>g[(j%k)*k+i%k];return (u,v)=>{const a=u*k,b=v*k,i=Math.floor(a),j=Math.floor(b),f=a-i,q=b-j,x=f*f*(3-2*f),y=q*q*(3-2*q);return (at(i,j)*(1-x)+at(i+1,j)*x)*(1-y)+(at(i,j+1)*(1-x)+at(i+1,j+1)*x)*y}},A=clump(9),B=clump(31);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)h[j*n+i]=(A(i/n,j/n)-.5)*.30+(B(i/n,j/n)-.5)*.34+(rnd()-.5)*.16;
+  for(let k=0;k<5200;k++){const x=rnd()*n,y=rnd()*n,w=rnd()*6.283,l=3+rnd()*6,v=(rnd()-.47)*.42;for(let q=0;q<l;q++){const i=(Math.round(x+Math.cos(w)*q)+n)%n,j=(Math.round(y+Math.sin(w)*q)+n)%n;h[j*n+i]=h[j*n+i]*.55+v}}
+  const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);for(let i=0;i<n*n;i++){const v=128+h[i]*255;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255}
+  x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=8;return turf=t;
+}
+/** Faktura na zdjęciu terenu. Rysowana przed jezdnią (bez transparent, bo wtedy trafiłaby na wierzch). Zdjęcie ma najwyżej kilkadziesiąt centymetrów na piksel, więc z bliska jest rozmazane; ta warstwa dodaje drobne ziarno, ale nie zmienia tego, co na nim widać. */
+export function groundDetail(haze){
+  const g=new THREE.CircleGeometry(95,40);g.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.DstColorFactor,blendDst:THREE.SrcColorFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,uniforms:{atlas:{value:turfAtlas()},eye:{value:new THREE.Vector3(0,6,0)},snow:haze.snow},
+    vertexShader:'varying vec3 vP;void main(){vec4 p=modelMatrix*vec4(position,1.0);vP=p.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:`uniform sampler2D atlas;uniform vec3 eye;uniform float snow;varying vec3 vP;
+      void main(){float d=distance(vP,eye),near=1.0-smoothstep(10.0,42.0,d),far=1.0-smoothstep(38.0,92.0,d);
+        float a=texture2D(atlas,vP.xz*.47).r-.5,b=texture2D(atlas,vP.zx*.113+.31).r-.5,c=texture2D(atlas,vP.xz*.029+.7).r-.5;
+        float v=(a*.62*near+b*.40*far+c*.30*far)*(1.0-.55*snow);
+        gl_FragColor=vec4(vec3(.5)+v*vec3(.98,1.04,.9),1.0);}`}));
+  m.frustumCulled=false;m.visible=false;return m;
 }
 /** Farba drogowa: starta tam, gdzie jeżdżą koła, nocą odbija światło reflektorów jak prawdziwa farba z kulkami szklanymi. */
 export function paintMaterial(from){

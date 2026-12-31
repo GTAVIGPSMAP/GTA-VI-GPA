@@ -10,12 +10,17 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#0b0f1c">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+// Ikona na ekranie głównym iPhone'a: system podaje okno niższe o pasek stanu i na dole zostaje pusty pas. Rozciągamy stronę o tę różnicę.
+if(navigator.standalone){const fit=()=>{const e=document.documentElement,g=innerWidth<innerHeight?Math.round(screen.height-innerHeight):0,on=g>15&&g<130;e.classList.toggle('gap',on);e.style.setProperty('--gap',on?g+'px':'0px')};fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,400))}
+</script>
 <title>Neonav</title>
 <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.css">
 <style>
 :root{--pink:#ff4fa3;--cyan:#5ff0e6;--gold:#ffd27a;--glass:rgba(18,11,34,.82);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#120c22;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html.gap body{position:absolute;top:0;left:0;right:0;height:calc(100% + var(--gap));transform:translateZ(0)} /* transform: elementy fixed liczą się od wydłużonej strony */
 canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .box{position:fixed;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:2}
 button{font:800 12px/1 inherit;font-family:inherit;color:#fff;background:#ffffff14;border:1px solid var(--line);border-radius:12px;min-height:42px;padding:0 14px;touch-action:manipulation}
@@ -148,8 +153,8 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=100">
-<link rel="stylesheet" href="./hub.css?v=100">
+<link rel="stylesheet" href="./ui.css?v=101">
+<link rel="stylesheet" href="./hub.css?v=101">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three-0.159.0.module.min.js"}}</script>
 </head>
@@ -237,85 +242,86 @@ addEventListener('error',e=>{if(e.target?.tagName==='IMG')return;const t=(e.mess
 try{window.navDebug=new URLSearchParams(location.search).has('debug')||localStorage.getItem('navDebug')==='1'}catch(e){window.navDebug=new URLSearchParams(location.search).has('debug')}
 if(window.navDebug){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 100\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 101\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {icon,turnIcon,paint,has} from './icons.js?v=100';
-import {CONFIG} from './config.js?v=100';
-import {radarMarker,paintRadar} from './radar.js?v=100';
-import {streetName} from './street.js?v=100';
-import * as ui from './drive-ui.js?v=100';
-import {cameraTarget,createSpring,blendView} from './camera.js?v=100';
-import {nearTurn} from './hud.js?v=100';
-import * as ev from './events.js?v=100';
-import {createGuide,polishVoices} from './voice.js?v=100';
-import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=100';
-import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=100';
+import {icon,turnIcon,paint,has} from './icons.js?v=101';
+import {CONFIG} from './config.js?v=101';
+import {radarMarker,paintRadar} from './radar.js?v=101';
+import {streetName} from './street.js?v=101';
+import * as ui from './drive-ui.js?v=101';
+import {cameraTarget,createSpring,blendView} from './camera.js?v=101';
+import {nearTurn} from './hud.js?v=101';
+import * as ev from './events.js?v=101';
+import {createGuide,polishVoices} from './voice.js?v=101';
+import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=101';
+import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=101';
 import {limitAt as limitOn} from './lib/drive/speed.js';
 import {worthSwitching} from './lib/routing/alternatives.js';
 import {createTripRecorder} from './lib/comfort/tripSummary.js';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=100';
-import {createCache} from './buildings/cache.js?v=100';
-import {getJson,guard} from './buildings/net.js?v=100';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=100';
-import {lighting} from './atmosphere.js?v=100';
-import {makeRibbon} from './ribbon.js?v=100';
-import {makeTraffic} from './traffic.js?v=100';
-import {vague,coastFade,createGpsFilter,parallel} from './gps.js?v=100';
-import {roundaboutSvg} from './roadside.js?v=100';
-import {initBus,REGIONS,LIVE,regionAt,parseUpdates,departures} from './bus.js?v=100';
-import {createTransit} from './transit.js?v=100';
-import {makeCar,carEnv} from './car.js?v=100';
-import {makeLorry} from './lorry.js?v=100';
-import {makeRide} from './rides3d.js?v=100';
-import {createFirms,addOwn} from './firms.js?v=100';
-import {initAR} from './ar.js?v=100';
-import {makeSnow} from './snow.js?v=100';
-import {initGarage,pickRide,carSpec,lorrySpec,rideName} from './garage.js?v=100';
-import {makeOwn,makeStock,cabModel} from './mojeauto3d.js?v=100';
-import {carFromHash,isCarHash} from './autolink.js?v=100';
-import * as tr from './truck.js?v=100';
-import {createLive,linkOf} from './live.js?v=100';
-import * as dep from './depart.js?v=100';
-import {createTripStore,isOffline,along as alongLine,backText} from './offline.js?v=100';
-import * as jm from './jams.js?v=100';
-import {makeJamRoad} from './jamroad.js?v=100';
-import * as st from './stops.js?v=100';
-import * as cm from './commute.js?v=100';
-import * as en from './energy.js?v=100';
-import {createPhotos,photoDate} from './photos.js?v=100';
-import * as hl from './haulage.js?v=100';
-import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=100';
-import {runWelcome,stepsFor} from './welcome.js?v=100';
-import {createAreaClient} from './area-client.js?v=100';
-import {createQuality} from './quality.js?v=100';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=101';
+import {createCache} from './buildings/cache.js?v=101';
+import {getJson,guard} from './buildings/net.js?v=101';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=101';
+import {lighting} from './atmosphere.js?v=101';
+import {makeRibbon} from './ribbon.js?v=101';
+import {makeTraffic} from './traffic.js?v=101';
+import {vague,coastFade,createGpsFilter,parallel} from './gps.js?v=101';
+import {roundaboutSvg} from './roadside.js?v=101';
+import {initBus,REGIONS,LIVE,regionAt,parseUpdates,departures} from './bus.js?v=101';
+import {createTransit} from './transit.js?v=101';
+import {makeCar,carEnv} from './car.js?v=101';
+import {makeLorry} from './lorry.js?v=101';
+import {makeRide} from './rides3d.js?v=101';
+import {createFirms,addOwn} from './firms.js?v=101';
+import {initAR} from './ar.js?v=101';
+import {makeSnow} from './snow.js?v=101';
+import {initGarage,pickRide,carSpec,lorrySpec,rideName} from './garage.js?v=101';
+import {makeOwn,makeStock,cabModel} from './mojeauto3d.js?v=101';
+import {carFromHash,isCarHash} from './autolink.js?v=101';
+import * as tr from './truck.js?v=101';
+import {createLive,linkOf} from './live.js?v=101';
+import * as dep from './depart.js?v=101';
+import {createTripStore,isOffline,along as alongLine,backText} from './offline.js?v=101';
+import * as jm from './jams.js?v=101';
+import {makeJamRoad} from './jamroad.js?v=101';
+import * as st from './stops.js?v=101';
+import * as cm from './commute.js?v=101';
+import * as en from './energy.js?v=101';
+import {createPhotos,photoDate} from './photos.js?v=101';
+import * as hl from './haulage.js?v=101';
+import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=101';
+import {runWelcome,stepsFor} from './welcome.js?v=101';
+import {createAreaClient} from './area-client.js?v=101';
+import {createQuality} from './quality.js?v=101';
 import {matchBrand} from './lib/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=100';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=100';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=100';
-import {makeSky} from './sky.js?v=100';
-import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=100';
-import {createRecorder,rideStore,trim as trimRide,label as rideLabel} from './blackbox.js?v=100';
-import {laneReach,laneChoice,thenStep,difficulty,junctionView} from './junction.js?v=100';
-import {chase} from './pursuit.js?v=100';
-import {drivePath,poseAt,gridFrom,covers as onPath,createYaw,speedCaps,capAt} from './drivepath.js?v=100';
-import {createOffRoute,createRejoin,movingParams,laneWidth} from './offroute.js?v=100';
-import {createGlide} from './motion.js?v=100';
-import {createSignal,makeSession,readSession,createTaps} from './lifecycle.js?v=100';
-import {friendly} from './guard.js?v=100';
-import {flagsFor,cityLook} from './features.js?v=100';
-import {createEntitlements} from './entitlements.js?v=100';
-import {createRegions,createPacks,packDb} from './regions.js?v=100';
-import {initPro} from './pro-ui.js?v=100';
-import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=100';
-import {createSearch} from './search.js?v=100';
-import {initPlaces,declutter,mark} from './places.js?v=100';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=100';
-import {createTrail,createParkWatch} from './trail.js?v=100';
-import {initLimit,speedLimitsFromLegs} from './limit.js?v=100';
+import {raiseCamera} from './bridges.js?v=101';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=101';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=101';
+import {makeSky} from './sky.js?v=101';
+import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=101';
+import {createRecorder,rideStore,trim as trimRide,label as rideLabel} from './blackbox.js?v=101';
+import {laneReach,laneChoice,thenStep,difficulty,junctionView} from './junction.js?v=101';
+import {chase} from './pursuit.js?v=101';
+import {testStep} from './testride.js?v=101';
+import {drivePath,poseAt,gridFrom,covers as onPath,createYaw,speedCaps,capAt} from './drivepath.js?v=101';
+import {createOffRoute,createRejoin,movingParams,laneWidth} from './offroute.js?v=101';
+import {createGlide} from './motion.js?v=101';
+import {createSignal,makeSession,readSession,createTaps} from './lifecycle.js?v=101';
+import {friendly} from './guard.js?v=101';
+import {flagsFor,cityLook} from './features.js?v=101';
+import {createEntitlements} from './entitlements.js?v=101';
+import {createRegions,createPacks,packDb} from './regions.js?v=101';
+import {initPro} from './pro-ui.js?v=101';
+import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=101';
+import {createSearch} from './search.js?v=101';
+import {initPlaces,declutter,mark} from './places.js?v=101';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=101';
+import {createTrail,createParkWatch} from './trail.js?v=101';
+import {initLimit,speedLimitsFromLegs} from './limit.js?v=101';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -423,12 +429,14 @@ try{const v=localStorage.getItem('navPhoto');if(v)photoWish=v==='1'}catch(e){}ph
 const photoLabel=()=>sw('photo',photo);
 photoLabel();$('photo').onclick=()=>{if(!feat.photo){pro.open();return}photoWish=photo=!photo;try{localStorage.setItem('navPhoto',photo?'1':'0')}catch(e){}photoLabel();if(photo&&!map.getSource('ground-orto'))addGround();lookNow='';applyLook();map.triggerRepaint()};
 function addGround(){
-  const add=(id,source)=>{
+  const add=(id,source,from=13)=>{
     if(!map.getSource(id))map.addSource(id,source);
     const above=['nav-walls','route-road','nav-trees','nav-sky','nav-city'].find(l=>map.getLayer(l));
-    if(!map.getLayer(id))map.addLayer({id,type:'raster',source:id,slot:'middle',minzoom:13,layout:{visibility:'none'},paint:{'raster-fade-duration':200,'raster-emissive-strength':1}},above);
+    if(!map.getLayer(id))map.addLayer({id,type:'raster',source:id,slot:'middle',minzoom:from,layout:{visibility:'none'},paint:{'raster-fade-duration':200,'raster-emissive-strength':1}},above);
   };
   add('ground-sat',{type:'raster',tiles:['https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token='+mapboxgl.accessToken],tileSize:512,maxzoom:16,attribution:'© Mapbox © Maxar'});
+  // bliżej są zdjęcia dwa razy ostrzejsze, ale nie wszędzie: gdzie ich brak, zostaje to pod spodem
+  add('ground-sat2',{type:'raster',tiles:['https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token='+mapboxgl.accessToken],tileSize:512,minzoom:17,maxzoom:18},17);
   // ortofotomapa jest ostrzejsza, ale serwer musi pozwolić przeglądarce na użycie obrazu: pytamy o jeden kafel
   const box=(lon,lat,m)=>{const x=lon*D*R,y=Math.log(Math.tan(Math.PI/4+lat*D/2))*R;return [x-m,y-m,x+m,y+m].join(',')};
   const probe=async()=>{
@@ -459,7 +467,7 @@ function lookGround(p,on){
   lookAreas(p,on);
   city?.setGround(on&&photo&&photoSeen);
   const g=(winter?CONFIG.winter:CONFIG.ground).look[p];
-  for(const id of ['ground-sat','ground-orto'])if(map.getLayer(id)){
+  for(const id of ['ground-sat','ground-sat2','ground-orto'])if(map.getLayer(id)){
     map.setLayoutProperty(id,'visibility',on&&photo?'visible':'none');
     map.setPaintProperty(id,'raster-brightness-min',g.min);map.setPaintProperty(id,'raster-contrast',g.con);map.setPaintProperty(id,'raster-brightness-max',g.max);map.setPaintProperty(id,'raster-saturation',g.sat);
   }
@@ -1696,7 +1704,7 @@ for(const b of document.querySelectorAll('[data-tap]'))b.onclick=()=>{const to=b
 $('keyCopy').hidden=CONFIG.release;$('keyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(token);showMenu(false);say('Klucz skopiowany')}catch(e){say('Nie udało się skopiować klucza')}};
 $('menuOpen').onclick=()=>showMenu(true);$('menuClose').onclick=()=>showMenu(false);
 $('setHome').onclick=()=>{showMenu(false);askSlot('home')};$('setWork').onclick=()=>{showMenu(false);askSlot('work')};
-addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);$('photos').hidden=true}});$('ver').textContent=CONFIG.app.name+', wersja 100';
+addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);$('photos').hidden=true}});$('ver').textContent=CONFIG.app.name+', wersja 101';
 $('close').onclick=()=>{ownWanted='';document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
 $('clear').onclick=()=>{stop();walkOn=null;$('truckNote').hidden=true;truckAvoid=[];$('share').hidden=true;route=null;dest=null;showPin();follow=true;via=[];routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='Szukaj';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent=CONFIG.app.name;$('title').textContent=$('sub').textContent='';document.body.classList.remove('vehs');document.body.classList.remove('open')};
@@ -1718,7 +1726,7 @@ let rawFix=null; // ostatni odczyt bez przyciągania do trasy (dla AR)
 let lastFix=null,savedAt=0,weakShown=false;
 const gpsSignal=createSignal();
 /* przerwa w GPS w czasie jazdy: jedziemy dalej po trasie ostatnią prędkością i mówimy o tym wprost */
-const jx={next:null,hard:0,lastHard:0,at:-1e9},rides=rideStore(),rec=createRecorder({save:r=>rides.save(r),version:'wersja 100'});let recOn=kept('navRec',!CONFIG.release);
+const jx={next:null,hard:0,lastHard:0,at:-1e9},rides=rideStore(),rec=createRecorder({save:r=>rides.save(r),version:'wersja 101'});let recOn=kept('navRec',!CONFIG.release);
 const glide=createGlide(),away=createOffRoute(),rejoin=createRejoin();let navAt=0;
 const fadeOf=ms=>glide.along!==null?coastFade(ms,inTunnel):ms<2500?1:Math.max(0,1-(ms-2500)/2000); // po trasie prowadzi nas linia, bez niej nie zgadujemy długo
 function coast(){
@@ -1894,7 +1902,7 @@ setInterval(()=>{
 if(window.navDebug){
   const card=document.createElement('div');card.id='inspect';card.hidden=true;document.body.append(card);
   const ray=(x,y)=>{
-    const inv=cityView.clone().invert(),at=z=>{const v=new THREE.Vector4(x/innerWidth*2-1,1-y/innerHeight*2,z,1).applyMatrix4(inv);return new THREE.Vector3(v.x/v.w,v.y/v.w,v.z/v.w)};
+    const inv=cityView.clone().invert(),at=z=>{const v=new THREE.Vector4(x/innerWidth*2-1,1-y/($('map').clientHeight||innerHeight)*2,z,1).applyMatrix4(inv);return new THREE.Vector3(v.x/v.w,v.y/v.w,v.z/v.w)};
     const a=at(.2),d=a.clone().sub(cityEye).normalize(),mid=new THREE.Vector4(0,0,.2,1).applyMatrix4(inv),f=new THREE.Vector3(mid.x/mid.w,mid.y/mid.w,mid.z/mid.w).sub(cityEye);
     return f.dot(d)<0?d.negate():d;
   };
@@ -1934,8 +1942,7 @@ function frame(now){
   if(nearView()&&!ar?.on)watchFps(now-last,now);
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
   if(testing&&route){
-    const ahead=route.steps.find(q=>q.at>testAt+1),calm=ahead&&ahead.at-testAt<45?MODES[mode].test*.45:Math.min(MODES[mode].test,mode==='car'&&+$('limit').textContent>0?+$('limit').textContent/3.6-.6:99);
-    speed+=clamp(calm-speed,-3.2*dt,2.2*dt);testAt=Math.min(route.total,testAt+speed*dt);
+    speed=testStep(speed,dt,{at:testAt,limits:route.limits,steps:route.steps,total:route.total,cap:mode==='car'?d=>capAt(pathNow,d):null,fixed:mode==='car'?0:MODES[mode].test,truck:truck?v=>tr.truckLimit(v,truck):null,fallback:+$('limit').textContent||50});testAt=Math.min(route.total,testAt+speed*dt);
     let i=1;while(i<route.cum.length-1&&route.cum[i]<testAt)i++;
     const a=route.coords[i-1],b=route.coords[i],t=(testAt-route.cum[i-1])/(route.cum[i]-route.cum[i-1]||1);
     pos=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];heading=bearing(a,b);updateNav(testAt);
@@ -1968,7 +1975,7 @@ function frame(now){
   if(ar?.active&&!ar.on)ar.rest(dt); // telefon opuszczony: na chwilę wraca mapa
   if(ar?.on)ar.tick(dt); // mapa stoi w miejscu, rysujemy tylko strzałki na obrazie z kamery
   else if(follow&&!touching&&!map.isZooming()&&(hasFix||saved||route||bus.followed())){
-    const h=innerHeight,wide=innerWidth>h;
+    const h=$('map').clientHeight||innerHeight,wide=innerWidth>h;
     const ride=bus.followed();
     // patrzymy kawałek przed auto; blend: 0 = widok 2D, 1 = widok 3D
     const C=CONFIG.camera,M=MODES[mode],mix=(a,b)=>a+(b-a)*blend;
