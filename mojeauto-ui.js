@@ -1,10 +1,10 @@
 // Kreator „Moje auto” w panelu garażu: model, wygląd, zdjęcie tyłu i własny plik 3D, z podglądem na żywo. Nic stąd nie wychodzi z telefonu.
 import * as THREE from 'three';
-import {carEnv} from './car.js?v=77';
-import {lighting} from './atmosphere.js?v=77';
-import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,findModels,years,cleanOwn,cleanPlate,goodQuad,rectify,fitSize,pickColor,fitSpec} from './mojeauto.js?v=77';
-import {BODIES} from './rides3d.js?v=77';
-import {buildOwn,store,prime,toCanvas,readGlb} from './mojeauto3d.js?v=77';
+import {carEnv} from './car.js?v=78';
+import {lighting} from './atmosphere.js?v=78';
+import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,findModels,years,cleanOwn,cleanPlate,goodQuad,rectify,fitSize,pickColor,fitSpec} from './mojeauto.js?v=78';
+import {BODIES} from './rides3d.js?v=78';
+import {buildOwn,store,prime,toCanvas,readGlb} from './mojeauto3d.js?v=78';
 const make=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),free=o=>o.traverse(m=>{m.geometry?.dispose();for(const q of [m.material].flat())if(q){q.map?.dispose();q.dispose()}});
 const bytes=(c,type='image/jpeg',q=.86)=>new Promise((ok,no)=>c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,type:b.type})):no(Error('obraz')),type,q));
 
