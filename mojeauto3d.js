@@ -1,9 +1,9 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=92';
-import {flowing,lightShow} from './swiatla.js?v=92';
-import {makeRide,makeWheel,plateTexture} from './rides3d.js?v=92';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=92';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=93';
+import {flowing,lightShow} from './swiatla.js?v=93';
+import {makeRide,makeWheel,plateTexture} from './rides3d.js?v=93';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=93';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęć: tył, bok (drugi jest odbiciem) i przód, każde tylko na powierzchniach zwróconych w jego stronę, miękko na brzegach.
@@ -151,9 +151,9 @@ export function makeOwn(own,again){
 /* ---------- dokładne auta z garażu ---------- */
 const stock=new Map();
 /** Auto z pliku w assets/auta. Do czasu pobrania jedzie zwykłe nadwozie, potem again() podmienia je raz. Bez sieci zostaje zwykłe. */
-export function makeStock(car,paint,again){
-  const have=stock.get(car.glb),color=paint||car.paint;
-  if(have?.scene)try{return makeGlb(have.scene,{len:car.len,paint:color,wheel:car.wheel,rim:car.rim,plate:'PL 3D 26'})}catch(e){console.warn('[garaż] model',e)}
-  if(!have||have.failed&&Date.now()-have.failed>30000){const q={};stock.set(car.glb,q);fetch(`./assets/auta/${car.glb}.glb?v=92`).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>readGlb(b)).then(g=>{q.scene=g;again?.()}).catch(e=>{q.failed=Date.now();console.warn('[garaż] model',e)})}
-  return makeRide({body:'sedan',paint:color,wheel:car.wheel,rimPaint:car.rim});
+export function makeStock(car,{paint,wheel,rim}={},again){
+  const have=stock.get(car.glb),color=paint||car.paint,W=wheel||car.wheel,C=rim||car.rim;
+  if(have?.scene)try{return makeGlb(have.scene,{len:car.len,paint:color,wheel:W,rim:C,plate:'PL 3D 26'})}catch(e){console.warn('[garaż] model',e)}
+  if(!have||have.failed&&Date.now()-have.failed>30000){const q={};stock.set(car.glb,q);fetch(`./assets/auta/${car.glb}.glb?v=93`).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>readGlb(b)).then(g=>{q.scene=g;again?.()}).catch(e=>{q.failed=Date.now();console.warn('[garaż] model',e)})}
+  return makeRide({body:car.body||'sedan',paint:color,wheel:W,rimPaint:C});
 }

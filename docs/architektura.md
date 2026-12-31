@@ -401,3 +401,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Lakier z maską: przezroczystość obrazka mówi, gdzie jest lakier, a kolor podaje shader (`masked` w `mojeauto3d.js`). Materiał ma w `extras` `paint` i `mask`.
 - `makeStock` pobiera plik dopiero po wyborze auta, a do tego czasu jedzie zwykły sedan.
 - Mint daje jedno auto z osobnymi kołami dziennie na sieć albo cały zestaw płatnie. Limitu nie obchodzimy zmianą sieci.
+
+## v93: siedem dokładnych aut
+- `assets/auta/*.glb` (ok. 1 MB każde): bryły z mint.gg na CC0 1.0, darmowe wersje bez osobnych kół. Przetwarza je `scripts/auta/zrob.py`: koła wycięte równo na okręgu i zastąpione naszymi, blacha i normalne wygładzone (mocniej wzdłuż auta), lakier w masce, tylna szyba, lampy, klapa, linie drzwi, klamki i tablice własne. Każde auto ma inny wzór lamp w `CFG[...]['lamp']`.
+- Zastępują dawne nadwozia rysowane kodem w garażu (`suv`, `kombi`, `hatch`, `volt`, `gt`). Dawne jadą do czasu pobrania pliku i zostają w kreatorze.
+- Kształtów prawdziwych modeli nie odwzorowujemy, także bez znaczka: wygląd auta bywa zastrzeżonym wzorem.
+- Garaż: `wheel` i `rim` w `navGaraz` zmieniają felgi dokładnych aut.

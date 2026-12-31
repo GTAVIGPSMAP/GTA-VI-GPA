@@ -1,15 +1,17 @@
 // Garaż: jakim autem jedziemy na ekranie. Zmienia tylko wygląd; trasa i zakazy zależą od rodzaju pojazdu i wymiarów z ustawień.
 // Marki i modele są wymyślone na potrzeby aplikacji. Czysta logika wyboru jest na górze, panel niżej.
-import {cleanOwn,ownSpec,ownStore,KINDS} from './mojeauto.js?v=92';
-import {carLink,publicOwn} from './autolink.js?v=92';
+import {cleanOwn,ownSpec,ownStore,KINDS,WHEELS,RIMS} from './mojeauto.js?v=93';
+import {carLink,publicOwn} from './autolink.js?v=93';
 export const CARS=[
   {id:'sedan',name:'Sedan',kind:'Limuzyna',paint:'#8f979f',free:true},
-  {id:'rejs',brand:'Orwid',name:'Rejs',badge:'',kind:'Limuzyna, dokładna',paint:'#24395c',glb:'rejs',len:4.82,wheel:'multi',rim:'#8b9197'},
-  {id:'suv',brand:'Halnik',name:'Turnia',badge:'X4',kind:'SUV',paint:'#4b5a66'},
-  {id:'kombi',brand:'Halnik',name:'Dukt',badge:'2.0',kind:'Kombi',paint:'#2c3e57'},
-  {id:'hatch',brand:'Orwid',name:'Skwer',badge:'1.2',kind:'Miejski',paint:'#a8262b'},
-  {id:'volt',brand:'Orwid',name:'Iskra',badge:'E',kind:'Elektryczny',paint:'#c9ced2'},
-  {id:'gt',brand:'Orwid',name:'Szpon',badge:'V8',kind:'Sportowy',paint:'#d8a516'},
+  // glb: dokładna bryła z assets/auta, body: zwykłe nadwozie do czasu pobrania
+  {id:'rejs',brand:'Orwid',name:'Rejs',badge:'',kind:'Limuzyna',paint:'#24395c',glb:'rejs',body:'sedan',len:4.82,wheel:'multi',rim:'#8b9197'},
+  {id:'suv',brand:'Halnik',name:'Turnia',badge:'X4',kind:'SUV',paint:'#5a6350',glb:'turnia',body:'suv',len:4.85,wheel:'five',rim:'#8b9197'},
+  {id:'trop',brand:'Halnik',name:'Trop',badge:'',kind:'Crossover',paint:'#3c7fb5',glb:'trop',body:'suv',len:4.42,wheel:'twin5',rim:'#8b9197'},
+  {id:'kombi',brand:'Halnik',name:'Dukt',badge:'2.0',kind:'Kombi',paint:'#8f979f',glb:'dukt',body:'kombi',len:4.92,wheel:'multi',rim:'#4a4e53'},
+  {id:'hatch',brand:'Orwid',name:'Skwer',badge:'1.2',kind:'Kompakt',paint:'#a8262b',glb:'skwer',body:'hatch',len:4.3,wheel:'y10',rim:'#8b9197'},
+  {id:'volt',brand:'Orwid',name:'Iskra',badge:'E',kind:'Elektryczny',paint:'#e4e6e7',glb:'iskra',body:'volt',len:4.85,wheel:'aero',rim:'#4a4e53'},
+  {id:'gt',brand:'Orwid',name:'Szpon',badge:'V8',kind:'Sportowy',paint:'#d8a516',glb:'szpon',body:'gt',len:4.6,wheel:'y10',rim:'#17181a'},
   {id:'pickup',brand:'Halnik',name:'Bukowiec',badge:'4x4',kind:'Pickup',paint:'#5a6350'},
   {id:'van',brand:'Orwid',name:'Tobół',badge:'L2',kind:'Dostawczy',paint:'#e4e6e7'}
 ];
@@ -22,7 +24,7 @@ export function pickRide(saved,pro){
   const s=saved&&typeof saved==='object'?saved:{},ok=(list,id)=>{const x=one(list,id);return pro||x.free?x:list[0]};
   // auto z linku działa też bez PRO; budowanie i zmienianie własnego jest w PRO
   const gift=s.car==='gift'?publicOwn(s.gift):null,own=gift||(pro&&s.car==='own'?cleanOwn(s.own):null);
-  return {own,car:own?{id:gift?'gift':'own',name:own.name,kind:gift?'Auto z linku':'Moje auto',paint:own.paint}:ok(CARS,s.car),cab:ok(CABS,s.cab),trailer:ok(TRAILERS,s.trailer),paint:pro&&!own?hex(s.paint):null,cabPaint:pro?hex(s.cabPaint):null};
+  return {own,car:own?{id:gift?'gift':'own',name:own.name,kind:gift?'Auto z linku':'Moje auto',paint:own.paint}:ok(CARS,s.car),cab:ok(CABS,s.cab),trailer:ok(TRAILERS,s.trailer),paint:pro&&!own?hex(s.paint):null,wheel:pro&&!own&&WHEELS.some(w=>w[0]===s.wheel)?s.wheel:null,rim:pro&&!own?hex(s.rim):null,cabPaint:pro?hex(s.cabPaint):null};
 }
 export const carSpec=r=>r.own?ownSpec(r.own):({body:r.car.id,name:r.car.brand||'',badge:r.car.badge||'',paint:r.paint||r.car.paint});
 export const lorrySpec=(r,truck)=>({truck,cab:r.cab.id,trailer:r.trailer.id,paint:r.cabPaint||r.cab.paint,tarp:r.trailer.tarp,name:r.cab.brand||''});
@@ -34,13 +36,13 @@ export function initGarage({get,set,pro,lorry,offer,icon}){
   const make=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};let tab='car',wizard=null,mini=null,word='';
   const cards=(list,key,cur,prefix)=>{const g=make('div','rides');for(const x of list){const locked=!pro()&&!x.free,b=make('button',x.id===cur?'on':''),i=make('img');i.src=`./assets/garaz/${prefix}${x.id}.webp`;i.alt='';i.loading='lazy';i.width=240;i.height=140;
     const t=make('span');t.append(make('b','',[x.brand,x.name].filter(Boolean).join(' ')));if(x.kind)t.append(make('small','',x.kind));b.append(i,t);if(locked){const p=make('em','','PRO');b.append(p)}b.setAttribute('aria-pressed',x.id===cur);
-    b.onclick=()=>{if(locked){close();offer();return}set({...get(),[key]:x.id,...(key==='car'?{paint:null}:key==='cab'?{cabPaint:null}:{})});draw()};g.append(b)}return g};
+    b.onclick=()=>{if(locked){close();offer();return}set({...get(),[key]:x.id,...(key==='car'?{paint:null,wheel:null,rim:null}:key==='cab'?{cabPaint:null}:{})});draw()};g.append(b)}return g};
   const paints=(key,cur)=>{const g=make('div','paints');for(const [name,c] of PAINTS){const b=make('button',c===cur?'on':'');b.style.background=c;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',c===cur);b.onclick=()=>{const s=get(),mine=key==='paint'&&(s.car==='own'||s.car==='gift')?s.car:'';if(!pro()&&mine!=='gift'){close();offer();return}set(mine&&s[mine]?{...s,[mine]:{...s[mine],paint:c,...(mine==='own'&&s.own.glb&&{repaint:true})}}:{...s,[key]:c});draw()};g.append(b)}return g};
   /* własne auto: pierwsza karta na liście i kreator wczytywany dopiero na żądanie */
   const stop=()=>{wizard?.dispose?.();wizard=null};
   async function create(){
     if(!pro()){close();offer();return}const mine=wizard={};
-    try{const m=await import('./mojeauto-ui.js?v=92');if(wizard!==mine)return;
+    try{const m=await import('./mojeauto-ui.js?v=93');if(wizard!==mine)return;
       wizard=m.openOwn({root:el,own:get().own,paints:PAINTS,icon,back(){stop();el.scrollTop=0;draw()},close,save(own,note){stop();mini=null;word=note;el.scrollTop=0;set({...get(),car:'own',own,paint:null});draw()},remove(){stop();mini=null;el.scrollTop=0;const {own,...rest}=get();set({...rest,car:rest.car==='own'?'sedan':rest.car});draw()}});
     }catch(e){console.error('[moje auto]',e);if(wizard===mine){wizard=null;word='Nie udało się otworzyć. Sprawdź internet i spróbuj jeszcze raz.';draw()}}
   }
@@ -63,7 +65,7 @@ export function initGarage({get,set,pro,lorry,offer,icon}){
     canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Podgląd auta. Przesuń w bok, żeby obrócić');stage.append(canvas);const yes=make('button','main','Jedź tym autem'),no=make('button','','Nie, dziękuję'),foot=make('footer');yes.type=no.type='button';foot.append(yes,no);
     yes.onclick=()=>{const {gift:old,...rest}=get();set({...rest,car:'gift',gift:o,paint:null});stop();tab='car';word='Gotowe, jedziesz tym autem.';draw()};no.onclick=close;
     box.append(h,stage,make('h3','',o.name),make('p','',`${KINDS.find(k=>k[0]===o.body)[1]}, ${(o.len/1000).toFixed(2).replace('.',',')} m długości. Ktoś przysłał Ci wygląd swojego auta. Swoje auto z garażu zachowasz${publicOwn(get().gift)?', a poprzednie auto z linku zostanie zastąpione':''}.`),foot);el.append(box);
-    try{const m=await import('./mojeauto-ui.js?v=92');if(wizard!==mine)return;const v=m.showCar(canvas,o);if(wizard!==mine)return v.dispose();wizard={gift:true,dispose:()=>v.dispose()}}catch(e){console.warn('[auto z linku]',e);stage.hidden=true}
+    try{const m=await import('./mojeauto-ui.js?v=93');if(wizard!==mine)return;const v=m.showCar(canvas,o);if(wizard!==mine)return v.dispose();wizard={gift:true,dispose:()=>v.dispose()}}catch(e){console.warn('[auto z linku]',e);stage.hidden=true}
   }
   function draw(){
     stop();
@@ -71,7 +73,9 @@ export function initGarage({get,set,pro,lorry,offer,icon}){
     const tabs=make('div','presets');for(const [id,n] of [['car','Auta'],['truck','Ciężarówki']]){const b=make('button',tab===id?'on':'',n);b.onclick=()=>{tab=id;el.scrollTop=0;draw()};tabs.append(b)}el.append(h,tabs);
     if(tab==='car'){const g=cards(CARS,'car',r.car.id,'');const got=giftCard(r.car.id);if(got)g.prepend(got);g.prepend(ownCard(r.car.id));el.append(g);if(r.car.id==='own'){const b=make('button','mine','Zmień moje auto');b.onclick=create;el.append(b)}
       if(r.own){const b=make('button','mine','Udostępnij auto');b.onclick=()=>share(r.own);el.append(b,make('p','',r.own.glb?'Wgranego modelu nie wysyłamy. Druga osoba dostanie podobne nadwozie z aplikacji w Twoich kolorach.':'W linku jest tylko wygląd auta. Tablica i zdjęcia zostają u Ciebie.'))}
-      if(r.car.id==='gift'){const b=make('button','mine','Usuń auto z linku');b.onclick=()=>{const {gift:old,...rest}=get();set({...rest,car:'sedan'});draw()};el.append(b)}if(word){el.append(make('p','',word));word=''}el.append(make('h3','','Kolor'),paints('paint',r.paint||r.car.paint))}
+      if(r.car.id==='gift'){const b=make('button','mine','Usuń auto z linku');b.onclick=()=>{const {gift:old,...rest}=get();set({...rest,car:'sedan'});draw()};el.append(b)}if(word){el.append(make('p','',word));word=''}el.append(make('h3','','Kolor'),paints('paint',r.paint||r.car.paint));
+      if(r.car.glb){const pick=(list,cur,f,cls)=>{const g=make('div',cls);for(const [v,n] of list){const b=make('button',v===cur?'on':'',cls==='paints'?undefined:n);if(cls==='paints'){b.style.background=v;b.setAttribute('aria-label',n)}b.setAttribute('aria-pressed',v===cur);b.onclick=()=>{if(!pro()){close();offer();return}set({...get(),[f]:v});draw()};g.append(b)}return g};
+        el.append(make('h3','','Felgi'),pick(WHEELS,r.wheel||r.car.wheel,'wheel','chips'),pick(RIMS.map(([n,c])=>[c,n]),r.rim||r.car.rim,'rim','paints'))}}
     else el.append(cards(CABS,'cab',r.cab.id,'kabina-'),make('h3','','Kolor kabiny'),paints('cabPaint',r.cabPaint||r.cab.paint),make('h3','','Naczepa'),cards(TRAILERS,'trailer',r.trailer.id,'naczepa-'));
     el.append(make('p','',tab==='car'?'Zmienia tylko wygląd auta na ekranie.'+(r.own?'':' Marki są wymyślone.'):'Zmienia tylko wygląd. Wymiary i zakazy ustawiasz w „Wymiary ciężarówki”. Małe ciężarówki mają zawsze kabinę podstawową.'));el.scrollTop=y;
   }
