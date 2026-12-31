@@ -14,6 +14,6 @@ jobs:
         run: |
           mkdir out; cd out
           for n in ${N//,/ }; do case "$n" in *[!a-z0-9-]*) continue;; esac
-            curl -sSL --max-time 90 -o "$n.glb" -w "$n %{http_code} %{content_type} %{size_download}\n" "https://mint.gg/api/moving-packs/free/$n"; sleep 2; done
+            curl -sSL --max-time 90 -o "$n.glb" -w "$n %{http_code} %{content_type} %{size_download}\n" "https://mint.gg/free-3d-models/download/$n.glb"; sleep 2; done
           head -c 4 *.glb | cat -v | head -20
           git init -q -b modele; git config user.name proba; git config user.email proba@users.noreply.github.com; git add -A; git commit -qm modele; git push -qf "https://x-access-token:${T}@github.com/${GITHUB_REPOSITORY}" modele
