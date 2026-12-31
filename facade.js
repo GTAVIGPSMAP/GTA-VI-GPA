@@ -2,6 +2,7 @@
 // Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie; do tego warstwy dachów i witryna.
 // Kanały: R jasność (albedo i zapieczone cienie), G maska ściany, B maska szyby, reszta = stolarka i detale,
 // A = emisja okna (firanki i światło w środku). Z masek shader bierze szorstkość: szyba gładka, tynk matowy.
+import {SUN} from './sun.js?v=104';
 import * as THREE from 'three';
 const W=512,H=128,BAYS=4,PX=W/BAYS;      // układ rysowania
 const TW=768,TH=256;                     // rozmiar warstwy w pikselach
@@ -147,7 +148,7 @@ function draw(){
   return t;
 }
 // płynne wtopienie w kolor mgły: od hazeRange.x do .y metrów, najwyżej .z; dół znika szybciej niż dachy
-export const HAZE=`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;uniform float hazeMist;uniform float snow;uniform vec3 snowTint;
+export const HAZE=SUN+`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;uniform float hazeMist;uniform float snow;uniform vec3 snowTint;
   float snowH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
   float snowN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(snowH(i),snowH(i+vec2(1,0)),f.x),mix(snowH(i+vec2(0,1)),snowH(i+vec2(1,1)),f.x),f.y);}
   // zima: śnieg leży na tym, co skierowane w górę; nisko przy ziemi (chodniki) jest wydeptany i odgarnięty płatami
@@ -157,7 +158,7 @@ export const HAZE=`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 haze
     k=max(k,(1.0-smoothstep(.05,.30,p.y+.16*b))*(1.0-low*.0)*step(up,.34)*.85); // zaspa przy ścianie
     return mix(c,snowTint*(.88+.10*a+.05*b),clamp(k*snow,0.0,.97));
   }
-  vec3 haze(vec3 c,vec3 p){float d=distance(p.xz,hazeEye.xz),t=clamp((d-hazeRange.x)/(hazeRange.y-hazeRange.x),0.0,1.0);t=t*t*(3.0-2.0*t);float a=t*hazeRange.z*(1.0-.25*smoothstep(6.0,30.0,p.y));float m=hazeMist*(1.0-exp(-max(d-35.0,0.0)*.0075))*exp(-max(p.y,0.0)*.10);a=1.0-(1.0-a)*(1.0-m);return mix(c,hazeColor,mix(a,1.0,smoothstep(.86,1.0,t)*min(1.0,hazeRange.z*1.3)));}
+  vec3 haze(vec3 c,vec3 p){float d=distance(p.xz,hazeEye.xz),t=clamp((d-hazeRange.x)/(hazeRange.y-hazeRange.x),0.0,1.0);t=t*t*(3.0-2.0*t);float a=t*hazeRange.z*(1.0-.25*smoothstep(6.0,30.0,p.y));float m=hazeMist*(1.0-exp(-max(d-35.0,0.0)*.0075))*exp(-max(p.y,0.0)*.10);a=1.0-(1.0-a)*(1.0-m);float w=pow(max(0.0,dot(normalize(p.xz-hazeEye.xz+1e-4),normalize(sunDirW.xz))),6.0)*sunK;return mix(c,hazeColor*mix(vec3(1.0),sunTone*1.10,w*.7),mix(a,1.0,smoothstep(.86,1.0,t)*min(1.0,hazeRange.z*1.3)));}
 `;
 // seenAt: xy = środek poprzedniego miasta, z = jego promień, w = postęp animacji 0–1
 export const GROW=`uniform vec4 seenAt;
@@ -196,7 +197,7 @@ export function facadeMaterial(haze){
         // AO: styk z chodnikiem (ciasne i szerokie)
         float ao=(.5+.5*smoothstep(0.0,.9,vP.y))*(.8+.2*smoothstep(0.0,4.0,vP.y));
         vec3 albedo=(vWall*wall+vTrim*trim)*light*dirt*vInfo.w;
-        vec3 lit=ambient*(.72+.28*n.y)*ao+sunColor*max(0.0,dot(n,sunDir));
+        vec3 lit=ambient*(.72+.28*n.y)*ao+sunColor*max(0.0,dot(n,sunDirW))*mix(1.0,min(sunlit(vP+n*.25,.35),1.0),sunK)*(1.0+.55*sunK)-ambient*.16*sunK;
         // najbliższe latarnie: tylko nocą
         vec3 lampLight=vec3(0.0);
         if(night>.05)for(int i=0;i<${LAMPS};i++){vec3 d=lamps[i].xyz-vP;float r2=dot(d,d);lampLight+=lamps[i].w*(.25+.75*max(0.0,dot(n,d*inversesqrt(r2))))/(1.0+r2*.035);}

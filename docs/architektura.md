@@ -456,3 +456,13 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `trees.js`: korona = karty z atlasu liści/igieł (`leafAtlas`) zwrócone do kamery w shaderze (`hazed`, `corner`, `leafUv`, `leafEye`). Trzy poziomy: blisko, dalej, daleko. Zimą te same instancje dostają gałęzie bez atrybutu `corner`.
 - Skarpy (`banks`) mają fakturę trawy liczoną w shaderze (`GRASSY`).
 - Następny krok w stronę prawdy: pomierzone drzewa GUGiK (`narzedzia/drzewa.html`), jeszcze niepodłączone do miasta.
+
+## v104: słońce, cienie, niebo, kostka
+
+- `sun.js`: położenie słońca z zegara i współrzędnych (`sunAt`), jego kierunek (`sunVector`) i siła (`sunPower`: chmury, mgła, noc i tunel gaszą cienie). Kąt do cieni ma dolną granicę 11°.
+- Mapa cieni 1536² obejmuje 190 m, rysowana w `prerender` warstwy `nav-city` tylko po 14 m jazdy, zmianie słońca albo obiektów. Cień rzucają siatki, których materiał ma `userData.cast` (`solid`, `inst`, `leaf`). Odczyt: `sunlit` i `sunned` w kodzie wspólnym `HAZE`, a na zdjęciu terenu `groundShade`.
+- Cień auta kierowcy liczy shader z dwóch brył (`carBox`), więc nie wymaga nowej mapy.
+- Cienie: PRO (`FLAGS.shadows`), widok 3D, dwa najwyższe poziomy jakości.
+- Niebo: tarcza i poświata słońca, chmury oświetlone od strony słońca.
+- Chodniki: kostka 24 × 12 cm. Mapa zwykle nie podaje nawierzchni chodnika, więc kostka jest domyślna; `surface=asphalt` i nawierzchnie ziemne jej nie mają.
+- „Pora dnia” w ustawieniach: podgląd dnia, zachodu i nocy. Nie jest zapisywana.
