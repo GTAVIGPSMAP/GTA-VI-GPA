@@ -2,7 +2,7 @@
 // Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie; do tego warstwy dachów i witryna.
 // Kanały: R jasność (albedo i zapieczone cienie), G maska ściany, B maska szyby, reszta = stolarka i detale,
 // A = emisja okna (firanki i światło w środku). Z masek shader bierze szorstkość: szyba gładka, tynk matowy.
-import {SUN} from './sun.js?v=105';
+import {SUN} from './sun.js?v=106';
 import * as THREE from 'three';
 const W=512,H=128,BAYS=4,PX=W/BAYS;      // układ rysowania
 const TW=768,TH=256;                     // rozmiar warstwy w pikselach
@@ -31,7 +31,7 @@ export function sections(height,style,levels=0){
   if(body<S.ground*1.45)return {ground:body,floors:0,top};
   let floors=levels>1?Math.round(levels)-1:Math.max(1,Math.round((body-S.ground)/S.floor));
   const f=(body-S.ground)/floors;
-  if(f<2.2||f>5.2)floors=Math.max(1,Math.round((body-S.ground)/S.floor)); // liczba pięter nie pasuje do wysokości
+  if(f<2.2||f>(style==='publiczny'?6.6:5.2))floors=Math.max(1,Math.round((body-S.ground)/S.floor)); // liczba pięter nie pasuje do wysokości
   return {ground:S.ground,floors,top};
 }
 function draw(){

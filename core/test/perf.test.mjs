@@ -27,7 +27,7 @@ test('okolica: tylko bliskie budynki i wysokie sylwetki, zwykłe domy nie dubluj
   const e = (tags) => ({ type: 'way', tags });
   assert.equal(slimElements([e({ building: 'house', 'addr:street': 'X' }), e({ building: 'yes', shop: 'mall' }), e({ building: 'church' }), e({ highway: 'primary' })]).length, 3);
   const src = (list) => ({ load: async () => ({ buildings: list, covered: true, partial: list.length > 0, note: '' }) });
-  const load = createAreaLoader({ cache: createCache({ idb: null }), fetchText: async () => JSON.stringify({ elements: [e({ building: 'house' }), e({ highway: 'primary' })] }), providers: { geoportal: src([]), osm: src([b('a', 0.001, 5)]), overture: src([]), mapbox: src([]) } });
+  const load = createAreaLoader({ regions: { area: async () => null }, cache: createCache({ idb: null }), fetchText: async () => JSON.stringify({ elements: [e({ building: 'house' }), e({ highway: 'primary' })] }), providers: { geoportal: src([]), osm: src([b('a', 0.001, 5)]), overture: src([]), mapbox: src([]) } });
   const r = await load({ origin: o, query: 'q' });
   assert.deepEqual([r.elements.length, r.prepared.buildings.length, r.prepared.complete], [1, 1, true]);
 });

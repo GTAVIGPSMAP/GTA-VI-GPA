@@ -472,3 +472,8 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `ground.js`: warstwy `ground-sat2` i `ground-orto` idą przez własne źródło (`checkedSource`). Biały albo jednolity kafel jest pomijany, a białe części robią się przezroczyste, więc zostaje zdjęcie `ground-sat`. Gdy Mapbox nie przyjmie takiego źródła, wraca zwykłe.
 - Nowe style elewacji: `sport` (baseny, hale sportowe), `publiczny` (szkoły, przedszkola, urzędy, biura) i `pawilon` (sklepy do 8 m wysokości). O rodzaju decydują `building`, `leisure` i `amenity`; układ okien jest typowy dla rodzaju, nie zmierzony.
 - `landmarks.js`: miejsce można wskazać też przez `ref`, wtedy wygląd dostają wszystkie części budynku. Pływalnia aQuaRelax: kolory z nagrania od właściciela.
+
+## v106: podwójne budynki i kolory ze zdjęć
+
+- `buildings/merge.js`: dane GUGiK i OpenStreetMap łączy część wspólna obrysów (`overlap`, próg 0,35), a nie środek. Środek budynku w kształcie L lub U leży poza ścianami, więc wcześniej taki dom powstawał dwa razy (w centrum Gliwic ponad 60 par w jednej okolicy).
+- `landmarks.js`: osiem budynków w Knurowie ma kolory odczytane ze zdjęć Mapillary (CC BY-SA, 2015–2017). Samych zdjęć nie ma w repozytorium. Kompas w zdjęciach bywa błędny o kilkadziesiąt stopni, więc budynek trzeba potwierdzić na co najmniej dwóch ujęciach albo po otoczeniu.
