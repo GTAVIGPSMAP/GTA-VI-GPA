@@ -1,0 +1,16 @@
+# Składa klienta Gradio (Apache 2.0, npm) w jeden plik dla przeglądarki i odkłada na gałąź silnik-gradio.
+name: gradio
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  zloz:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          npm init -y >/dev/null && npm i --silent @gradio/client esbuild && node -p "'KLIENT '+require('./node_modules/@gradio/client/package.json').version+' '+require('./node_modules/@gradio/client/package.json').license"
+          mkdir out && echo "export {Client,handle_file} from '@gradio/client';" > in.js
+          npx esbuild in.js --bundle --format=esm --platform=browser --conditions=browser --minify --target=safari16 --outfile=out/client.js && ls -la out
+          node -p "require('./node_modules/@gradio/client/package.json').version" > out/WERSJA
+          curl -sL -o out/LICENSE https://raw.githubusercontent.com/gradio-app/gradio/main/LICENSE; head -3 out/LICENSE
+          cd out && git init -q -b silnik-gradio && git config user.name silnik && git config user.email silnik@users.noreply.github.com && git add -A && git commit -qm gradio && git push -qf "https://x-access-token:${T}@github.com/${GITHUB_REPOSITORY}" silnik-gradio
+        env: { T: "${{ github.token }}" }
