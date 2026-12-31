@@ -448,3 +448,11 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Najazdy: `LONG` = 50 dla autostrad i ich łącznic (nachylenie do 3%), 18 dla zwykłych dróg. Teren między jezdniami na podobnej wysokości jest wypełniony (`beside`), zamiast dwóch krzyżujących się skarp.
 - Mokry asfalt nocą odbija niebo, a nie żółty kolor latarni; woda stoi w koleinach, nie w plamach.
 - Lista dróg dla pasów: `w` = asfalt, `laneW` = same pasy, `mid` = środek pasów względem środka asfaltu.
+
+## v103: lasy, zarośla i korony z liści
+
+- `woods.js` (`plant`): las (`wood`) i zarośla (`scrub`) z warstwy landuse Mapboxa. Obrys i polany są z danych, miejsca, gatunki i wysokości pojedynczych drzew są umowne (zgoda właściciela, 31.12.2026). Układ zależy od położenia w świecie. Drzewa z OSM mają pierwszeństwo tylko przez odległość od auta; duplikaty bliżej niż 3 m odpadają.
+- Las omija drogi, ścieżki, tory, budynki i skarpy nasypów (`cleared`). Limit: 1300 drzew i 700 krzewów.
+- `trees.js`: korona = karty z atlasu liści/igieł (`leafAtlas`) zwrócone do kamery w shaderze (`hazed`, `corner`, `leafUv`, `leafEye`). Trzy poziomy: blisko, dalej, daleko. Zimą te same instancje dostają gałęzie bez atrybutu `corner`.
+- Skarpy (`banks`) mają fakturę trawy liczoną w shaderze (`GRASSY`).
+- Następny krok w stronę prawdy: pomierzone drzewa GUGiK (`narzedzia/drzewa.html`), jeszcze niepodłączone do miasta.
