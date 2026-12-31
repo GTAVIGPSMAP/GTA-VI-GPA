@@ -1,0 +1,34 @@
+# Uruchamiane ręcznie (Actions → Spis firm → Run workflow), najlepiej raz na kwartał. Wynik: gałąź polska-firmy, budowana od nowa.
+name: Spis firm
+on:
+  workflow_dispatch:
+    inputs:
+      wersja:
+        description: Wydanie Overture Maps, np. 2026-12-16.0
+        required: true
+permissions:
+  contents: write
+concurrency: firmy
+jobs:
+  firmy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pobierz i potnij
+        env:
+          WERSJA: ${{ inputs.wersja }}
+        run: |
+          set -eu
+          case "$WERSJA" in *[!0-9.-]*|'') echo "zła wersja"; exit 1;; esac
+          pip install -q duckdb
+          python3 scripts/firmy.py --wersja "$WERSJA" --out /tmp/firmy
+          printf 'Overture Maps Foundation, overturemaps.org. Licencje: CDLA Permissive 2.0, Apache 2.0 (Foursquare), CC0 (AllThePlaces).\nDane zmienione: wybrane pola, usunięte powtórzenia, podział na pliki.\n' > /tmp/firmy/LICENCJA.txt
+      - name: Wyślij na gałąź polska-firmy
+        run: |
+          cd /tmp/firmy
+          git init -q -b polska-firmy
+          git add -A
+          git -c user.name=osm-bot -c user.email=osm-bot@users.noreply.github.com commit -qm "Spis firm [skip ci]"
+          du -sh .git
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" polska-firmy
