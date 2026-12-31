@@ -477,3 +477,11 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 
 - `buildings/merge.js`: dane GUGiK i OpenStreetMap łączy część wspólna obrysów (`overlap`, próg 0,35), a nie środek. Środek budynku w kształcie L lub U leży poza ścianami, więc wcześniej taki dom powstawał dwa razy (w centrum Gliwic ponad 60 par w jednej okolicy).
 - `landmarks.js`: osiem budynków w Knurowie ma kolory odczytane ze zdjęć Mapillary (CC BY-SA, 2015–2017). Samych zdjęć nie ma w repozytorium. Kompas w zdjęciach bywa błędny o kilkadziesiąt stopni, więc budynek trzeba potwierdzić na co najmniej dwóch ujęciach albo po otoczeniu.
+
+## v107: kolory elewacji ze zdjęć ulicznych
+
+- `scripts/kolory`: `budynki.mjs` (obrysy) → `zbierz.py` (zdjęcia Mapillary przez własny serwer) → `kolor.py` (kolor) → `zloz.py` (składa `dane/kolory.json`: identyfikator budynku → kolor). Zdjęć nie trzymamy.
+- Metoda: z położenia i kierunku aparatu wyznaczamy pas zdjęcia zajęty przez ścianę, pomijamy niebo, drzewa, szyby i brzegi budynku, wybieramy największą jasną plamę barwną. Kolor zapisujemy tylko wtedy, gdy zgadzają się co najmniej trzy zdjęcia z różnych miejsc. Zbyt szare wyniki odrzucamy.
+- Sprawdzian: reguły dobrane na Katowicach, ocena na nieużywanym wcześniej Krakowie: ok. 50 z 58 trafnych (ocena wzrokowa).
+- `wallcolors.js` ładuje plik w tle. Pierwszeństwo: `landmarks.js`, potem `building:colour` z mapy, potem zdjęcia, na końcu zgadywanie z okolicy.
+- Liście bliżej niż 4,5–10 m od kamery i w korytarzu kamera–auto znikają (shader w `hazed`), więc korona drzewa nie zasłania drogi.
