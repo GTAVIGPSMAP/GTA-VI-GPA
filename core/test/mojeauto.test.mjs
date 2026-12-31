@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MODELS, KINDS, KIND_SIZE, LIMITS, GLB_MAX, findModels, cleanOwn, cleanPlate, cleanLamp, ownSpec, fitSpec, homography, project, goodQuad, rectify, fitSize, pickColor, findWheels, glbError } from '../../mojeauto.js';
+import { MODELS, KINDS, KIND_SIZE, LIMITS, GLB_MAX, findModels, cleanOwn, cleanPlate, cleanLamp, ownSpec, fitSpec, homography, project, goodQuad, rectify, fitSize, pickColor, findWheels,islands,wheelOf,paintOf,GLB_RAW, glbError } from '../../mojeauto.js';
 import { pickRide, carSpec, rideName } from '../../garage.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, a + ' ' + b);
 test('moje auto: tabela ma tylko sensowne i niepowtarzalne wiersze', () => {
@@ -48,4 +48,10 @@ test('moje auto: koła w modelu z pliku i kontrola pliku', () => {
   const wheel = (id, x, z, r = 0.33) => ({ id, min: [x - 0.1, 0, z - r], max: [x + 0.1, 2 * r, z + r] }), car = { min: [-0.9, 0, -2.3], max: [0.9, 1.45, 2.3] }, four = [wheel(1, -0.8, -1.4), wheel(2, 0.8, -1.4), wheel(3, -0.8, 1.3), wheel(4, 0.8, 1.3)], body = { id: 9, min: car.min, max: car.max };
   const f = findWheels([body, ...four, { ...wheel(5, -0.8, -1.4, 0.32), id: 5 }], car); assert.equal(f.length, 4); assert.deepEqual(f[0].ids.sort(), [1, 5]); near(f[0].r, 0.33); assert.equal(findWheels(four.slice(1), car), null); assert.equal(findWheels([body], car), null);
   const buf = new ArrayBuffer(32), d = new DataView(buf); assert.ok(glbError(buf)); d.setUint32(0, 0x46546c67, true); d.setUint32(4, 2, true); d.setUint32(8, 32, true); assert.equal(glbError(buf), null); d.setUint32(8, 99, true); assert.ok(glbError(buf)); d.setUint32(4, 1, true); assert.ok(glbError(buf)); assert.ok(glbError(null)); assert.ok(/12 MB/.test(glbError({ byteLength: GLB_MAX + 1 })));
+});
+test('moje auto: odchudzanie dzieli model na kawałki, koła i lakier', () => {
+  assert.deepEqual([...islands(Uint32Array.from([0, 1, 2, 2, 3, 0, 4, 5, 6]), 7)], [0, 0, 0, 0, 4, 4, 4]);
+  const w = [{ c: [-0.8, 0.33, -1.4], r: 0.33, h: 0.11 }, { c: [0.8, 0.33, 1.3], r: 0.33, h: 0.11 }]; assert.equal(wheelOf({ min: [0.75, 0.2, 1.2], max: [0.88, 0.4, 1.4] }, w), 1); assert.equal(wheelOf({ min: [-0.9, 0, -2.3], max: [0.9, 1.4, 2.3] }, w), -1); assert.equal(wheelOf({ min: [0.3, 0.2, 1.2], max: [0.88, 0.4, 1.4] }, w), -1);
+  const m = (name, area, color, glass = false) => ({ name, area, glass, color }); assert.deepEqual(paintOf([m('Glass', 9, [0, 0, 0], true), m('Car Paint', 8, [0.5, 0, 0]), m('Paint black', 3, [0, 0, 0]), m('Tire', 9, [0, 0, 0])]), [1]); assert.deepEqual(paintOf([m('Material.001', 9), m('Material.002', 4), m('Interior', 20)]), [0]); assert.deepEqual(paintOf([m('Rim', 5)]), []);
+  assert.ok(GLB_RAW > 1e8); assert.equal(cleanOwn({ body: 'sedan', repaint: 1 }).repaint, false);
 });

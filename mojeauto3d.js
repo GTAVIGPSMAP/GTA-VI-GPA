@@ -1,8 +1,8 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=78';
-import {makeRide} from './rides3d.js?v=78';
-import {ownSpec,ownStore,findWheels,glbError} from './mojeauto.js?v=78';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=79';
+import {makeRide} from './rides3d.js?v=79';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=79';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęcia: tylko powierzchnie zwrócone do tyłu, miękko na brzegach. Kolor idzie przez zwykłe oświetlenie, więc nocą ciemnieje razem z autem. */
@@ -37,26 +37,30 @@ export function wearPhoto(ride,image){
 
 /* ---------- model z pliku ---------- */
 /** Wczytuje GLB. Biblioteka jest dociągana dopiero wtedy, gdy ktoś jej potrzebuje. */
-export async function readGlb(buf){
-  const bad=glbError(buf);if(bad)throw Error(bad);
+export async function readGlb(buf,raw=false){
+  const bad=raw?glbError(buf,GLB_RAW):glbError(buf);if(bad)throw Error(bad);
   const {GLTFLoader}=await import('./vendor/gltf-0.159.0/loaders/GLTFLoader.js'),manager=new THREE.LoadingManager();
   // plik ma być kompletny: żadnych adresów z zewnątrz, więc model nic nie pobiera z sieci
   manager.setURLModifier(u=>/^(blob|data):/.test(u)?u:'data:,');
   const g=await new GLTFLoader(manager).parseAsync(buf,'');let tris=0;const box=new THREE.Box3().setFromObject(g.scene),size=box.getSize(new THREE.Vector3());
   g.scene.traverse(o=>{if(o.isMesh)tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position?.count||0)/3});
-  if(!tris||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('W pliku nie ma bryły auta');if(tris>400000)throw Error('Model ma za dużo szczegółów dla telefonu, limit to 400 tysięcy trójkątów');
+  if(!tris||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('W pliku nie ma bryły auta');if(tris>(raw?6e6:400000))throw Error('Model ma za dużo szczegółów dla telefonu, limit to '+(raw?'6 milionów':'400 tysięcy')+' trójkątów');
+  // podpis autora: Sketchfab wpisuje go do pliku, a licencje CC wymagają, żeby go pokazać
+  const x=g.asset?.extras;if(x?.author)g.scene.userData.credit={author:String(x.author).slice(0,80),title:String(x.title||'').slice(0,80),license:String(x.license||'').slice(0,80)};
+  const kept=g.scene.userData.credit||g.scene.children[0]?.userData.credit;if(kept)g.scene.userData.credit=kept;
   return g.scene;
 }
 /** Auto z modelu: środek w osi, dół na ziemi, długość jak w ustawieniach. Światła to same poświaty, bo nie wiemy, gdzie model ma lampy. */
-export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f'}={}){
+export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false}={}){
   const car=new THREE.Group(),body=new THREE.Group(),fit=new THREE.Group(),inner=scene.clone(true);car.add(body);body.add(fit);fit.add(inner);
-  const drop=[];inner.traverse(o=>{if(o.isLight||o.isCamera)drop.push(o);if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals()}});for(const o of drop)o.removeFromParent();
+  const coat=new Set(),drop=[];inner.traverse(o=>{if(o.isLight||o.isCamera)drop.push(o);if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();for(const m of [o.material].flat())if(m.userData.paint){coat.add(m);if(repaint){m.color.set(paint);m.map=null}}}});for(const o of drop)o.removeFromParent();
   fit.rotation.y=turn*Math.PI/2;car.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(fit),s=b.getSize(new THREE.Vector3());fit.scale.setScalar(len/Math.max(.001,s.x,s.z)); // dłuższy bok to długość, także zanim ktoś obróci model
  car.updateMatrixWorld(true);
   b=new THREE.Box3().setFromObject(fit);const c=b.getCenter(new THREE.Vector3());fit.position.set(-c.x,-b.min.y,-c.z);car.updateMatrixWorld(true);b=new THREE.Box3().setFromObject(fit);s=b.getSize(new THREE.Vector3());
   /* koła: węzły o kształcie walca przy czterech rogach; dziecko koła jedzie razem z rodzicem */
   const nodes=[],byId=new Map(),q=new THREE.Box3();inner.traverse(o=>{if(o===inner)return;q.setFromObject(o);if(q.isEmpty())return;byId.set(o.id,o);nodes.push({id:o.id,min:q.min.toArray(),max:q.max.toArray()})});
-  const found=findWheels(nodes,{min:b.min.toArray(),max:b.max.toArray()}),wheels=[];let radius=.33;
+  const hubs=nodes.filter(n=>/^kolo\d/.test(byId.get(n.id).name)).map(n=>({ids:[n.id],c:byId.get(n.id).getWorldPosition(new THREE.Vector3()).toArray(),r:(n.max[1]-n.min[1])/2}));
+  const found=hubs.length===4?hubs:findWheels(nodes,{min:b.min.toArray(),max:b.max.toArray()}),wheels=[];let radius=.33;
   if(found){radius=found.reduce((a,w)=>a+w.r,0)/4;for(const w of found){const steer=new THREE.Group(),spin=new THREE.Group();steer.position.set(...w.c);steer.add(spin);car.add(steer);steer.updateMatrixWorld(true);
     const own=w.ids.map(i=>byId.get(i)),tops=own.filter(o=>{for(let p=o.parent;p;p=p.parent)if(own.includes(p))return false;return true});for(const o of tops)spin.attach(o);wheels.push({steer,spin,front:w.c[2]<0})}}
   const lamp=()=>new THREE.MeshStandardMaterial(),L={tail:lamp(),stop:lamp(),left:lamp(),right:lamp(),reverse:lamp(),head:lamp()},glow=glowTexture(),x=s.x*.36,y=Math.min(s.y*.56,1.1),z=s.z/2+.05;
@@ -65,7 +69,7 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f'}={}){
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(s.x*1.65,len*1.3),new THREE.MeshBasicMaterial({map:shadowTexture(),transparent:true,opacity:.85,depthWrite:false,fog:false,toneMapped:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.075;shadow.renderOrder=-1;car.add(shadow);
   const beam=makeBeam();beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-len/2-17);car.add(beam);car.traverse(o=>{o.frustumCulled=false});
   const M={paint:new THREE.MeshPhysicalMaterial({color:paint}),glass:new THREE.MeshPhysicalMaterial()},rig=carRig({car,body,M,L,H,wheels,shadow,beam,radius});
-  return {...rig,setPaint(){},length:len,height:s.y,wheels:wheels.length};
+  return {...rig,setPaint(c){if(repaint)for(const m of coat)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length};
 }
 
 /* ---------- pliki i budowanie ---------- */
@@ -84,7 +88,7 @@ async function load(own){
 }
 /** Auto z podanych części; zepsuty model albo zdjęcie nie zatrzymują budowania. */
 export function buildOwn(own,{photo=null,glb=null}={}){
-  if(own.glb&&glb)try{return makeGlb(glb,{len:own.len/1000,turn:own.turn,paint:own.paint})}catch(e){console.warn('[moje auto] model',e)}
+  if(own.glb&&glb)try{return makeGlb(glb,{len:own.len/1000,turn:own.turn,paint:own.paint,repaint:own.repaint})}catch(e){console.warn('[moje auto] model',e)}
   const spec=ownSpec(own),on=!!(own.photo&&photo),ride=makeRide({...spec,photo:on,lamp:on?own.lamp:null});return on?wearPhoto(ride,photo):ride;
 }
 /** Od razu daje auto z wymiarów; gdy zdjęcie albo model dojdą z pamięci telefonu, woła again() raz. */

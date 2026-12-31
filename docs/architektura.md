@@ -325,3 +325,10 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Ustawienia w `navGaraz` jako `{car:'own',own:{…}}`; zdjęcie, model i miniatura w IndexedDB `mojeauto`. Nic nie wychodzi z telefonu; model GLB nie może pobierać plików z sieci.
 - Nadwozia są ogólne, przeskalowane do prawdziwych wymiarów. Nie odtwarzamy znaków ani charakterystycznych elementów marek; podobieństwo daje zdjęcie albo model użytkownika.
 - `vendor/gltf-0.159.0` ładuje się tylko dla własnego modelu.
+
+## Wersja 79: dokładny model auta z pliku
+
+- `mojeauto-slim.js`: plik GLB do 160 MB i 6 mln trójkątów jest odchudzany na telefonie do ok. 150 tys. (meshoptimizer 1.3, MIT, `vendor/meshopt-1.3`). Części łączone po materiale, jeden wspólny błąd dla całego auta, koła wydzielane po kształcie (`islands`, `wheelOf`), obrazki do 1024 px, zapis przez GLTFExporter. W IndexedDB ląduje tylko wynik (do 12 MB).
+- Autor i licencja z pliku (Sketchfab) zostają w modelu i są pokazane w kreatorze. Żadnego cudzego modelu nie ma w repozytorium.
+- „Kolor z zakładki Wygląd” przemalowuje materiały rozpoznane jako lakier (`paintOf`).
+- Nadwozia `liftback` i `sedan` mają rzeźbiony tył i przód (`relief`), większe lampy i dyfuzor; nocne odbicia są cieplejsze.

@@ -112,7 +112,7 @@ export const years=m=>m.to?`${m.from}–${m.to}`:`od ${m.from}`;
 export const WHEELS=[['twin5','Podwójne ramiona'],['five','Pięć ramion'],['multi','Wieloramienne'],['y10','Ramiona Y'],['aero','Pełne, aero'],['steel','Stalowe']];
 export const RIMS=[['Srebrne','#8b9197'],['Grafitowe','#4a4e53'],['Czarne','#17181a'],['Białe','#d9dbdc'],['Miedziane','#8a6242']];
 export const LIMITS={len:[2500,6500],width:[1300,2200],height:[1100,2900],base:[1600,4200]};
-export const GLB_MAX=12*1024*1024,PHOTO_MAX=768;
+export const GLB_MAX=12*1024*1024,GLB_RAW=160*1024*1024,PHOTO_MAX=768;
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null,num=(v,[a,b],d)=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.max(a,Math.min(b,v))):d;
 const line=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e<>]/g,'').replace(/\s+/g,' ').trimStart().slice(0,n):'';
 export const cleanPlate=v=>line(v,12).toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,9).trimEnd();
@@ -128,7 +128,7 @@ export function cleanOwn(v){
   ['len','width','height','base'].forEach((k,i)=>{o[k]=num(v[k],LIMITS[k],d[i])});o.base=Math.min(o.base,o.len-1000);
   o.paint=hex(v.paint)||'#8f979f';o.plate=cleanPlate(v.plate);o.text=line(v.text,14).trimEnd();
   o.wheel=WHEELS.some(w=>w[0]===v.wheel)?v.wheel:'multi';o.rim=hex(v.rim)||RIMS[0][1];o.tint=v.tint===true;
-  o.photo=v.photo===true;o.lamp=cleanLamp(v.lamp);o.glb=v.glb===true;o.turn=Number.isInteger(v.turn)?((v.turn%4)+4)%4:0;
+  o.photo=v.photo===true;o.lamp=cleanLamp(v.lamp);o.glb=v.glb===true;o.repaint=v.repaint===true;o.turn=Number.isInteger(v.turn)?((v.turn%4)+4)%4:0;
   o.stamp=typeof v.stamp==='number'&&Number.isFinite(v.stamp)?v.stamp:0;return o;
 }
 /** Opis dla budowniczego: wymiary w metrach. Bez znaku marki; napis na klapie tylko własny. */
@@ -177,17 +177,33 @@ export function pickColor(data,w,h,x,y,r=6){
 }
 
 /* ---------- koła w modelu z pliku ---------- */
-/** nodes: [{id,min:[x,y,z],max:[x,y,z]}] w układzie auta (przód -z, dół y=0). Zwraca 4 koła [{ids,c:[x,y,z],r}] albo null. */
+/** nodes: [{id,min:[x,y,z],max:[x,y,z]}] w układzie auta (przód -z, dół y=0). Zwraca 4 koła [{ids,c:[x,y,z],r,h: pół szerokości}] albo null. */
 export function findWheels(nodes,car){
   const L=car.max[2]-car.min[2],cx=(car.max[0]+car.min[0])/2,cz=(car.max[2]+car.min[2])/2,round=[];
   for(const n of nodes){const s=[0,1,2].map(i=>n.max[i]-n.min[i]),c=[0,1,2].map(i=>(n.max[i]+n.min[i])/2);
-    if(s[1]<L*.09||s[1]>L*.24||Math.abs(s[1]-s[2])>s[1]*.16||s[0]>s[1]*.85||s[0]<=0||n.min[1]-car.min[1]>s[1]*.25||Math.abs(c[2]-cz)<L*.18||Math.abs(c[0]-cx)<L*.08)continue;round.push({id:n.id,c,r:s[1]/2})}
-  const out=[];for(const sz of [-1,1])for(const sx of [-1,1]){const q=round.filter(w=>Math.sign(w.c[0]-cx)===sx&&Math.sign(w.c[2]-cz)===sz).sort((a,b)=>b.r-a.r);if(!q.length)return null;const m=q[0];out.push({ids:q.filter(w=>Math.hypot(w.c[1]-m.c[1],w.c[2]-m.c[2])<m.r*.2).map(w=>w.id),c:m.c,r:m.r})}
+    if(s[1]<L*.09||s[1]>L*.24||Math.abs(s[1]-s[2])>s[1]*.16||s[0]>s[1]*.85||s[0]<=0||n.min[1]-car.min[1]>s[1]*.25||Math.abs(c[2]-cz)<L*.18||Math.abs(c[0]-cx)<L*.08)continue;round.push({id:n.id,c,r:s[1]/2,h:s[0]/2})}
+  const out=[];for(const sz of [-1,1])for(const sx of [-1,1]){const q=round.filter(w=>Math.sign(w.c[0]-cx)===sx&&Math.sign(w.c[2]-cz)===sz).sort((a,b)=>b.r-a.r);if(!q.length)return null;const m=q[0];out.push({ids:q.filter(w=>Math.hypot(w.c[1]-m.c[1],w.c[2]-m.c[2])<m.r*.2).map(w=>w.id),c:m.c,r:m.r,h:m.h})}
   const rs=out.map(w=>w.r);return Math.max(...rs)>Math.min(...rs)*1.2?null:out;
 }
+/** Spójne kawałki siatki. idx: trójkąty po sklejeniu wierzchołków o tym samym położeniu, n: liczba wierzchołków. Zwraca numer kawałka dla każdego wierzchołka. */
+export function islands(idx,n){
+  const p=new Uint32Array(n);for(let i=0;i<n;i++)p[i]=i;const top=i=>{while(p[i]!==i){p[i]=p[p[i]];i=p[i]}return i};
+  for(let i=0;i<idx.length;i+=3){const a=top(idx[i]),b=top(idx[i+1]),c=top(idx[i+2]),m=Math.min(a,b,c);p[a]=p[b]=p[c]=m}
+  for(let i=0;i<n;i++)p[i]=top(i);return p;
+}
+/** Do którego koła należy kawałek o podanym pudełku (-1 = do żadnego). Mieści się w walcu koła, więc felga, tarcza i śruby też tu trafią. */
+export function wheelOf(b,wheels){
+  return wheels.findIndex(w=>{const r=w.r*1.04,h=(w.h||w.r*.5)*1.2;return b.min[1]>=w.c[1]-r&&b.max[1]<=w.c[1]+r&&b.min[2]>=w.c[2]-r&&b.max[2]<=w.c[2]+r&&b.min[0]>=w.c[0]-h&&b.max[0]<=w.c[0]+h});
+}
+/** Które materiały to lakier: po nazwie, a gdy nazwy nic nie mówią, największy z tych, które mogą nim być. mats: [{name,area,glass,color:[r,g,b]}] → numery; części w wyraźnie innym kolorze (czarny dach, zderzak) zostają. */
+export function paintOf(mats){
+  const no=/inter|under|floor|seat|dash|tyre|tire|rubber|wheel|rim|glass|window|light|lamp|chrome|plastic|black|plate|leather|brake|mirror|logo|badge|shadow/i,named=/paint|lack|lakier|kar[ao]s|coat|exterior|body/i,ok=i=>!mats[i].glass&&!no.test(mats[i].name||''),all=mats.map((_,i)=>i).filter(ok);
+  for(const re of [/paint|lakier|lack/i,named]){const hit=all.filter(i=>re.test(mats[i].name||''));if(hit.length){const big=Math.max(...hit.map(i=>mats[i].area));const lead=mats[hit.find(i=>mats[i].area===big)].color;return hit.filter(i=>mats[i].area>big*.08&&(!lead||!mats[i].color||Math.hypot(...lead.map((v,j)=>v-mats[i].color[j]))<.2))}}
+  const total=mats.reduce((s,m)=>s+m.area,0),best=all.sort((a,b)=>mats[b].area-mats[a].area)[0];return best!==undefined&&mats[best].area>total*.15?[best]:[];
+}
 /** Czy to plik GLB: nagłówek „glTF”, wersja 2, zgodna długość. */
-export function glbError(buf){
-  if(!buf||buf.byteLength<20)return 'To nie jest plik GLB';if(buf.byteLength>GLB_MAX)return 'Plik jest za duży, limit to 12 MB';
+export function glbError(buf,max=GLB_MAX){
+  if(!buf||buf.byteLength<20)return 'To nie jest plik GLB';if(buf.byteLength>max)return `Plik jest za duży, limit to ${Math.round(max/1048576)} MB`;
   const d=new DataView(buf);if(d.getUint32(0,true)!==0x46546c67)return 'To nie jest plik GLB';if(d.getUint32(4,true)!==2)return 'Potrzebny jest GLB w wersji 2';return d.getUint32(8,true)>buf.byteLength?'Plik jest niepełny':null;
 }
 

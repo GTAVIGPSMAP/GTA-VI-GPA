@@ -69,7 +69,7 @@ export function shadowTexture(){ // kształt podwozia, najciemniej pod kołami
 /** Otoczenie do odbić w lakierze i szybach, osobne dla każdej pory dnia. */
 const SKY={
   morning:['#8fb0d8','#dfe6ee','#ffe3c4','#6a6660','#34322f'],midday:['#4f86c6','#a9c9e6','#f2f5f7','#7a7770','#3a3835'],golden:['#5c6a9c','#d99a86','#ffc98a','#5d4c44','#2a2422'],
-  night:['#05070f','#0d1322','#2a2a30','#17171a','#08080a'],tunnel:['#17110a','#3a2a16','#6b4a22','#1a140d','#0a0806']};
+  night:['#0b0d12','#1c1d22','#5a4c3a','#2e2822','#12110f'],tunnel:['#17110a','#3a2a16','#6b4a22','#1a140d','#0a0806']};
 const envs={};
 export function carEnv(name){
   if(envs[name])return envs[name];
@@ -228,7 +228,7 @@ export function carRig({car,body,M,L,H,wheels,shadow,beam,radius=AR,rough=.34,me
     now.steer+=(clamp(s.steer,-.5,.5)-now.steer)*(1-Math.exp(-s.dt*7));
     for(const w of wheels){w.spin.rotation.x-=(s.reverse?-1:1)*s.speed*s.dt/radius;if(w.front)w.steer.rotation.y=-now.steer}
     const w=rich?s.light.weather:null,wet=w?.wet||0,dull=w?Math.max(0,(w.cloud-.55)/.45):0; // mokry lakier jest gładszy, pod chmurami odbija mniej
-    M.paint.clearcoatRoughness=.09-.05*wet;M.paint.roughness=(rich?rough:.7)-.06*wet;M.paint.envMapIntensity=(dark?1.05:.85)*(1-.28*dull);M.glass.envMapIntensity=(dark?1.2:1.05)*(1-.25*dull);
+    M.paint.clearcoatRoughness=.09-.05*wet;M.paint.roughness=(rich?rough:.7)-.06*wet;M.paint.envMapIntensity=(dark?1.7:.95)*(1-.28*dull);M.glass.envMapIntensity=(dark?1.2:1.05)*(1-.25*dull);
   }
   return {group:car,update,setDetail,setPaint:c=>M.paint.color.set(c)};
 }
