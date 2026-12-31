@@ -283,3 +283,10 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 
 - `quality.js`: obniżenie jakości jest próbą. Jeśli po 5 s klatki nie przyspieszyły o co najmniej 12%, wracamy do ostrego obrazu i nie próbujemy ponownie, dopóki nie zrobi się wyraźnie wolniej. Powód: iPhone z równymi 24 kl./s schodził do obrazu x1 bez żadnego zysku. Poziom zapisujemy pod nowym kluczem `navJakosc`.
 - Test płynności: najpierw 2,5 s bez rysowania (ile klatek daje sam telefon), potem pomiar pracy głównego wątku na klatkę z podziałem na nasze warstwy i mapę.
+
+## Wersja 73: AR dla pieszych
+
+- `arpath.js` (czysta logika) i `ar.js` (kamera, three.js). Przycisk „AR” tylko w trybie pieszym, flaga `ar` (na razie FREE).
+- Safari na iPhonie nie udostępnia stronom ARKit, więc: obraz z `getUserMedia`, kierunek z `deviceorientation` + `webkitCompassHeading` (poprawka na deklinację), położenie z GPS przyciągnięte do trasy, wysokość telefonu stała 1,45 m, kąt widzenia przyjęty 64°.
+- Błąd kompasu poprawia kierunek marszu z GPS albo przesunięcie strzałek palcem. Droga kończy się tuż za skrętem, bo dalej przechodziłaby przez budynki.
+- Kamera gaśnie po wyłączeniu AR, zakończeniu trasy i schowaniu aplikacji. Obraz nie jest zapisywany ani wysyłany. W czasie AR mapa główna nie jest rysowana.
