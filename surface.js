@@ -1,7 +1,7 @@
 // Nawierzchnia: atlas asfaltu i shadery jezdni, farby, znaków i odblasków. Bez świateł three.js i bez śledzenia promieni:
 // jeden wspólny zestaw uniformów, w asfalcie dwa odczyty tekstury na piksel.
 import * as THREE from 'three';
-import {HAZE,LAMPS} from './facade.js?v=101';
+import {HAZE,LAMPS} from './facade.js?v=102';
 let shared=null;
 /** Kafel 256×256, bez widocznych krawędzi. R: ziarno kruszywa, G: spękania i łaty, B: plamy (zużycie, kałuże). */
 export function asphaltAtlas(){
@@ -45,11 +45,11 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
             if(h>.68){float in1=smoothstep(4.0,4.03,edge)*(1.0-smoothstep(4.0+h*22.0,4.03+h*22.0,edge));c*=1.0-.13*in1;} // łata po remoncie
           }
           c*=1.0+rut*(.055+.05*wide.b)-seam*.28;
-          float pool=wet*smoothstep(.40,.74,wide.b+rut*.12),rough=clamp(mix(.88-.16*rut,.40,wet)-.2*pool+(fine.r-.5)*.12,.12,1.0);
+          float pool=wet*(vR.y>.1?.42*smoothstep(.5,1.1,rut*.8+wide.b*.35):smoothstep(.40,.74,wide.b)),rough=clamp(mix(.88-.16*rut,.46,wet)-.2*pool+(fine.r-.5)*.12,.12,1.0);
           c*=1.0-.42*wet;
           vec3 N=normalize(vec3((fine.r-.5)*.22*rough,1.0,(fine.b-.5)*.22*rough));
           float F=.028+.972*pow(1.0-clamp(dot(N,V),0.0,1.0),5.0),gloss=(1.0-rough);
-          c+=sheen.rgb*F*gloss*gloss*(.25+1.5*wet)*(1.0-.55*night);
+          c+=mix(sheen.rgb,vec3(.16,.18,.23),night)*F*gloss*gloss*(.25+1.5*wet);
           float cone=beam(vP,62.0)*power;c+=c*vec3(1.0,.93,.8)*cone*2.6;
           if(night>.01)for(int i=0;i<${LAMPS};i++){                                    // rozciągnięte odbicia latarni
             vec3 L=lamps[i].xyz-vP;float far=length(L);vec3 H=normalize(V+L/far);float m=mix(.07,.30,rough),nh=clamp(dot(N,H),.02,1.0),t2=(1.0-nh*nh)/(nh*nh);
@@ -61,7 +61,7 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
           float n1=snowN(vP.xz*.8),n2=snowN(vP.xz*4.3+3.0),k=vR.y>.1?(.12+.50*side)*(1.0-t)*smoothstep(.25,.62,n1*.6+n2*.4+.18*side):.30*smoothstep(.15,.85,n1*.75+n2*.25);
           c*=1.0-.26*snow*(1.0-k);c=mix(c,snowTint*(.60+.22*n2),clamp(k*snow*1.15,0.0,.8));
         }
-        c+=sheen.rgb*sheen.a*graze*(.35+.65*wide.b)*(1.0-smoothstep(90.0,260.0,d));
+        c+=mix(sheen.rgb,vec3(.2,.22,.28),night)*sheen.a*graze*(.35+.65*wide.b)*(1.0-smoothstep(90.0,260.0,d));
         gl_FragColor=vec4(haze(c,vP),1.0);
         #include <colorspace_fragment>
       }`});
@@ -83,7 +83,7 @@ export function groundDetail(haze){
     vertexShader:'varying vec3 vP;void main(){vec4 p=modelMatrix*vec4(position,1.0);vP=p.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:`uniform sampler2D atlas;uniform vec3 eye;uniform float snow;varying vec3 vP;
       void main(){float d=distance(vP,eye),near=1.0-smoothstep(10.0,42.0,d),far=1.0-smoothstep(38.0,92.0,d);
-        float a=texture2D(atlas,vP.xz*.47).r-.5,b=texture2D(atlas,vP.zx*.113+.31).r-.5,c=texture2D(atlas,vP.xz*.029+.7).r-.5;
+        vec2 w=vec2(vP.x*.819-vP.z*.574,vP.x*.574+vP.z*.819);float a=(texture2D(atlas,vP.xz*.47).r+texture2D(atlas,w*.31+.13).r)*.62-.62,b=texture2D(atlas,w.yx*.097+.31).r-.5,c=texture2D(atlas,vP.xz*.029+.7).r-.5;
         float v=(a*.62*near+b*.40*far+c*.30*far)*(1.0-.55*snow);
         gl_FragColor=vec4(vec3(.5)+v*vec3(.98,1.04,.9),1.0);}`}));
   m.frustumCulled=false;m.visible=false;return m;

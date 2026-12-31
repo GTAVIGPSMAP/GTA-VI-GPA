@@ -1,12 +1,12 @@
 // Niweleta dróg: mosty i wiadukty nad terenem, płynne najazdy, drogi pod spodem zostają na ziemi. Czysta logika.
 // Układ [x wschód, z południe] w metrach. Dane nie podają wysokości mostu, więc wynika ona z layer i z tego, co jest pod spodem.
-import {clean,measure} from './roadgeom.js?v=101';
-export const CLEAR=6.2,LOW=2.4,RAMP=18; // skrajnia nad drogą na jeden poziom, most bez drogi pod spodem, długość najazdu = wysokość × RAMP
+import {clean,measure} from './roadgeom.js?v=102';
+export const CLEAR=6.2,LOW=2.4,RAMP=18,LONG=50; // LONG: łagodny najazd autostrady, skrajnia nad drogą na jeden poziom, most bez drogi pod spodem, długość najazdu = wysokość × RAMP
 export const isBridge=t=>!!(t?.bridge&&t.bridge!=='no')||t?.structure==='bridge';
 export const isTunnel=t=>!!(t?.tunnel&&t.tunnel!=='no');
 /** Poziom z tagów: layer, potem level; most bez opisu to 1, reszta to teren. */
 export const layerOf=t=>{const n=parseInt(t.layer,10)||parseInt(t.level,10)||0;return isBridge(t)?Math.max(1,Math.min(5,n)):0};
-export const nodeKey=p=>Math.round(p[0]*5)+':'+Math.round(p[1]*5);
+export const nodeKey=p=>p.key??Math.round(p[0]*5)+':'+Math.round(p[1]*5); // punkt przesunięty na środek jezdni pamięta swój węzeł
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)},dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 function cross(a,b,c,d){
   const rx=b[0]-a[0],rz=b[1]-a[1],sx=d[0]-c[0],sz=d[1]-c[1],k=rx*sz-rz*sx;if(Math.abs(k)<1e-6)return null;
@@ -27,9 +27,11 @@ export function* elevateSteps(ways){
     yield;b.len=measure(b.pts).at(-1);b.over=0;const own=new Set(b.pts.map(nodeKey));
     for(const o of list){
       if(o===b||o.layer>=b.layer||o.box[0]>b.box[2]||o.box[2]<b.box[0]||o.box[1]>b.box[3]||o.box[3]<b.box[1])continue;
+      const shared=o.pts.filter(q=>own.has(nodeKey(q)));
       for(let i=1;i<b.pts.length;i++)for(let j=1;j<o.pts.length;j++){const x=cross(b.pts[i-1],b.pts[i],o.pts[j-1],o.pts[j]);if(!x)continue;
         const p=[o.pts[j-1][0]+(o.pts[j][0]-o.pts[j-1][0])*x.u,o.pts[j-1][1]+(o.pts[j][1]-o.pts[j-1][1])*x.u];
         if(own.has(nodeKey(p))&&o.pts.some(q=>nodeKey(q)===nodeKey(p)))continue; // wspólny węzeł to skrzyżowanie, nie przejazd dołem
+        if(shared.some(q=>dist(q,p)<60))continue; // zjazd odchodzący z tego mostu
         if(!o.walk||o.bridge)b.over++;
         if(!o.bridge&&!o.walk)o.pins.push({p,room:b.half+3})}
     }
@@ -44,25 +46,28 @@ export function* elevateSteps(ways){
   for(const [k,g] of at)ends.set(k,g.reduce((s,b)=>s+b.H,0)/g.length);
   for(const b of decks){
     b.pts=dense(b.pts,6);const cum=measure(b.pts),L=cum.at(-1),a=ends.get(nodeKey(b.pts[0]))-b.H,z=ends.get(nodeKey(b.pts.at(-1)))-b.H;
-    const ra=Math.min(L,Math.abs(a)*RAMP)||1,rz=Math.min(L,Math.abs(z)*RAMP)||1;
+    const ra=Math.min(L,Math.abs(a)*(b.slow||1)*RAMP)||1,rz=Math.min(L,Math.abs(z)*(b.slow||1)*RAMP)||1;
     b.h=cum.map(s=>b.H+a*ease(1-s/ra)+z*ease(1-(L-s)/rz));
   }
   // sieć dróg na ziemi: najazdy rozchodzą się od końców mostów wzdłuż jezdni
   const heads=[];for(const b of decks)if(!b.walk)for(const p of [b.pts[0],b.pts.at(-1)])heads.push({p,k:nodeKey(p),H:ends.get(nodeKey(p))});
-  const ground=list.filter(w=>!w.bridge&&!w.walk),reach=Math.max(0,...heads.map(h=>h.H))*RAMP+10,graph=new Map(),link=(a,b,l)=>graph.has(a)?graph.get(a).push([b,l]):graph.set(a,[[b,l]]);
+  const ground=list.filter(w=>!w.bridge&&!w.walk),plain=new Set(ground.filter(w=>!w.fast&&!w.slow).flatMap(w=>w.pts.map(nodeKey)));
+  // łącznica opada tak łagodnie jak autostrada obok, ale przy zwykłej ulicy ma być już na ziemi
+  for(const w of ground)if(w.slow)for(const q of [w.pts[0],w.pts.at(-1)])if(plain.has(nodeKey(q)))w.pins.push({p:q,room:4});
+  const reach=Math.max(0,...heads.map(h=>h.H))*RAMP+10,far=w=>w.slow?reach*w.slow:reach,graph=new Map(),link=(a,b,l)=>graph.has(a)?graph.get(a).push([b,l]):graph.set(a,[[b,l]]);
   for(const w of ground){
-    if(!heads.some(h=>h.p[0]>w.box[0]-reach&&h.p[0]<w.box[2]+reach&&h.p[1]>w.box[1]-reach&&h.p[1]<w.box[3]+reach))continue;
+    if(!heads.some(h=>h.p[0]>w.box[0]-far(w)&&h.p[0]<w.box[2]+far(w)&&h.p[1]>w.box[1]-far(w)&&h.p[1]<w.box[3]+far(w)))continue;
     for(const q of w.pins){let best=null;for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i],e=dist(a,q.p)+dist(q.p,b)-dist(a,b);if(!best||e<best.e)best={e,i}}if(dist(w.pts[best.i],q.p)>.1&&dist(w.pts[best.i-1],q.p)>.1)w.pts.splice(best.i,0,q.p)}
     if(++n%25===0)yield;
     w.pts=dense(w.pts,6);w.live=true;
-    for(let i=1;i<w.pts.length;i++){const a=nodeKey(w.pts[i-1]),b=nodeKey(w.pts[i]),l=dist(w.pts[i-1],w.pts[i]);if(a!==b){link(a,b,l);link(b,a,l)}}
+    for(let i=1;i<w.pts.length;i++){const a=nodeKey(w.pts[i-1]),b=nodeKey(w.pts[i]),l=dist(w.pts[i-1],w.pts[i])/(w.slow||1);if(a!==b){link(a,b,l);link(b,a,l)}}
   }
   const spread=(from,limit)=>{ // Dijkstra z prostą kolejką; zasięg jest mały
     const d=new Map(from),open=[...from];
     while(open.length){let m=0;for(let i=1;i<open.length;i++)if(open[i][1]<open[m][1])m=i;const [k,v]=open[m];open[m]=open.at(-1);open.pop();if(v>d.get(k))continue;for(const [n,l] of graph.get(k)||[]){const nv=v+l;if(nv<limit&&nv<(d.get(n)??1/0)){d.set(n,nv);open.push([n,nv])}}}
     return d;
   };
-  const pins=spread(ground.flatMap(w=>w.pins.map(q=>[nodeKey(q.p),-q.room])),reach*2),height=new Map();
+  const pins=spread(ground.flatMap(w=>w.pins.map(q=>[nodeKey(q.p),-q.room/(w.slow||1)])),reach*2),height=new Map();
   yield;
   for(const s of new Map(heads.map(h=>[h.k,h])).values()){
     yield;

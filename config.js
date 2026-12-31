@@ -30,6 +30,7 @@ export const CONFIG={
     reports:'https://zgloszenia.pwiciel98.workers.dev' // zgłoszenia kierowców: serwer z worker/zgloszenia; pusty = zgłoszenia tylko w tym telefonie
   },
   strictRealData:true,       // rysujemy tylko to, co jest w danych, zero losowych dodatków
+  motorwayKit:true,          // autostrada: bariera w pasie dzielącym, gdy nie ma jej w danych (pas awaryjny i linie wynikają z przepisów)
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć
   // budynki: gotowe kafle z danych GUGiK (GitHub Pages albo dowolny adres z CORS, np. Cloudflare R2)

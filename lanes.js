@@ -13,16 +13,16 @@ export function laneInfo(t,{lanes,oneway}){
 /** Odsunięcie w prawo od osi jezdni. want: 'left' | 'right' | 'through' */
 export function laneOffset(road,reversed=false,want='through'){
   if(road.service||road.lanes<2)return 0;
-  const lw=road.w/road.lanes,count=Math.max(1,(reversed?road.back:road.fwd)||(road.oneway?road.lanes:Math.ceil(road.lanes/2)));
+  const W=road.laneW||road.w,m=(road.mid||0)*(reversed?-1:1),lw=W/road.lanes,count=Math.max(1,(reversed?road.back:road.fwd)||(road.oneway?road.lanes:Math.ceil(road.lanes/2)));
   if(typeof want==='object'){ // pas znany z opisu skrzyżowania; na węższej drodze przed nim ten sam skraj
-    const left=want.count-1-want.right,k=want.count===count?want.right:left<want.right?count-1-Math.min(left,count-1):Math.min(want.right,count-1);return road.w/2-lw*(k+.5);
+    const left=want.count-1-want.right,k=want.count===count?want.right:left<want.right?count-1-Math.min(left,count-1):Math.min(want.right,count-1);return m+W/2-lw*(k+.5);
   }
   const turns=reversed?road.turnB:road.turnF;let i=want==='left'?count-1:0; // i liczone od prawej krawędzi
   if(turns&&turns.length===count){
     const ok=a=>want==='left'?a.some(x=>/^(left|sharp_left|reverse)$/.test(x)):want==='right'?a.some(x=>/^(right|sharp_right)$/.test(x)):a.some(x=>/^(through|none|)$/.test(x));
     for(let k=0;k<count;k++)if(ok(turns[count-1-k])){i=k;break}
   }
-  return road.w/2-lw*(i+.5);
+  return m+W/2-lw*(i+.5);
 }
 /** Który pas zająć na danym metrze trasy: przed skrętem w lewo lewy, poza tym prawy. */
 export function wantAt(steps,at,reach=130){

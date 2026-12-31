@@ -439,3 +439,12 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `groundDetail` w `surface.js`: drobna faktura na zdjęciu terenu do 90 m od auta, mnożona przez kolor zdjęcia (0,5 = bez zmian). Nie dodaje obiektów. Asfalt ma drugie ziarno i smugi wzdłuż jazdy zamiast plam.
 - `ground-sat2`: zdjęcia satelitarne z zoomu 17–18 tam, gdzie są; pod spodem zostaje zoom 16.
 - Ikona na ekranie głównym iPhone'a: klasa `gap` wydłuża stronę o brakujący pas na dole.
+
+## v102: autostrady
+
+- `highway.js`: przekrój drogi względem linii z OSM. `placement` i `turn:lanes` mówią, gdzie leżą pasy, więc pasy zjazdowe dochodzą z prawej. `section`, `shifted` (punkty pamiętają `key` węzła, `nodeKey` z niego korzysta), `widths` (zwężenia na styku odcinków).
+- Autostrada: pas awaryjny 2,5 m i opaska 0,5 m (tag `shoulder` ma pierwszeństwo), grubsze linie krawędziowe, linia 4/12 między pasami i gruba 4/4 przy pasie zjazdowym. Farba nie wchodzi na sąsiednią jezdnię (`covered`).
+- `CONFIG.motorwayKit`: bariera w pasie dzielącym, gdy nie ma jej w danych. To jedyny dodatek bez źródła w OSM; wynika z przepisów o autostradach.
+- Najazdy: `LONG` = 50 dla autostrad i ich łącznic (nachylenie do 3%), 18 dla zwykłych dróg. Teren między jezdniami na podobnej wysokości jest wypełniony (`beside`), zamiast dwóch krzyżujących się skarp.
+- Mokry asfalt nocą odbija niebo, a nie żółty kolor latarni; woda stoi w koleinach, nie w plamach.
+- Lista dróg dla pasów: `w` = asfalt, `laneW` = same pasy, `mid` = środek pasów względem środka asfaltu.
