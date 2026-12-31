@@ -1,0 +1,28 @@
+# Spis polskich rozkładów GTFS z Mobility Database: co jest, na jakiej licencji i do kiedy ważne.
+name: Rozkłady Polska
+on:
+  workflow_dispatch:
+    inputs:
+      tryb:
+        description: spis albo buduj
+        default: buduj
+permissions:
+  contents: write
+concurrency: rozklady
+jobs:
+  rozklady:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Spis
+        if: inputs.tryb == 'spis'
+        run: |
+          curl -fsSL --retry 4 -o /tmp/f.csv https://files.mobilitydatabase.org/feeds_v2.csv
+          python3 - <<'P'
+          import csv
+          r=list(csv.DictReader(open('/tmp/f.csv',encoding='utf-8')));print(list(r[0]))
+          for x in r:
+              if x.get('location.country_code')=='PL' or 'PL' in (x.get('location.country_code') or '').split('|'):
+                  print('##',x['id'],'|',x['data_type'],'|',x.get('status'),'|',x['provider'],'|',x.get('location.municipality'),'|',x.get('urls.direct_download'),'|',x.get('urls.latest'),'|LIC',x.get('urls.license'),'|AUTH',x.get('urls.authentication_type'),'|',[v for k,v in x.items() if 'bounding' in k and 'extracted' not in k])
+          P
