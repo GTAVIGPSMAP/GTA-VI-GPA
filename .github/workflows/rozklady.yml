@@ -1,9 +1,9 @@
-# Odjazdy z całej Polski (scripts/rozklady.py) → gałąź polska-rozklady. Co trzy dni; pliki obejmują 10 dni.
+# Odjazdy z całej Polski (scripts/rozklady.py) → gałąź polska-rozklady. Codziennie; pliki obejmują 10 dni.
 # Tryb „spis” tylko wypisuje polskie źródła GTFS z Mobility Database.
 name: Rozkłady Polska
 on:
   schedule:
-    - cron: '40 1 */3 * *'
+    - cron: '40 1 * * *'
   workflow_dispatch:
     inputs:
       tryb:

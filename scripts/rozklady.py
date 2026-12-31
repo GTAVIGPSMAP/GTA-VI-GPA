@@ -69,6 +69,14 @@ def rows(z, name):
     full = next((n for n in z.namelist() if n.split('/')[-1] == name), None)
     return csv.DictReader(io.TextIOWrapper(z.open(full), 'utf-8-sig'), skipinitialspace=True) if full else []
 
+def made(z):
+    """Kiedy przygotowano archiwum: najnowszy plik w środku."""
+    return max(datetime.date(*i.date_time[:3]) for i in z.infolist())
+
+def starts(z):
+    d = [day(r['start_date']) for r in rows(z, 'calendar.txt')] or [day(r['date']) for r in rows(z, 'calendar_dates.txt')]
+    return min(d) if d else START
+
 def day(s): return datetime.datetime.strptime(s.strip(), '%Y%m%d').date()
 
 def services(z):
@@ -141,14 +149,18 @@ def main(out):
     for p, name, licence, where in FEEDS:
         print('##', p, name, flush=True); free, before, last = (1 << DAYS) - 1, len(stops), None
         try:
-            for z in archives(where):
-                got, end = add(z, p, free, stops, boards, 'Koleje Śląskie' if p == 'kol' else None); free &= ~got; last = max(last or end, end) if got else last
+            age = None; packs = list(archives(where))
+            # przy kilku archiwach pierwszeństwo ma to, które zaczęło obowiązywać najpóźniej, ale już obowiązuje
+            if len(packs) > 1: packs.sort(key=lambda z: (starts(z) <= START + datetime.timedelta(1), starts(z), made(z)), reverse=True)
+            for z in packs:
+                print('   plik z', made(z), 'od', starts(z), 'wersja', next((r.get('feed_version') for r in rows(z, 'feed_info.txt')), ''))
+                got, end = add(z, p, free, stops, boards, 'Koleje Śląskie' if p == 'kol' else None); free &= ~got; last = max(last or end, end) if got else last; age = made(z) if got and not age else age
                 print('   dni', bin(got)[2:].zfill(DAYS)[::-1], 'do', end, flush=True)
                 if not free: break
         except Exception as e: print('::warning::', p, repr(e)); 
         today = not (free >> 1) & 1
         print('   przystanków', len(stops) - before, 'dziś:', 'tak' if today else 'NIE')
-        if len(stops) > before: sources.append({'nazwa': name, 'licencja': licence, 'do': str(last), 'dzis': today})
+        if len(stops) > before: sources.append({'nazwa': name, 'licencja': licence, 'do': str(last), 'dzis': today, 'z': str(age), 'skrot': p})
     if len(stops) < 20000: raise SystemExit('za mało danych, nie nadpisuję')
     write(stops, boards, out)
     json.dump({'v': 1, 'od': START.strftime('%Y%m%d'), 'dni': DAYS, 'zrodla': sources}, open(out + '/manifest.json', 'w', encoding='utf-8'), ensure_ascii=False)
