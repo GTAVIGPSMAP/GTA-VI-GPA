@@ -1,0 +1,20 @@
+# Model 3D ze zdjęcia podanego przy uruchomieniu. Zdjęcie i hasło czytamy z pliku zdarzenia, więc nie trafiają do dziennika, a wynik jest zaszyfrowany.
+name: moje3d
+on:
+  workflow_dispatch:
+    inputs:
+      zdjecie: { description: WebP w base64, required: true }
+      haslo: { description: Hasło do wyniku, required: true }
+      serwer: { description: Space, default: hugging-apps/trellis-2-turbo }
+      rozdzielczosc: { description: 512 1024 1536, default: "1024" }
+permissions: { contents: write }
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q gradio_client pillow && python scripts/moje3d.py
+      - run: |
+          [ -d out ] && cd out && git init -q -b moje3d && git config user.name proba && git config user.email proba@users.noreply.github.com && git add -A && git commit -qm wynik && git push -qf "https://x-access-token:${T}@github.com/${GITHUB_REPOSITORY}" moje3d
+        env: { T: "${{ github.token }}" }
