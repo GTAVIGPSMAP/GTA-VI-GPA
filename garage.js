@@ -1,9 +1,10 @@
 // Garaż: jakim autem jedziemy na ekranie. Zmienia tylko wygląd; trasa i zakazy zależą od rodzaju pojazdu i wymiarów z ustawień.
 // Marki i modele są wymyślone na potrzeby aplikacji. Czysta logika wyboru jest na górze, panel niżej.
-import {cleanOwn,ownSpec,ownStore,KINDS,WHEELS,RIMS} from './mojeauto.js?v=95';
-import {carLink,publicOwn} from './autolink.js?v=95';
+import {cleanOwn,ownSpec,ownStore,KINDS,WHEELS,RIMS} from './mojeauto.js?v=96';
+import {carLink,publicOwn} from './autolink.js?v=96';
 export const CARS=[
   {id:'sedan',name:'Sedan',kind:'Limuzyna',paint:'#8f979f',free:true,glb:'przelot',body:'sedan',len:4.72,wheel:'multi',rim:'#8b9197'},
+  {id:'van',brand:'Orwid',name:'Tobół',badge:'L2',kind:'Dostawczy',paint:'#e4e6e7',free:true,glb:'tobol',body:'van',len:5.6,wheel:'twin5',rim:'#8b9197'},
   // glb: dokładna bryła z assets/auta, body: zwykłe nadwozie do czasu pobrania
   {id:'rejs',brand:'Orwid',name:'Rejs',badge:'',kind:'Limuzyna',paint:'#24395c',glb:'rejs',body:'sedan',len:4.82,wheel:'multi',rim:'#8b9197'},
   {id:'suv',brand:'Halnik',name:'Turnia',badge:'X4',kind:'SUV',paint:'#5a6350',glb:'turnia',body:'suv',len:4.85,wheel:'five',rim:'#8b9197'},
@@ -15,8 +16,7 @@ export const CARS=[
   {id:'gromada',brand:'Halnik',name:'Gromada',badge:'',kind:'Minivan',paint:'#4b5a66',glb:'gromada',body:'van',len:4.85,wheel:'five',rim:'#8b9197'},
   {id:'junior',brand:'Orwid',name:'Junior',badge:'',kind:'Kompakt, lata 80.',paint:'#e4e6e7',glb:'junior',body:'hatch',len:3.98,wheel:'steel',rim:'#4a4e53'},
   {id:'weteran',brand:'Halnik',name:'Weteran',badge:'',kind:'Kombi, lata 80.',paint:'#b5a58a',glb:'weteran',body:'kombi',len:4.75,wheel:'steel',rim:'#8b9197'},
-  {id:'pickup',brand:'Halnik',name:'Bukowiec',badge:'4x4',kind:'Pickup',paint:'#5a6350',glb:'bukowiec',body:'pickup',len:5.45,wheel:'five',rim:'#4a4e53'},
-  {id:'van',brand:'Orwid',name:'Tobół',badge:'L2',kind:'Dostawczy',paint:'#e4e6e7',glb:'tobol',body:'van',len:5.6,wheel:'twin5',rim:'#8b9197'}
+  {id:'pickup',brand:'Halnik',name:'Bukowiec',badge:'4x4',kind:'Pickup',paint:'#5a6350',glb:'bukowiec',body:'pickup',len:5.45,wheel:'five',rim:'#4a4e53'}
 ];
 // model: kabina z assets/auta (os i len w metrach od przedniego zderzaka, r: promień koła w nadkolu, lus: lusterka [wysokość, z, wielkość])
 export const CABS=[
@@ -25,7 +25,10 @@ export const CABS=[
   {id:'high',brand:'Borun',name:'Szlak',kind:'Wysoka z sypialnią',paint:'#a11f28'},
   {id:'stary',brand:'Kolbar',name:'Tur',kind:'Lata 80.',paint:'#3c7fb5',model:{glb:'kabina-stary',len:2.04,os:1.41,r:.572,top:3.07,half:1.33,lus:[2.45,.42,.42]}},
   {id:'klasyk',brand:'Kolbar',name:'Senior',kind:'Lata 60. i 70.',paint:'#a8262b',model:{glb:'kabina-klasyk',len:1.98,os:1.42,r:.603,top:2.87,half:1.25,lus:[2.3,.4,.3]}},
-  {id:'nose',brand:'Kolbar',name:'Długi',kind:'Klasyk z długim nosem',paint:'#1f3a5c'}
+  {id:'nose',brand:'Kolbar',name:'Długi',kind:'Amerykański, z nosem',paint:'#1f3a5c',model:{glb:'kabina-nos',len:2.88,os:.91,r:.537,top:2.95,peak:3.61,half:1.25,lus:null}},
+  {id:'budowa',brand:'Kolbar',name:'Łom',kind:'Budowlana',paint:'#d8a516',model:{glb:'kabina-budowa',len:2.02,os:1.4,r:.652,top:2.94,half:1.28,lus:null}},
+  {id:'wyprawa',brand:'Halnik',name:'Azymut',kind:'Terenowa, wyprawowa',paint:'#b5a58a',model:{glb:'kabina-wyprawa',len:1.92,os:1.42,r:.664,top:3.3,half:1.29,lus:[2.45,.62,.5]}},
+  {id:'mala',brand:'Orwid',name:'Bąk',kind:'Mała skrzyniowa, retro',paint:'#3c7fb5',model:{glb:'kabina-mala',len:2.45,os:1.45,r:.508,top:3.15,half:1.27,lus:[2.35,.55,.4]}}
 ];
 export const TRAILERS=[{id:'box',name:'Furgon',free:true},{id:'curtain',name:'Firanka',tarp:'#24508c'},{id:'plank',name:'Plandeka na deskach',tarp:'#6d7350'},{id:'reefer',name:'Chłodnia',tarp:'#1c7a4a'},{id:'container',name:'Kontener',tarp:'#8a3a22'},{id:'tank',name:'Cysterna',tarp:'#24508c'},{id:'tipper',name:'Wywrotka',tarp:'#6a6f74'}];
 export const PAINTS=[['Srebrny','#8f979f'],['Biały','#e4e6e7'],['Czarny','#15171a'],['Grafit','#4b5a66'],['Granat','#24395c'],['Błękit','#3c7fb5'],['Zieleń','#2f5a44'],['Oliwka','#5a6350'],['Czerwień','#a8262b'],['Pomarańcz','#cf6a14'],['Żółty','#d8a516'],['Piasek','#b5a58a']];
@@ -55,7 +58,7 @@ export function initGarage({get,set,pro,lorry,rig,resize,offer,icon}){
   const stop=()=>{wizard?.dispose?.();wizard=null};
   async function create(){
     if(!pro()){close();offer();return}const mine=wizard={};
-    try{const m=await import('./mojeauto-ui.js?v=95');if(wizard!==mine)return;
+    try{const m=await import('./mojeauto-ui.js?v=96');if(wizard!==mine)return;
       wizard=m.openOwn({root:el,own:get().own,paints:PAINTS,icon,back(){stop();el.scrollTop=0;draw()},close,save(own,note){stop();mini=null;word=note;el.scrollTop=0;set({...get(),car:'own',own,paint:null});draw()},remove(){stop();mini=null;el.scrollTop=0;const {own,...rest}=get();set({...rest,car:rest.car==='own'?'sedan':rest.car});draw()}});
     }catch(e){console.error('[moje auto]',e);if(wizard===mine){wizard=null;word='Nie udało się otworzyć. Sprawdź internet i spróbuj jeszcze raz.';draw()}}
   }
@@ -78,7 +81,7 @@ export function initGarage({get,set,pro,lorry,rig,resize,offer,icon}){
     canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Podgląd auta. Przesuń w bok, żeby obrócić');stage.append(canvas);const yes=make('button','main','Jedź tym autem'),no=make('button','','Nie, dziękuję'),foot=make('footer');yes.type=no.type='button';foot.append(yes,no);
     yes.onclick=()=>{const {gift:old,...rest}=get();set({...rest,car:'gift',gift:o,paint:null});stop();tab='car';word='Gotowe, jedziesz tym autem.';draw()};no.onclick=close;
     box.append(h,stage,make('h3','',o.name),make('p','',`${KINDS.find(k=>k[0]===o.body)[1]}, ${(o.len/1000).toFixed(2).replace('.',',')} m długości. Ktoś przysłał Ci wygląd swojego auta. Swoje auto z garażu zachowasz${publicOwn(get().gift)?', a poprzednie auto z linku zostanie zastąpione':''}.`),foot);el.append(box);
-    try{const m=await import('./mojeauto-ui.js?v=95');if(wizard!==mine)return;const v=m.showCar(canvas,o);if(wizard!==mine)return v.dispose();wizard={gift:true,dispose:()=>v.dispose()}}catch(e){console.warn('[auto z linku]',e);stage.hidden=true}
+    try{const m=await import('./mojeauto-ui.js?v=96');if(wizard!==mine)return;const v=m.showCar(canvas,o);if(wizard!==mine)return v.dispose();wizard={gift:true,dispose:()=>v.dispose()}}catch(e){console.warn('[auto z linku]',e);stage.hidden=true}
   }
   function draw(){
     stop();
@@ -93,7 +96,7 @@ export function initGarage({get,set,pro,lorry,rig,resize,offer,icon}){
       // co jedzie: solówka czy zestaw, wynika z wymiarów, bo od nich zależy trasa; tu tylko mówimy, co jest ustawione
       const t=rig?.();if(t){const b=make('button','mine','Zmień: solówka albo zestaw');b.onclick=()=>{close();resize()};el.append(make('p','','Teraz: '+rigName(t)+'.'),b)}
       el.append(cards(CABS,'cab',r.cab.id,'kabina-'),make('h3','','Kolor kabiny'),paints('cabPaint',r.cabPaint||r.cab.paint),make('h3','','Zabudowa albo naczepa'),cards(TRAILERS,'trailer',r.trailer.id,'naczepa-'))}
-    el.append(make('p','',tab==='car'?'Zmienia tylko wygląd auta na ekranie.'+(r.own?'':' Marki są wymyślone.'):'Zmienia tylko wygląd. Wymiary i zakazy ustawiasz w „Wymiary ciężarówki”. Kabiny Szlak i Długi oraz kontener, cysterna i wywrotka nie pasują do najmniejszych ciężarówek.'));el.scrollTop=y;
+    el.append(make('p','',tab==='car'?'Zmienia tylko wygląd auta na ekranie.'+(r.own?'':' Marki są wymyślone.'):'Zmienia tylko wygląd. Wymiary i zakazy ustawiasz w „Wymiary ciężarówki”. Kabina Szlak oraz kontener, cysterna i wywrotka nie pasują do najmniejszych ciężarówek.'));el.scrollTop=y;
   }
   const close=()=>{stop();el.hidden=true};
   return {gift,open(){tab=lorry()?'truck':'car';draw();el.hidden=false;el.scrollTop=0},close,redraw(){if(!el.hidden&&!(wizard&&(pro()||wizard.gift)))draw()}};

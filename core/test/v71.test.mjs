@@ -28,7 +28,9 @@ test('odczyt z nadajników w tunelu jest pomijany, dobry nie', () => { assert.ok
 test('garaż: bez PRO wracają modele podstawowe, śmieci w zapisie nie szkodzą', () => {
   const s = { car: 'gt', cab: 'nose', trailer: 'tank', paint: '#112233' }; assert.equal(pickRide(s, true).car.id, 'gt'); const f = pickRide(s, false); assert.deepEqual([f.car.id, f.cab.id, f.trailer.id, f.paint], ['sedan', 'std', 'box', null]);
   for (const bad of [null, 5, 'x', { car: '<b>', paint: 'url(x)' }]) { const r = pickRide(bad, true); assert.equal(r.car.id, 'sedan'); assert.equal(r.paint, null); } assert.equal(carSpec(pickRide({ car: 'van' }, true)).body, 'van'); assert.equal(lorrySpec(pickRide(s, true), { a: 1 }).trailer, 'tank');
-  for (const l of [CARS, CABS, TRAILERS]) assert.equal(l.filter((x) => x.free).length, 1);
+  // za darmo: sedan, dostawczak i ciężarówka Standard, reszta w PRO
+  assert.deepEqual(CARS.filter((x) => x.free).map((x) => x.id), ['sedan', 'van']);
+  for (const l of [CABS, TRAILERS]) assert.equal(l.filter((x) => x.free).length, 1);
 });
 
 test('garaż: pliki dokładnych aut i kabin istnieją, kategoria wynika z zestawu i masy', async () => {

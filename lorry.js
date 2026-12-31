@@ -1,7 +1,7 @@
 // Ciężarówka gracza: autorska bryła bez wzorowania na marce. Ten sam interfejs co car.js: {group, update, setDetail, setPaint}.
 // Przód to -z, metry. body 'set' = ciągnik z naczepą (przegub), 'box' = podwozie ze skrzynią; wymiary z ustawień kierowcy.
 import * as THREE from 'three';
-import {at,merge,sheet,curve,glowTexture,makeBeam} from './car.js?v=95';
+import {at,merge,sheet,curve,glowTexture,makeBeam} from './car.js?v=96';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),box=(w,h,d,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz);
 /** Bryła o zadanym profilu bocznym [[z,y]...], szerokości w i sfazowanych krawędziach. */
 function profile(points,w,bevel){
@@ -24,9 +24,9 @@ function lettering(text,color,sub=''){
 export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box',tarp='#24508c',name='',badge='',spec=null,model=null}={}){
   const W=clamp(truck.width,1.8,2.6),H=clamp(truck.height,2.3,4.2),L=clamp(truck.length,5.5,18.75),set=truck.body==='set'&&L>11,small=H<3;if(!model)spec=null;
   // kabina z pliku: skala do szerokości auta, a gdy trzeba, także do wysokości
-  const kx=spec?Math.min(W,2.52)/2/spec.half:1,ky=spec?Math.min(kx,(H-.06)/spec.top):1,cabEnd=spec?spec.len*kx:0;
+  const kx=spec?Math.min(W,2.52)/2/spec.half:1,ky=spec?Math.min(kx,(H-.06)/(spec.peak||spec.top)):1,cabEnd=spec?spec.len*kx:0;
   const group=new THREE.Group(),cab=new THREE.Group(),rear=new THREE.Group();group.add(cab,rear);
-  const front=-3.2,back=L+front,hitch=set?1.5:0,R=spec?clamp(spec.r*ky,.36,.54):small?.36:.51,cabTop=spec?spec.top*ky:set?Math.min(H-.12,3.75):small?H*.82:Math.min(H-.5,3),floor=small?(spec?2*R+.04:.62):1.12,chest=set?.35:spec?front+cabEnd+.14:-.95; // chest: gdzie zaczyna się skrzynia
+  const front=-3.2,back=L+front,hitch=set?1.5:0,R=spec?clamp(spec.r*ky,.36,spec.r>.62?.6:.54):small?.36:.51,cabTop=spec?spec.top*ky:set?Math.min(H-.12,3.75):small?H*.82:Math.min(H-.5,3),floor=small?(spec?2*R+.04:.62):Math.max(1.12,2*R+.04),chest=set?.35:spec?front+cabEnd+.14:-.95; // chest: gdzie zaczyna się skrzynia
   if(small||spec)cabKind='std';if(cabKind==='nose'&&!set)cabKind='high'; // długi nos tylko przy ciągniku z naczepą
   const rich=cabKind!=='std',M={
     chrome:new THREE.MeshStandardMaterial({color:'#c6cacf',metalness:1,roughness:.15}),gloss:new THREE.MeshStandardMaterial({color:'#08090b',metalness:.35,roughness:.16}),
@@ -128,10 +128,10 @@ export function makeLorry({paint='#4d6076',truck,cab:cabKind='std',trailer='box'
   }
   /** Kabina z modelu: koło ma trafić w środek nadkola, dlatego bryła jest przesunięta w pionie o różnicę promieni. */
   function fileCab(){
-    const n=model.node,dy=R-spec.r*ky,[my,mz,ms]=spec.lus,x=spec.half*kx,ye=1.0*ky+dy;n.scale.set(kx,ky,kx);n.position.set(0,dy,front);cab.add(n);
+    const n=model.node,dy=R-spec.r*ky,[my,mz,ms]=spec.lus||[0,0,0],x=spec.half*kx,ye=1.0*ky+dy;n.scale.set(kx,ky,kx);n.position.set(0,dy,front);cab.add(n);
     for(const k in model.lamps)for(const o of model.lamps[k])if(Q[k])o.material=Q[k];
     put(cab,M.black,box(x*1.72,(cabTop+dy)*.95-ye,.04,0,((cabTop+dy)*.95+ye)/2,front+cabEnd-.05));                                            // tylna ściana
-    const h=ms*ky,y=my*ky+dy,z=front+mz*kx;put(cab,M.black,...two(k=>[box(.2,h,.1,k*(x+.17),y,z),box(.24,.03,.04,k*(x+.02),y+h*.42,z+.05),box(.24,.03,.04,k*(x+.02),y-h*.42,z+.05)]).flat());put(cab,M.chrome,...two(k=>box(.17,h*.9,.012,k*(x+.17),y,z+.056)));  // lusterka
+    if(ms){const h=ms*ky,y=my*ky+dy,z=front+mz*kx;put(cab,M.black,...two(k=>[box(.2,h,.1,k*(x+.17),y,z),box(.24,.03,.04,k*(x+.02),y+h*.42,z+.05),box(.24,.03,.04,k*(x+.02),y-h*.42,z+.05)]).flat());put(cab,M.chrome,...two(k=>box(.17,h*.9,.012,k*(x+.17),y,z+.056)))}  // lusterka
     if(!small)put(cab,M.black,box(1.5,.3,1.2,0,.72,front+.95));                                                                                  // silnik i oś, żeby pod kabiną nie było pusto
   }
   /* ---- bogate naczepy ---- */

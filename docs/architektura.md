@@ -420,3 +420,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 
 - `gromada` (blue-minivan), `junior` (1980s-hot-hatch), `weteran` (1980s-boxy-station-wagon), wszystkie CC0 1.0 z mint.gg. Bierzemy bryły w wyraźnym stylu, bez znaczków i nazw; wiernych kopii konkretnych modeli nie dodajemy.
 - Poprawione linie drzwi i klamki w `przelot`, `bukowiec`, `tobol` (w v94 głębokość była czytana z przesuniętego miejsca).
+
+## v96: cztery kolejne kabiny i podział FREE/PRO w garażu
+
+- `kabina-nos` (day-cab-semi-truck, zastępuje dawną `nose`), `kabina-budowa` (dump-truck), `kabina-wyprawa` (overland-expedition-truck), `kabina-mala` (mini-cargo-truck), wszystkie CC0 1.0 z mint.gg.
+- `peak` w `model`: najwyższy punkt razem z kominami, od niego liczy się skala do wysokości ciężarówki. `lus: null` oznacza kabinę bez doklejanych lusterek.
+- Za darmo: `sedan`, `van`, kabina `std` z zabudową `box`. Pozostałe auta, kabiny, zabudowy, kolory, felgi i „Moje auto” są w PRO.
