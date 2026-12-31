@@ -2,9 +2,9 @@
 // Czysta logika; sieć jest wstrzykiwana, więc całość da się przetestować.
 import {normalize,matchBrand} from './lib/brands/registry.js';
 import {distance} from './lib/geo.js';
-import {CONFIG} from './config.js?v=73';
+import {CONFIG} from './config.js?v=74';
 const PHOTON=CONFIG.services.photon,PL=[14.07,49,24.2,54.9];
-const SKIP=/^(w|we|na|przy|ul|ulica|ulicy|al|aleja|do|sklep|galeria|centrum|handlowe|ch|pl|polska)$/;
+const SKIP=/^(w|we|na|przy|ul|ulica|ulicy|al|aleja|do|sklep|galeria|centrum|handlowe|ch|pl|polska|sp|z|o|oo|zoo|sa|spolka|ograniczona|odpowiedzialnoscia|firma)$/;
 const KIND={mall:'Galeria handlowa',supermarket:'Supermarket',convenience:'Sklep',department_store:'Dom handlowy',retail:'Handel',fuel:'Stacja paliw',cafe:'Kawiarnia',restaurant:'Restauracja',fast_food:'Fast food',pharmacy:'Apteka',chemist:'Drogeria',
   doityourself:'Market budowlany',hardware:'Market budowlany',furniture:'Meble',electronics:'Elektronika',clothes:'Odzież',shoes:'Obuwie',sports:'Sklep sportowy',bakery:'Piekarnia',butcher:'Sklep mięsny',car_repair:'Warsztat',car:'Salon samochodowy',car_wash:'Myjnia',
   hospital:'Szpital',clinic:'Przychodnia',doctors:'Lekarz',dentist:'Dentysta',school:'Szkoła',university:'Uczelnia',bank:'Bank',cinema:'Kino',theatre:'Teatr',hotel:'Hotel',parking:'Parking',place_of_worship:'Kościół',stadium:'Stadion',sports_centre:'Obiekt sportowy',
@@ -19,14 +19,14 @@ const hits=(word,text)=>text.split(' ').some(t=>t.startsWith(word)||(/^[a-z]{3,}
 export function score(item,q,pos){
   const w=words(q),name=normalize(item.name),text=name+' '+normalize(item.where||''),share=w.filter(x=>hits(x,text)).length/(w.length||1);
   const km=distance(pos,item.ll)/1000;
-  return {share,named:w.some(x=>hits(x,name)),value:share*100+(hits(w[0]||'',name)?30:0)+(name===normalize(q)?15:0)+(item.poi?12:0)-(item.minor?35:0)-Math.min(55,9*Math.log2(1+km))};
+  return {share,named:w.some(x=>hits(x,name)),value:share*100+(hits(w[0]||'',name)?30:0)+(name===normalize(q)?15:0)+(item.poi?12:0)+(item.own?25:0)-(item.firm?3:0)-(item.minor?35:0)-Math.min(55,9*Math.log2(1+km))};
 }
 export function rank(items,q,pos,limit=10){
   const list=items.map(item=>({item,...score(item,q,pos)})).sort((a,b)=>b.value-a.value),best=Math.max(0,...list.map(x=>x.share)),out=[];
   for(const x of list){
     if(best>=1&&x.share<=.5||best>0&&!x.share)continue; // przypadkowe trafienia chowamy, gdy są prawdziwe
     const n=normalize(x.item.name),near=x.item.poi?200:60;
-    if(out.some(o=>normalize(o.name)===n&&o.kind===x.item.kind&&distance(o.ll,x.item.ll)<near)||out.some(o=>o.ll+''===x.item.ll+''&&normalize(o.name)===n))continue;
+    if(out.some(o=>normalize(o.name)===n&&(o.kind===x.item.kind||o.firm||x.item.firm)&&distance(o.ll,x.item.ll)<near)||out.some(o=>o.ll+''===x.item.ll+''&&normalize(o.name)===n))continue;
     out.push({...x.item,full:x.share===1&&x.named});if(out.length>=limit)break;
   }
   return out;
@@ -49,7 +49,7 @@ export function split(q){
   let n=1;for(let i=w.length-1;i>1;i--)if(matchBrand(w.slice(0,i).join(' '))&&!matchBrand(w.slice(0,i-1).join(' '))){n=i;break}
   return {what:w.slice(0,n).join(' '),near:w.slice(n).join(' ')};
 }
-export function createSearch({getJson,mapbox,local=()=>[]}){
+export function createSearch({getJson,mapbox,local=()=>[],firms=async()=>[],own=()=>[]}){
   const memory=new Map();
   async function photon(q,at){
     const url=`${PHOTON}?q=${encodeURIComponent(q)}&lat=${at[1].toFixed(3)}&lon=${at[0].toFixed(3)}&limit=20&bbox=${PL}`;
@@ -59,9 +59,9 @@ export function createSearch({getJson,mapbox,local=()=>[]}){
   const geocode=async(q,at)=>fromGeocode(await mapbox(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&language=pl&country=pl&autocomplete=true&limit=8&proximity=${at.join(',')}`));
   /** final: użytkownik nacisnął SZUKAJ, wtedy wolno sięgnąć po płatne za zapytanie wyszukiwanie firm z Mapboxa. */
   return async(q,pos,{final=false,wanted=()=>true}={})=>{
-    const r=await Promise.allSettled([photon(q,pos),geocode(q,pos)]);
-    let items=[...local().map(p=>({name:p.name,ll:p.position,where:'',kind:p.category==='mall'?'Galeria handlowa':'',category:p.category,brandId:p.brandId,poi:true,near:true})).filter(p=>score(p,q,pos).share===1),...r.flatMap(x=>x.status==='fulfilled'?x.value:[])];
-    let list=rank(items,q,pos);const found=()=>list.some(x=>x.full&&!x.minor&&(x.poi||/\d/.test(q)));
+    const r=await Promise.allSettled([photon(q,pos),geocode(q,pos),firms(q,pos,{fuzzy:final})]);
+    let items=[...own().map(p=>({name:p.name,ll:p.ll,where:'',kind:'Dodane przez Ciebie',category:null,poi:true,own:true})),...local().map(p=>({name:p.name,ll:p.position,where:'',kind:p.category==='mall'?'Galeria handlowa':'',category:p.category,brandId:p.brandId,poi:true,near:true})).filter(p=>score(p,q,pos).share===1),...r.flatMap(x=>x.status==='fulfilled'?x.value:[])];
+    let list=rank(items,q,pos);const guess=items.filter(x=>x.guess);if(guess.length&&!list.some(x=>x.full))list=[...list.filter(x=>!x.guess),...guess].slice(0,10);const found=()=>list.some(x=>x.full&&!x.minor&&(x.poi||/\d/.test(q)));
     const part=split(q);
     if(!found()&&part&&wanted()){ // sklep bez ulicy w danych: najpierw znajdź okolicę, potem sklep w pobliżu
       try{

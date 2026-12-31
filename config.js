@@ -19,6 +19,7 @@ export const CONFIG={
     regions:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/polska-ulice', // własne kafle OSM (scripts/osm_kafle.py); w wydaniu własna domena, np. Cloudflare R2
     buses:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/',
     photon:'https://photon.komoot.io/api/',
+    firms:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/polska-firmy', // spis firm z Overture Maps (scripts/firmy.py)
     weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact', // pusty = bez pogody
     reports:'https://zgloszenia.pwiciel98.workers.dev' // zgłoszenia kierowców: serwer z worker/zgloszenia; pusty = zgłoszenia tylko w tym telefonie
   },

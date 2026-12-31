@@ -290,3 +290,10 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Safari na iPhonie nie udostępnia stronom ARKit, więc: obraz z `getUserMedia`, kierunek z `deviceorientation` + `webkitCompassHeading` (poprawka na deklinację), położenie z GPS przyciągnięte do trasy, wysokość telefonu stała 1,45 m, kąt widzenia przyjęty 64°.
 - Błąd kompasu poprawia kierunek marszu z GPS albo przesunięcie strzałek palcem. Droga kończy się tuż za skrętem, bo dalej przechodziłaby przez budynki.
 - Kamera gaśnie po wyłączeniu AR, zakończeniu trasy i schowaniu aplikacji. Obraz nie jest zapisywany ani wysyłany. W czasie AR mapa główna nie jest rysowana.
+
+## Wersja 74: szukanie firm
+
+- `scripts/firmy.py` + zadanie „Spis firm”: 1,08 mln firm i miejsc w Polsce z Overture Maps (places), gałąź `polska-firmy`. Tylko nazwa, adres, położenie i rodzaj; bez telefonów i maili. Odświeżać raz na kwartał.
+- Podział według początku słowa (do 1200 wpisów na plik), a bardzo częste słowa także na kwadraty 1° × 0,5°. `firms.js` wybiera najrzadsze słowo zapytania, zwykle 2–7 plików i do ok. 250 kB.
+- Kolejność źródeł bez zmian: OSM (Photon), adresy (Mapbox), do tego spis firm; płatne wyszukiwanie Mapboxa dopiero, gdy nic nie pasuje.
+- „Nie ma na liście?”: użytkownik dodaje firmę sam (adres albo „Jestem tu teraz”), klucz `navOwn`, tylko w telefonie.
