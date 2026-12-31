@@ -1,5 +1,5 @@
 // Pierwsze uruchomienie: trzy krótkie kroki przed mapą. Zwraca {token, truck, home}. Nic nie wysyła i nic nie jest obowiązkowe poza kluczem mapy w wersji testowej.
-import {icon} from './icons.js?v=99';
+import {icon} from './icons.js?v=100';
 export const validToken=t=>/^pk\.[\w-]{20,}\.[\w-]{10,}$/.test(String(t||'').trim());
 /** Które kroki pokazać. */
 export const stepsFor=({seen,token})=>[...(seen?[]:['hello']),...(token?[]:['token']),...(seen?[]:['place','ready'])];
@@ -17,8 +17,9 @@ export function runWelcome({name,steps,geo=globalThis.navigator?.geolocation}){
       },
       token(b){
         b.append(make('h1','','Klucz do mapy'),make('p','','To wersja testowa. Wklej publiczny klucz Mapbox (zaczyna się od pk.). Zostanie tylko w tym telefonie.'));
+        if(globalThis.navigator?.standalone)b.append(make('p','tip','Ikona na ekranie głównym ma osobną pamięć, dlatego klucz trzeba wkleić jeszcze raz. W Safari otwórz Neonav, a w menu wybierz „Skopiuj klucz mapy”.'));
         const i=make('input'),err=make('p','err','');i.placeholder='pk.…';i.autocomplete='off';i.spellcheck=false;i.setAttribute('aria-label','Klucz Mapbox');err.setAttribute('role','alert');b.append(i,err);
-        return ['Zapisz klucz',()=>{const t=i.value.trim();if(t.startsWith('sk.')){err.textContent='To klucz tajny. Nie używaj go tutaj, skopiuj ten, który zaczyna się od pk.';return}if(!validToken(t)){err.textContent='Ten klucz jest niepełny. Skopiuj go w całości ze strony Mapbox.';return}out.token=t;next()}];
+        return ['Zapisz klucz',()=>{const t=i.value.trim();if(!t){err.textContent='Najpierw wklej klucz: przytrzymaj pole i wybierz Wklej.';i.focus();return}if(t.startsWith('sk.')){err.textContent='To klucz tajny. Nie używaj go tutaj, skopiuj ten, który zaczyna się od pk.';return}if(!validToken(t)){err.textContent='Ten klucz jest niepełny. Skopiuj go w całości ze strony Mapbox.';return}out.token=t;next()}];
       },
       place(b){
         b.append(make('h1','','Gdzie jesteś?'),make('p','','Lokalizacja jest potrzebna, żeby prowadzić i pokazywać prędkość. Pozycję wysyłamy tylko do usług, które dają mapę, trasę, miejsca i pogodę.'));
