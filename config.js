@@ -1,7 +1,7 @@
 // Flagi i parametry w jednym miejscu. Zmiana tutaj nie wymaga grzebania w mapbox.html.
 /** Skąd idą dane z gałęzi repozytorium. Na GitHub Pages adres sam mówi, jak nazywa się konto i repozytorium, więc zmiana ich nazw nie wymaga poprawek tutaj. Przeglądarka podaje konto małymi literami, dlatego obecne ma swoją pisownię. */
-export function dataBase(host='',path='',fallback='GTAVIGPSMAP/neonav'){
-  const m=/^([a-z0-9-]+)\.github\.io$/i.exec(host),repo=path.split('/')[1];return 'https://raw.githubusercontent.com/'+(m&&repo&&!repo.includes('.')?(m[1]==='gtavigpsmap'?'GTAVIGPSMAP':m[1])+'/'+repo:fallback);
+export function dataBase(host='',path='',fallback='GTAVIGPSMAP/Neonav'){
+  const m=/^([a-z0-9-]+)\.github\.io$/i.exec(host),repo=path.split('/')[1];return 'https://raw.githubusercontent.com/'+(m&&repo&&!repo.includes('.')?(m[1]==='gtavigpsmap'?'GTAVIGPSMAP':m[1])+'/'+(/^neonav$/i.test(repo)?'Neonav':repo):fallback);
 }
 const GH=dataBase(globalThis.location?.hostname,globalThis.location?.pathname);
 export const CONFIG={
