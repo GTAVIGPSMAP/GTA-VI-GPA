@@ -30,6 +30,7 @@ export const FLAGS={
   retro:            [false,true, 'Znaki i bariery odbijające światła auta'],
   noise:            [false,true, null], // przęsła ekranów akustycznych; samą bryłę ekranu widać też we FREE
   trees:            [false,true, 'Siedem odmian drzew i ekrany akustyczne z przęsłami'],
+  garage:           [false,true, 'Garaż: siedem aut, dwie kabiny, pięć naczep i kolory'],
   camera:           [false,true, 'Kamera zależna od prędkości i manewru'],
   offline:          [false,true, 'Paczki budynków, dróg i miejsc na brak zasięgu']
 };

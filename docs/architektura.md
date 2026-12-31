@@ -270,3 +270,11 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - `drivepath.js`: jeden gładki tor środkiem pasa (punkty co metr, załamania zamienione na łuki). Po nim jedzie auto i po nim rysowana jest wstęga trasy. Kierunek auta wynika z położenia przedniej i tylnej osi.
 - Tor przeliczamy co 30 m na stałej siatce, więc auto nie zmienia miejsca. Po zmianie trasy albo zjechaniu z niej różnica (`carGap`) znika płynnie.
 - Kamera ma własny kierunek (`camYaw`): patrzy kilka metrów przed auto i obraca się łagodniej, więc na łuku widać skręcające auto.
+
+## Wersja 71: garaż, zima, jazda bez trasy, tunele
+
+- `garage.js`: wybór auta, kabiny, naczepy i koloru (`navGaraz`), flaga PRO `garage`. Zmienia tylko wygląd. `rides3d.js`: jeden budowniczy nadwozi z opisów `BODIES`; `lorry.js`: kabiny `high`, `nose` i naczepy `curtain`, `reefer`, `container`, `tank`, `tipper`. Marki (Halnik, Orwid, Borun, Kolbar) są wymyślone; przed wydaniem sprawdzić je w bazie znaków towarowych. Miniatury w `assets/garaz`.
+- Zima: przycisk „Zimowy wygląd” (`navZima`), domyślnie wyłączona. Śnieg liczą shadery (`snowy` w `facade.js`, koleiny w `surface.js`), drzewa liściaste tracą liście (`trees.js`), podłoże i zieleń z `CONFIG.winter`. `snow.js`: płatki tylko wtedy, gdy pogoda podaje śnieg.
+- `pursuit.js`: bez trasy auto skręca w stronę punktu z GPS po łuku, nie jedzie bokiem. W `motion.js` tempo skrętu liczone jest z dwóch odczytów, bo wcześniej przewidywanie wahało się o ±20°.
+- `speedCaps` w `drivepath.js`: przed ciasnym łukiem szacowana prędkość spada, zanim GPS pokaże hamowanie.
+- Tunele: w tunelu z OSM jedziemy po trasie do 4 minut bez GPS, odczyty o słabej dokładności są pomijane (`vague`), po wyjeździe auto dogania właściwe miejsce.

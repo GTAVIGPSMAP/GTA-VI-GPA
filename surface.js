@@ -1,7 +1,7 @@
 // Nawierzchnia: atlas asfaltu i shadery jezdni, farby, znaków i odblasków. Bez świateł three.js i bez śledzenia promieni:
 // jeden wspólny zestaw uniformów, w asfalcie dwa odczyty tekstury na piksel.
 import * as THREE from 'three';
-import {HAZE,LAMPS} from './facade.js?v=70';
+import {HAZE,LAMPS} from './facade.js?v=71';
 let shared=null;
 /** Kafel 256×256, bez widocznych krawędzi. R: ziarno kruszywa, G: spękania i łaty, B: plamy (zużycie, kałuże). */
 export function asphaltAtlas(){
@@ -54,6 +54,11 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
             c+=vec3(1.0,.74,.42)*exp(-t2/(m*m))*lamps[i].w*night*(.03+.13*wet)*gloss/(1.0+far*far*.006);
           }
         #endif
+        if(snow>.01){                                                     // zima: czarne koleiny, między nimi i przy krawężniku ubity śnieg
+          float t=0.0,side=.75;if(vR.y>.1){float f=fract(vR.x/vR.y),a=(f-.25)/.13,b=(f-.75)/.13;t=clamp(exp(-a*a)+exp(-b*b),0.0,1.0);float e=min(f,1.0-f)*vR.y;side=1.0-smoothstep(.1,.75,e);}
+          float n1=snowN(vP.xz*.8),n2=snowN(vP.xz*4.3+3.0),k=vR.y>.1?(.12+.50*side)*(1.0-t)*smoothstep(.25,.62,n1*.6+n2*.4+.18*side):.30*smoothstep(.15,.85,n1*.75+n2*.25);
+          c*=1.0-.26*snow*(1.0-k);c=mix(c,snowTint*(.60+.22*n2),clamp(k*snow*1.15,0.0,.8));
+        }
         c+=sheen.rgb*sheen.a*graze*(.35+.65*wide.b)*(1.0-smoothstep(90.0,260.0,d));
         gl_FragColor=vec4(haze(c,vP),1.0);
         #include <colorspace_fragment>
@@ -67,7 +72,7 @@ export function paintMaterial(from){
       void main(){vec3 fine=texture2D(atlas,vP.xz*.39).rgb,wide=texture2D(atlas,vP.zx*.043+.37).rgb;
         float a=smoothstep(.10,.44,fine.r*.62+fine.b*.3+(wide.b-.35)*.55);
         vec3 c=vC*tint*(.84+.22*fine.r)*(1.0-.18*wet);c+=vC*vec3(1.0,.95,.86)*beam(vP,75.0)*power*.9;
-        gl_FragColor=vec4(haze(c,vP),mix(.42,.96,a));
+        gl_FragColor=vec4(haze(c,vP),mix(.42,.96,a)*(1.0-.30*snow*snowN(vP.xz*1.7)));
         #include <colorspace_fragment>
       }`});
 }

@@ -1,28 +1,28 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=70';
-import {offset as offsetOf} from './roadgeom.js?v=70';
-import {laneInfo} from './lanes.js?v=70';
-import {arrowShape,arrowSpots} from './arrows.js?v=70';
-import {parseSign,mountSign} from './signs.js?v=70';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=70';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=70';
-import {CONFIG} from './config.js?v=70';
-import {verifyBuilding} from './buildings/verify.js?v=70';
-import {pitchedRoof,inset} from './roofs.js?v=70';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=70';
-import {osmBuildings} from './buildings/providers/osm.js?v=70';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=71';
+import {offset as offsetOf} from './roadgeom.js?v=71';
+import {laneInfo} from './lanes.js?v=71';
+import {arrowShape,arrowSpots} from './arrows.js?v=71';
+import {parseSign,mountSign} from './signs.js?v=71';
+import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=71';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=71';
+import {CONFIG} from './config.js?v=71';
+import {verifyBuilding} from './buildings/verify.js?v=71';
+import {pitchedRoof,inset} from './roofs.js?v=71';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=71';
+import {osmBuildings} from './buildings/providers/osm.js?v=71';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=70';
-import {splitMesh} from './sectors.js?v=70';
-import {makeTrees,treeHint} from './trees.js?v=70';
-import {LIGHT} from './atmosphere.js?v=70';
-import {createClock} from './clock.js?v=70';
-import {districtSteps} from './districts.js?v=70';
-import * as lm from './landmarks.js?v=70';
-import {churchPlan,isChurch,inscribed} from './church.js?v=70';
-import {brandOf,isShop} from './brands.js?v=70';
-import {makeCars} from './traffic.js?v=70';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=71';
+import {splitMesh} from './sectors.js?v=71';
+import {makeTrees,treeHint} from './trees.js?v=71';
+import {LIGHT} from './atmosphere.js?v=71';
+import {createClock} from './clock.js?v=71';
+import {districtSteps} from './districts.js?v=71';
+import * as lm from './landmarks.js?v=71';
+import {churchPlan,isChurch,inscribed} from './church.js?v=71';
+import {brandOf,isShop} from './brands.js?v=71';
+import {makeCars} from './traffic.js?v=71';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -1307,7 +1307,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   for(const t of treeList)if(Math.hypot(t.x,t.z)<260)for(let i=0;look.ao&&i<12;i++){const q=a=>[t.x+Math.cos(a/6*Math.PI)*2,t.z+Math.sin(a/6*Math.PI)*2],A=q(i),B=q(i+1);for(const [p,v] of [[[t.x,t.z],.55],[A,1],[B,1]]){shade.p.push(p[0],.066,p[1]);shade.c.push(v,v,v)}}
   yield;
 
-  const haze={seenAt:{value:new THREE.Vector4(0,0,0,1)},hazeEye:{value:new THREE.Vector3(0,5,0)},hazeColor:{value:new THREE.Color('#cfdbe8')},hazeRange:{value:new THREE.Vector3(160,520,.8)},hazeMist:{value:0}};
+  const haze={seenAt:{value:new THREE.Vector4(0,0,0,1)},hazeEye:{value:new THREE.Vector3(0,5,0)},hazeColor:{value:new THREE.Color('#cfdbe8')},hazeRange:{value:new THREE.Vector3(160,520,.8)},hazeMist:{value:0},snow:{value:0},snowTint:{value:new THREE.Color('#fff')}};
   const drive=driveUniforms(),sheen=asphaltMaterial(look.asphalt,drive);Object.assign(sheen.uniforms,haze);const signTint={value:new THREE.Color('#fff')};
   const solidMesh=solid.mesh();yield;
   const glowMesh=glow.mesh(),haloMesh=new THREE.Group(),glowEye={value:new THREE.Vector3()};
@@ -1351,12 +1351,15 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   yield;facadeMaterial(haze).dispose();yield; // za pierwszym razem rysuje teksturę elewacji
   const walls=yield* facades.meshSteps(haze);group.add(walls);yield;
   for(const c of chunks)hazed(c.mesh.material,haze,{show:c.show});
-  for(const m of [solidMesh.material,deckMesh.material,lotMesh?.material,...upMeshes.map(m=>m.material),...flat.map(m=>m.material),...trees.crowns,trees.bark].filter(m=>m&&!own.has(m)))hazed(m,haze);
+  for(const m of [solidMesh.material,deckMesh.material,lotMesh?.material,...upMeshes.map(m=>m.material),...flat.map(m=>m.material),...trees.crowns,trees.bark,...stands.paint].filter(m=>m&&!own.has(m)))hazed(m,haze);
   sheen.uniforms.lamps=walls.material.uniforms.lamps; // te same latarnie oświetlają ściany i odbijają się w jezdni
   let hazeMax=.8,mist=0;
   /** k: 0–1, przy widoku z góry mgła znika, bo liczy się od auta */
   const setHaze=k=>{haze.hazeRange.value.z=hazeMax*k;haze.hazeMist.value=mist*k};
+  /** Zima włączana przez kierowcę: 0 albo 1. */
+  const setWinter=on=>{haze.snow.value=on?1:0;trees.winter(!!on)};
   const setLight=l=>{ // preset z atmosphere.js
+    haze.snowTint.value.set(l.name==='night'?'#5d6577':l.name==='tunnel'?'#6b5a48':l.name==='golden'?'#e6d3cc':'#eef2f7');if(l.weather&&l.name!=='night')haze.snowTint.value.multiplyScalar(1-.12*l.weather.cloud);
     haze.hazeColor.value.set(l.fog.color);skylineMesh?.material.color.set(l.fog.color).lerp(new THREE.Color(l.crown),.16);haze.hazeRange.value.set(...l.haze);hazeMax=l.haze[2];
     solidMesh.material.color.set(l.tint);for(const c of chunks)c.mesh.material.color.set(l.tint);
     for(const m of trees.crowns)m.color.set(l.crown);trees.bark?.color.set('#5c4636').multiply(new THREE.Color(l.tint));
@@ -1421,7 +1424,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   // duże siatki dzielimy na kwadraty, żeby karta graficzna nie liczyła miasta za plecami kierowcy
   const signMap=packSigns(group);yield;
   let pieces=0;for(const m of [...group.children])if(m.isMesh&&!m.isInstancedMesh&&!m.frustumCulled&&!chunks.some(c=>c.mesh===m)){pieces+=splitMesh(m);yield}
-  return {clock,signMap,group,nearestBuilding,setCar,setGround,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,ha:s.ha,hb:s.hb,bridge:s.bridge,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),audit,pick,stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
+  return {clock,signMap,group,nearestBuilding,setCar,setGround,setWinter,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,lanes:s.lanes,oneway:s.oneway,service:s.service,ha:s.ha,hb:s.hb,bridge:s.bridge,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),audit,pick,stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
 }
 
 /** Miękkie wtopienie w horyzont i płynne wyrastanie nowych obiektów; wspólne uniformy, więc zmiana nie przebudowuje materiałów. */
@@ -1438,14 +1441,14 @@ function hazed(material,haze,{show=null}={}){
       #endif`);
     sh.fragmentShader='varying vec3 vHaze;varying float vGrow;'+HAZE+(show?'uniform float show;':'')+(leaves?LEAF:'')+sh.fragmentShader
       .replace('#include <clipping_planes_fragment>',(show?'if(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>show)discard;\n':'')+'#include <clipping_planes_fragment>')
-      .replace('#include <colorspace_fragment>',(leaves?'gl_FragColor.rgb*=leafy(vHaze);\n':'')+'gl_FragColor.rgb=mix(hazeColor,haze(gl_FragColor.rgb,vHaze),vGrow);\n#include <colorspace_fragment>');
+      .replace('#include <colorspace_fragment>',(leaves?'gl_FragColor.rgb*=leafy(vHaze);\n':'')+'gl_FragColor.rgb=mix(hazeColor,haze(snow>.01?snowy(gl_FragColor.rgb,vHaze,abs(normalize(cross(dFdx(vHaze),dFdy(vHaze))).y)):gl_FragColor.rgb,vHaze),vGrow);\n#include <colorspace_fragment>');
   };
   material.customProgramCacheKey=()=>'haze'+(show?'s':'')+(leaves?'l':'');return material;
 }
 // plamki światła i dziury między liśćmi; z daleka gładko, żeby nie migotało
 const LEAF=`float lh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
   float ln(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(lh(i),lh(i+vec3(1,0,0)),f.x),mix(lh(i+vec3(0,1,0)),lh(i+vec3(1,1,0)),f.x),f.y),mix(mix(lh(i+vec3(0,0,1)),lh(i+vec3(1,0,1)),f.x),mix(lh(i+vec3(0,1,1)),lh(i+vec3(1,1,1)),f.x),f.y),f.z);}
-  float leafy(vec3 p){float d=distance(p.xz,hazeEye.xz),k=1.0-smoothstep(35.0,90.0,d);float a=ln(p*2.6),b=ln(p*7.5);if(k>.02&&a*.55+b*.45>mix(1.0,.70,k))discard;return mix(.86,.52+.7*(a*.5+b*.5),k*.9+.1);}
+  float leafy(vec3 p){float d=distance(p.xz,hazeEye.xz),k=1.0-smoothstep(35.0,90.0,d);float a=ln(p*2.6),b=ln(p*7.5);if(snow<.5&&k>.02&&a*.55+b*.45>mix(1.0,.70,k))discard;return mix(.86,.52+.7*(a*.5+b*.5),k*.9+.1);}
 `;
 export function disposeCity(city){
   city?.clock?.dispose();city?.signMap?.dispose();

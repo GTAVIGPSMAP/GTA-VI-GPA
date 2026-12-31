@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /** Gładka krzywa przez punkty [[z,wartość]...] (monotoniczna, bez przestrzeleń). */
-function curve(points){
+export function curve(points){
   return z=>{
     if(z<=points[0][0])return points[0][1];if(z>=points.at(-1)[0])return points.at(-1)[1];
     let i=1;while(points[i][0]<z)i++;
@@ -12,7 +12,7 @@ function curve(points){
   };
 }
 /** Siatka z funkcji (u,v)→[x,y,z]; breaks: kolumny v, na których krawędź ma być ostra (przetłoczenie). */
-function sheet(nu,nv,f,breaks=[]){
+export function sheet(nu,nv,f,breaks=[]){
   const cols=[];for(let j=0;j<=nv;j++){cols.push(j);if(breaks.includes(j))cols.push(j)}
   const pos=[],idx=[],w=cols.length;
   for(let i=0;i<=nu;i++)for(const j of cols)pos.push(...f(i/nu,j/nv,i,j));
@@ -60,7 +60,7 @@ export function glowTexture(){
   g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.2,'rgba(255,255,255,.34)');g.addColorStop(.55,'rgba(255,255,255,.07)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-function shadowTexture(){ // kształt podwozia, najciemniej pod kołami
+export function shadowTexture(){ // kształt podwozia, najciemniej pod kołami
   const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');
   x.filter='blur(13px)';if(x.filter!=='blur(13px)'){const g=x.createRadialGradient(64,128,10,64,128,120);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');x.setTransform(1,0,0,1,0,0);x.fillStyle=g;x.fillRect(0,0,128,256)}
   else{x.fillStyle='rgba(0,0,0,.82)';x.fillRect(27,34,74,188);x.filter='blur(5px)';x.fillStyle='rgba(0,0,0,.75)';for(const a of [28,86])for(const b of [54,176])x.fillRect(a,b,15,30)}
@@ -199,9 +199,13 @@ export function makeCar({paint='#8f979f'}={}){
   beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-2.2-17);car.add(beam);
   car.traverse(o=>{o.frustumCulled=false});
 
+  return carRig({car,body,M,L,H,wheels,shadow,beam});
+}
+/** Wspólne zachowanie każdego auta: światła, koła, przechyły, lakier w deszczu. */
+export function carRig({car,body,M,L,H,wheels,shadow,beam,radius=AR,rough=.34,metal=.55}){
   let rich=true;
   /** false = prosty lakier bez odbić i przechyłów; światła działają zawsze. */
-  const setDetail=on=>{rich=on;M.paint.clearcoat=on?1:0;M.paint.metalness=on?.55:.15;M.paint.roughness=on?.34:.7;M.glass.clearcoat=on?1:0;for(const m of Object.values(M))m.needsUpdate=true};
+  const setDetail=on=>{rich=on;M.paint.clearcoat=on?1:0;M.paint.metalness=on?metal:.15;M.paint.roughness=on?rough:.7;M.glass.clearcoat=on?1:0;for(const m of Object.values(M))m.needsUpdate=true};
   let env='';const now={stop:0,left:0,right:0,reverse:0,steer:0};
   /**
    * s: {dt, speed, steer (rad, + w prawo), roll, pitch, stop 0–1, signal 'left'|'right'|null, blink bool, reverse bool, light (preset)}
@@ -222,9 +226,9 @@ export function makeCar({paint='#8f979f'}={}){
     beam.visible=dusk||(s.light.weather?.fog||0)>.5;shadow.material.opacity=(dark?.7:.88)*(1-.25*(s.light.weather?.wet||0));shadow.scale.set(1+Math.abs(s.roll)*1.2,1,1);shadow.position.x=s.roll*1.4;
     if(rich)body.rotation.set(s.pitch,0,s.roll);else body.rotation.set(0,0,0);
     now.steer+=(clamp(s.steer,-.5,.5)-now.steer)*(1-Math.exp(-s.dt*7));
-    for(const w of wheels){w.spin.rotation.x-=(s.reverse?-1:1)*s.speed*s.dt/AR;if(w.front)w.steer.rotation.y=-now.steer}
+    for(const w of wheels){w.spin.rotation.x-=(s.reverse?-1:1)*s.speed*s.dt/radius;if(w.front)w.steer.rotation.y=-now.steer}
     const w=rich?s.light.weather:null,wet=w?.wet||0,dull=w?Math.max(0,(w.cloud-.55)/.45):0; // mokry lakier jest gładszy, pod chmurami odbija mniej
-    M.paint.clearcoatRoughness=.09-.05*wet;M.paint.roughness=(rich?.34:.7)-.06*wet;M.paint.envMapIntensity=(dark?1.05:.85)*(1-.28*dull);M.glass.envMapIntensity=(dark?1.2:1.05)*(1-.25*dull);
+    M.paint.clearcoatRoughness=.09-.05*wet;M.paint.roughness=(rich?rough:.7)-.06*wet;M.paint.envMapIntensity=(dark?1.05:.85)*(1-.28*dull);M.glass.envMapIntensity=(dark?1.2:1.05)*(1-.25*dull);
   }
   return {group:car,update,setDetail,setPaint:c=>M.paint.color.set(c)};
 }

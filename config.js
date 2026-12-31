@@ -56,6 +56,10 @@ export const CONFIG={
     look:{day:{min:0,max:.92,sat:-.12,con:0},dusk:{min:.03,max:.68,sat:-.15,con:0},night:{min:.05,max:.42,sat:-.3,con:-.12}},
     // trawa, podwórka i place z danych mapy; w dzień na zdjęciu niepotrzebne
     areas:{day:{grass:'#8fb070',yard:'#cfc9b8',paved:'#b9b9b6',photo:0,plain:.55},dusk:{grass:'#4d5f3a',yard:'#6d655a',paved:'#66635f',photo:.25,plain:.6},night:{grass:'#2f4128',yard:'#37352e',paved:'#3b3c40',photo:.42,plain:.75}}},
+  // zima włączana przyciskiem: podłoże, zieleń i kolory mapy
+  winter:{look:{day:{min:.60,max:1,sat:-.86,con:-.18},dusk:{min:.34,max:.84,sat:-.7,con:-.1},night:{min:.15,max:.46,sat:-.75,con:-.12}},
+    areas:{day:{grass:'#edf1f5',yard:'#dfe4e8',paved:'#cbd0d4',photo:.55,plain:.9},dusk:{grass:'#a99fa3',yard:'#988f92',paved:'#837d80',photo:.5,plain:.85},night:{grass:'#3f4656',yard:'#3a404d',paved:'#393d47',photo:.5,plain:.85}},
+    map:{day:'#e4e9ee',dusk:'#a39a9e',night:'#3a404e'}},
   car:{paint:'#8f979f'},     // kolor lakieru
   radar:{zoom:15.2,car:.74,pois:4}, // car: wysokość auta w okienku, pois: ile marek naraz,
   // kolory radaru: granat i grafit, szmaragdowa zieleń, jasne drogi główne; tło półprzezroczyste

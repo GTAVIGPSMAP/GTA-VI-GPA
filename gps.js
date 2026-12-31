@@ -2,6 +2,10 @@
 const D=Math.PI/180;
 const metres=(a,b)=>Math.hypot((b[0]-a[0])*D*Math.cos((a[1]+b[1])/2*D),(b[1]-a[1])*D)*6378137;
 
+/** Odczyt z nadajników zamiast z satelitów (tunel, garaż): na trasie lepiej jechać dalej po linii niż mu wierzyć. */
+export const vague=({accuracy,silence,tunnel})=>tunnel?accuracy>35&&silence<240000:accuracy>90&&silence<30000;
+/** Jak długo wolno jechać po trasie bez GPS: 1 = pełna prędkość, 0 = stoimy. W tunelu z mapy do czterech minut. */
+export const coastFade=(ms,tunnel)=>tunnel?ms<240000?1:0:ms<20000?1:Math.max(0,1-(ms-20000)/40000);
 export function createGpsFilter(){
   let last=null,pending=null;
   /** fix: {ll, accuracy, t (ms)} → true, gdy odczyt wolno pokazać */

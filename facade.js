@@ -147,7 +147,16 @@ function draw(){
   return t;
 }
 // płynne wtopienie w kolor mgły: od hazeRange.x do .y metrów, najwyżej .z; dół znika szybciej niż dachy
-export const HAZE=`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;uniform float hazeMist;
+export const HAZE=`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;uniform float hazeMist;uniform float snow;uniform vec3 snowTint;
+  float snowH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+  float snowN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(snowH(i),snowH(i+vec2(1,0)),f.x),mix(snowH(i+vec2(0,1)),snowH(i+vec2(1,1)),f.x),f.y);}
+  // zima: śnieg leży na tym, co skierowane w górę; nisko przy ziemi (chodniki) jest wydeptany i odgarnięty płatami
+  vec3 snowy(vec3 c,vec3 p,float up){
+    if(snow<.01)return c;float a=snowN(p.xz*.55),b=snowN(p.xz*3.7+9.0),low=1.0-smoothstep(.3,.7,p.y);
+    float k=smoothstep(.34,.62,up+.16*(b-.5))*mix(1.0,.30+.62*smoothstep(.38,.62,a*.7+b*.3),low);
+    k=max(k,(1.0-smoothstep(.05,.30,p.y+.16*b))*(1.0-low*.0)*step(up,.34)*.85); // zaspa przy ścianie
+    return mix(c,snowTint*(.88+.10*a+.05*b),clamp(k*snow,0.0,.97));
+  }
   vec3 haze(vec3 c,vec3 p){float d=distance(p.xz,hazeEye.xz),t=clamp((d-hazeRange.x)/(hazeRange.y-hazeRange.x),0.0,1.0);t=t*t*(3.0-2.0*t);float a=t*hazeRange.z*(1.0-.25*smoothstep(6.0,30.0,p.y));float m=hazeMist*(1.0-exp(-max(d-35.0,0.0)*.0075))*exp(-max(p.y,0.0)*.10);a=1.0-(1.0-a)*(1.0-m);return mix(c,hazeColor,mix(a,1.0,smoothstep(.86,1.0,t)*min(1.0,hazeRange.z*1.3)));}
 `;
 // seenAt: xy = środek poprzedniego miasta, z = jego promień, w = postęp animacji 0–1
@@ -206,6 +215,7 @@ export function facadeMaterial(haze){
           vec3 lamp=hue>.9?vec3(.75,.86,1.0):mix(vec3(1.0,.4,.1),vec3(1.0,.6,.24),hue);
           c+=lamp*glass*(.1+.95*inner*inner)*(.7+.45*hue);
         }
+        c=snowy(c,vP,layer>${SHOP}.5?max(abs(n.y),.0):n.y*.9);
         gl_FragColor=vec4(mix(hazeColor,haze(c,vP),vGrow),1.0);
         #include <colorspace_fragment>
       }`});
