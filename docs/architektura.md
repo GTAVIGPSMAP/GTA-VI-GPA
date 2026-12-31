@@ -375,3 +375,8 @@ Materiały GLB o nazwach `swiatlo_tyl`, `swiatlo_stop`, `swiatlo_lewe`, `swiatlo
 
 ## v87: płynące kierunkowskazy we wgranym modelu
 Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środka na zewnątrz przez 0,2 s (`flowing` w `mojeauto3d.js`), potem świeci cały do końca mignięcia i gaśnie naraz. Części przed środkiem auta (lusterka) zapalają się od razu.
+
+## v88: tylna lampa jak na nagraniu
+- `poswiata_lewa` i `poswiata_prawa`: szeroka bursztynowa poświata kloszu, płynie razem z paskiem kierunkowskazu.
+- `swiatlo_tyl`: pasek LED, jaśniejszy niż w autach z garażu.
+- Powitanie (`HELLO` w `mojeauto3d.js`): raz na otwarcie strony, na postoju. Dwa przeloty kierunkowskazów, potem pasek pozycyjny od zewnątrz do środka. Ruszenie albo kierunkowskaz przerywa. `greeting()` prosi mapę o kolejne klatki tylko w tym czasie.
