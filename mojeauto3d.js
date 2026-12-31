@@ -46,7 +46,7 @@ export function wearPhoto(ride,shots){
 }
 
 /* ---------- model z pliku ---------- */
-/** Wczytuje GLB. Biblioteka jest dociągana dopiero wneonav, gdy ktoś jej potrzebuje. */
+/** Wczytuje GLB. Biblioteka jest dociągana dopiero wtedy, gdy ktoś jej potrzebuje. */
 export async function readGlb(buf,raw=false){
   const bad=raw?glbError(buf,GLB_RAW):glbError(buf);if(bad)throw Error(bad);
   const {GLTFLoader}=await import('./vendor/gltf-0.159.0/loaders/GLTFLoader.js'),manager=new THREE.LoadingManager();
@@ -154,7 +154,7 @@ function fetchStock(id,again){
   const have=stock.get(id);if(have&&!(have.failed&&Date.now()-have.failed>30000))return;const q={};stock.set(id,q);
   fetch(`./assets/auta/${id}.glb?v=98`).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>readGlb(b)).then(g=>{q.scene=g;again?.()}).catch(e=>{q.failed=Date.now();console.warn('[garaż] model',e)});
 }
-/** Kabina ciężarówki z assets/auta: przód w z=0, ziemia w y=0. Zwraca null, dopóki pliku nie ma; wneonav jedzie kabina rysowana w kodzie. */
+/** Kabina ciężarówki z assets/auta: przód w z=0, ziemia w y=0. Zwraca null, dopóki pliku nie ma; wtedy jedzie kabina rysowana w kodzie. */
 export function cabModel(id,paint,again){
   const have=stock.get(id);if(!have?.scene){fetchStock(id,again);return null}
   const node=new THREE.Group(),inner=have.scene.clone(true),coat=[],plates=[],lamps={};node.add(inner);

@@ -276,7 +276,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     }
   }
   // budynki z jednego źródła (OpenStreetMap), żeby nic się nie nakładało;
-  // dane z mapy służą tylko wneonav, gdy OSM nie odpowiada
+  // dane z mapy służą tylko wtedy, gdy OSM nie odpowiada
   const colour=v=>/^(#[0-9a-f]{6}|#[0-9a-f]{3}|white|grey|gray|beige|yellow|orange|red|brown|green|blue|black|pink)$/i.test(v||'')?v.toLowerCase():null;
   // prepared = gotowa lista z buildings/index.js; bez niej OSM, a potem kafle mapy
   const osmOnly=prepared?null:osmBuildings(elements),raw=[];

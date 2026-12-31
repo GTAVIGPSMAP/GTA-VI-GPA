@@ -128,7 +128,7 @@ export function signalFor({type='',modifier='',toTurn,speed,exit=0,toExit=Infini
   if(type==='continue'&&!/^(left|right|sharp|uturn)/.test(modifier))return null; // droga sama skręca
   return toTurn<clamp(speed*5,40,180)?side:null;
 }
-/** Cofanie: przy wolnej jeździe kurs z GPS nagle odwraca się o ok. 180°. Trzymamy wneonav przód auta w miejscu. */
+/** Cofanie: przy wolnej jeździe kurs z GPS nagle odwraca się o ok. 180°. Trzymamy wtedy przód auta w miejscu. */
 export function createReverse(){
   let front=null,back=false,moved=0;
   return ({course,v,d=0})=>{

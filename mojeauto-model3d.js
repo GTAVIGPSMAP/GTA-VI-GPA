@@ -1,5 +1,5 @@
 // Prawdziwy model 3D z kilku zdjęć: otwarta sieć TRELLIS (MIT) na karcie graficznej Hugging Face ZeroGPU. Z telefonu wychodzi tylko auto wycięte z tła.
-// SPACE można podmienić na własną przestrzeń z tym samym programem; wneonav nic poza tą linią się nie zmienia.
+// SPACE można podmienić na własną przestrzeń z tym samym programem; wtedy nic poza tą linią się nie zmienia.
 export const SPACE='trellis-community/TRELLIS',MOST=6;
 const SIDE=1024;
 /** Zdjęcie bez tła jako PNG. Sylwetka z sieci jest mała, więc skalujemy ją gładko i zaostrzamy brzeg. */

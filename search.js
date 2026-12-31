@@ -57,7 +57,7 @@ export function createSearch({getJson,mapbox,local=()=>[],firms=async()=>[],own=
     return memory.get(url);
   }
   const geocode=async(q,at)=>fromGeocode(await mapbox(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&language=pl&country=pl&autocomplete=true&limit=8&proximity=${at.join(',')}`));
-  /** final: użytkownik nacisnął SZUKAJ, wneonav wolno sięgnąć po płatne za zapytanie wyszukiwanie firm z Mapboxa. */
+  /** final: użytkownik nacisnął SZUKAJ, wtedy wolno sięgnąć po płatne za zapytanie wyszukiwanie firm z Mapboxa. */
   return async(q,pos,{final=false,wanted=()=>true}={})=>{
     const r=await Promise.allSettled([photon(q,pos),geocode(q,pos),firms(q,pos,{fuzzy:final})]);
     let items=[...own().map(p=>({name:p.name,ll:p.ll,where:'',kind:'Dodane przez Ciebie',category:null,poi:true,own:true})),...local().map(p=>({name:p.name,ll:p.position,where:'',kind:p.category==='mall'?'Galeria handlowa':'',category:p.category,brandId:p.brandId,poi:true,near:true})).filter(p=>score(p,q,pos).share===1),...r.flatMap(x=>x.status==='fulfilled'?x.value:[])];

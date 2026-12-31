@@ -1708,7 +1708,7 @@ $('test').onclick=()=>start(true);
 $('cam').onclick=()=>{view3d=!view3d;follow=true;$('camLabel').textContent=view3d?'2D':'3D';showMenu(false);document.body.classList.toggle('three',view3d);applyMode();lookNow='';applyLook();if(view3d)miniMap.resize()};
 document.body.classList.add('three');applyMode();applyTheme();
 setInterval(applyLook,60000);
-setInterval(()=>{if(!document.hidden&&city?.clock?.due())map.triggerRepaint()},5000); // zegar na wieży chodzi też wneonav, gdy obraz stoi
+setInterval(()=>{if(!document.hidden&&city?.clock?.due())map.triggerRepaint()},5000); // zegar na wieży chodzi też wtedy, gdy obraz stoi
 // drzewa dorysowują się po wczytaniu kafli i co ok. 100 m jazdy
 setInterval(()=>{if(ready&&(!treesAt||hav(treesAt,shown)>100||Date.now()-treesTime>8000))buildTrees()},1500);
 
