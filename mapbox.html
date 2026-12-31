@@ -275,6 +275,7 @@ import {createFirms,addOwn} from './firms.js?v=76';
 import {initAR} from './ar.js?v=76';
 import {makeSnow} from './snow.js?v=76';
 import {initGarage,pickRide,carSpec,lorrySpec,rideName} from './garage.js?v=76';
+import {makeOwn} from './mojeauto3d.js?v=76';
 import * as tr from './truck.js?v=76';
 import {createLive,linkOf} from './live.js?v=76';
 import * as dep from './depart.js?v=76';
@@ -683,7 +684,7 @@ const carLayer={id:'nav-car',type:'custom',renderingMode:'3d',slot:'top',
   useVehicle(){
     if(!this.scene)return null;const old=this.car;
     const ride=pickRide(kept('navGaraz',null),feat.garage);
-    try{this.auto=truck?makeLorry(lorrySpec(ride,truck)):ride.car.id==='sedan'?makeCar({paint:ride.paint||CONFIG.car.paint}):makeRide(carSpec(ride))}catch(e){console.error('[garaż]',e);this.auto=truck?makeLorry({truck}):makeCar({paint:CONFIG.car.paint})}this.auto.setDetail(feat.carDetail);this.car=this.auto.group;
+    try{this.auto=truck?makeLorry(lorrySpec(ride,truck)):ride.car.id==='sedan'?makeCar({paint:ride.paint||CONFIG.car.paint}):ride.own?makeOwn(ride.own,()=>carLayer.useVehicle()):makeRide(carSpec(ride))}catch(e){console.error('[garaż]',e);this.auto=truck?makeLorry({truck}):makeCar({paint:CONFIG.car.paint})}this.auto.setDetail(feat.carDetail);this.car=this.auto.group;
     if(old){this.scene.remove(old);old.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}});this.scene.add(this.car);map.triggerRepaint()}
     return this.car;
   },
