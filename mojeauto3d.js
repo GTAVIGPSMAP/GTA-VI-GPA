@@ -1,8 +1,8 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=81';
-import {makeRide} from './rides3d.js?v=81';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=81';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=82';
+import {makeRide} from './rides3d.js?v=82';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=82';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęć: tył, bok (drugi jest odbiciem) i przód, każde tylko na powierzchniach zwróconych w jego stronę, miękko na brzegach.
@@ -37,7 +37,7 @@ export function wearPhoto(ride,shots){
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.0-fotoK;')
       .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.0-.75*fotoK;\n#endif')
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${lamp?`{ float red=smoothstep(.06,.25,fotoC.r-max(fotoC.g*.8,fotoC.b)),lum=max(fotoC.r,max(fotoC.g,fotoC.b));
-          totalEmissiveRadiance*=mix(1.0,vFotoP.z>0.0?red*(.5+1.6*fotoC.r):.35+lum,fotoK); } // z tyłu świeci tylko czerwony klosz, nie lakier obok`:''}`)};
+          totalEmissiveRadiance*=mix(1.0,vFotoP.z>0.0?red*(.5+1.6*fotoC.r):smoothstep(.3,.6,lum)*1.2,fotoK); } // z tyłu świeci tylko czerwony klosz, nie lakier obok`:''}`)};
     m.customProgramCacheKey=()=>'foto'+key+(lamp?1:0);m.needsUpdate=true;
     if(first){first=false;m.addEventListener('dispose',()=>{for(const x of all)x.dispose()})} // tekstury zwalnia ten, kto zwalnia auto
   }

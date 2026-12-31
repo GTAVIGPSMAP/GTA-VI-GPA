@@ -1,8 +1,9 @@
 // Modele z garażu: jeden budowniczy, wiele nadwozi. Wszystkie bryły i marki są wymyślone na potrzeby tej aplikacji.
 // Przód to -z, metry. Kształt opisują krzywe wzdłuż auta (szerokość, maska, linia okien, próg, dach), reszta to detale nakładane na te powierzchnie.
 import * as THREE from 'three';
-import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=81';
-import {fitSpec} from './mojeauto.js?v=81';
+import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=82';
+import {fitSpec} from './mojeauto.js?v=82';
+import {reshape} from './mojeauto-ksztalt.js?v=82';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),box=(w,h,d,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz),pair=f=>[f(1),f(-1)];
 const cyl=(r1,r2,h,n,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.CylinderGeometry(r1,r2,h,n),x,y,z,rx,ry,rz);
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
@@ -95,8 +96,8 @@ function wheelParts(kind,R,w,k){
 
 /** spec: {body: klucz BODIES, name, badge, paint}. Dla własnego auta także: dims {len,width,height,base} w metrach, wheel, text (napis na klapie), tint (ciemne szyby z tyłu),
     emblem false = bez znaku, photo true = tył przykryje zdjęcie (bez wycieraczki, napisu i tablicy), lamp = położenie świateł ze zdjęcia. */
-export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,plate='PL 3D 26',dims=null,wheel='',text='',tint=false,emblem:sign=true,photo=false,side:flank=false,nose=false,lamp:spot=null}={}){
-  const base=fitSpec(BODIES[body]||BODIES.suv,dims),S=photo||nose?{...base,smoothRear:photo,smoothNose:nose}:base,KX=S.kx||1,KY=S.ky||1,Z0=-S.len/2,Z1=S.len/2,AY=S.R,ra=S.R+(S.cladding?.075:.06),AX=S.axle,Z=t=>Z0+(Z1-Z0)*t;
+export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,plate='PL 3D 26',dims=null,wheel='',text='',tint=false,emblem:sign=true,photo=false,side:flank=false,nose=false,shape=null,lamp:spot=null}={}){
+  const base=reshape(fitSpec(BODIES[body]||BODIES.suv,dims),shape),S=photo||nose?{...base,smoothRear:photo,smoothNose:nose}:base,KX=S.kx||1,KY=S.ky||1,Z0=-S.len/2,Z1=S.len/2,AY=S.R,ra=S.R+(S.cladding?.075:.06),AX=S.axle,Z=t=>Z0+(Z1-Z0)*t;
   const [half,deck,belt,sill,top,roofHalf]=['half','deck','belt','sill','top','roof'].map(k=>along(S[k],Z0,Z1)),cz0=Z(S.cab[0]),cz1=Z(S.cab[1]);
   const car=new THREE.Group(),shellG=new THREE.Group();car.add(shellG);
   const M={
@@ -110,11 +111,13 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
   M.seat.userData.inside=true;
   const parts={},put=(m,...g)=>(parts[m]??=[]).push(...g.flat());
   const arch=z=>{let y=0;for(const a of AX){const d=Math.abs(z-a);if(d<ra)y=Math.max(y,AY+Math.sqrt(ra*ra-d*d))}return y},flare=z=>AX.reduce((s,a,i)=>s+(.02+(i?S.hips||0:0))*Math.exp(-(((z-a)/.44)**2)),0);
+  // przekrój ze zdjęcia: węziej tam, gdzie zderzak albo błotnik się zwęża; ku środkowi auta zanika
+  const cut=(z,y)=>{const c=z>0?S.rearCut:S.noseCut;if(!c)return 1;const e=z>0?AX[1]+ra:AX[0]-ra,k=clamp((z-e)/((z>0?Z1:Z0)-e),0,1),lo=sill(z>0?Z1:Z0),q=clamp((y-lo)/(belt(z)-lo),0,1)*7,i=Math.min(6,Math.floor(q));return 1+(c[i]+(c[i+1]-c[i])*(q-i)-1)*k*k*(3-2*k)};
   const V=[0,.1,.3,.5,.62,.7,.8,1];
   const shell=(z,v)=>{
     const w=half(z)+flare(z),lo=Math.max(sill(z),arch(z)),b=Math.max(belt(z),lo+.03),d=Math.max(deck(z),b+.004),cr=.5*(b-lo)+lo;
     const P=[[w-.045,lo],[w-.006,lo+(cr-lo)*.35],[w-.034,cr],[w,b-.055],[w-.016,b],[w*.905,b+(d-b)*.6],[w*.74,d-.008],[0,d+.02]];
-    let i=1;while(i<7&&V[i]<v)i++;const t=clamp((v-V[i-1])/(V[i]-V[i-1]),0,1),a=P[i-1],c=P[i],q=i===7?Math.sin(t*Math.PI/2):t;return [a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*q];
+    let i=1;while(i<7&&V[i]<v)i++;const t=clamp((v-V[i-1])/(V[i]-V[i-1]),0,1),a=P[i-1],c=P[i],q=i===7?Math.sin(t*Math.PI/2):t,y=a[1]+(c[1]-a[1])*q;return [(a[0]+(c[0]-a[0])*t)*cut(z,y),y];
   };
   const zs=[];for(let i=0;i<=110;i++)zs.push(Z0+(Z1-Z0)*i/110);for(let i=1;i<9;i++)zs.push(Z0+i*.008,Z1-i*.008);
   for(const a of AX)for(const d of [ra+.0005,ra-.0005,ra-.002,ra-.007,ra-.02])zs.push(a+d,a-d);zs.sort((a,b)=>a-b);
@@ -217,6 +220,7 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
   {const g=S.panel?[.72*KX,1.35*KY]:cabin(cz1-.04,.42);tail.marks=[[roofHalf(zB),top(zB)-.03],g,[half(Z1-.2),S.rear==='pillar'?1*KY:S.rear==='tall'?ly:ly-.03],[rx,ry0-.02]];
     /* bok w układzie (z, y), przód po lewej; przód auta jak tył, tylko od drugiej strony */
     tail.side={z0:Z0-.12,z1:Z1+.12,x:wide1+.012,marks:[[zA,top(zA)],[zB,top(zB)],[Z1,Math.max(deck(Z1),belt(Z1))],[Z1,ry0],[AX[1],AY],[AX[0],AY],[Z0,fy-.02],[cz0+.05,deck(cz0)+.02],[Z0,deck(Z0)],[(zB+cz1)/2,Math.max(top((zB+cz1)/2),deck((zB+cz1)/2))]]};
+    {const line=[[Z0-.05,fy-.02],[Z0-.07,(fy+deck(Z0))/2],[Z0-.02,deck(Z0)]];for(let i=1;i<=12;i++){const z=Z0+(cz0-Z0)*i/12;line.push([z,deck(z)+.02])}for(let i=1;i<=22;i++){const z=cz0+(cz1-cz0)*i/22;line.push([z,Math.max(top(z),deck(z)+.02)])}for(let i=1;i<=4;i++){const z=cz1+(Z1-cz1)*i/4;line.push([z,deck(z)+.02])}line.push([Z1+.065,(ry0+deck(Z1))/2+.1],[Z1+.05,ry0]);tail.side.line=line;tail.S=S}
     tail.nose={z:zA+.12,deck:deck(cz0)-.02,marks:[[roofHalf(zA),top(zA)-.03],cabin(cz0+.1,.3),[half(Z0+.2),hy],[fx,fy-.02]]}}
   if(RT==='bar'){put('gloss',pair(k=>P(k,0,rw,ly-.055,ly+.05,.008)));light('tail',pair(k=>P(k,0,rw-.01,ly+.028,ly+.04,.014)),pair(k=>[0,1,2].map(i=>P(k,rx*.62+i*.075,rx*.62+i*.075+.012,ly-.04,ly+.03,.014))).flat());light('stop',pair(k=>P(k,rx*.64+.02,rx*.9,ly-.04,ly-.004,.013)));light('left',[P(-1,rx*.93,rw-.01,ly-.04,ly+.012,.014)]);light('right',[P(1,rx*.93,rw-.01,ly-.04,ly+.012,.014)])}
   if(RT==='blocks'){put('gloss',pair(k=>P(k,rx*.62,rw,ly-.11,ly+.05,.008,.01,1.1)));light('tail',pair(k=>at(new THREE.TorusGeometry(.052,.008,8,28),k*rx*.8,ly-.03,face(1,rx*.8)+.022)),pair(k=>P(k,rx*.66,rw-.01,ly+.034,ly+.044,.014,.012)));light('stop',pair(k=>at(new THREE.CircleGeometry(.036,24),k*rx*.8,ly-.03,face(1,rx*.8)+.024)));light('left',[P(-1,rx*.98,rw-.012,ly-.08,ly+.02,.014)]);light('right',[P(1,rx*.98,rw-.012,ly-.08,ly+.02,.014)])}

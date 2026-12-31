@@ -1,9 +1,10 @@
 // Kreator „Moje auto” w panelu garażu: model, wygląd, zdjęcie tyłu i własny plik 3D, z podglądem na żywo. Nic stąd nie wychodzi z telefonu.
 import * as THREE from 'three';
-import {carEnv} from './car.js?v=81';
-import {lighting} from './atmosphere.js?v=81';
-import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,GLB_RAW,findModels,years,cleanOwn,cleanPlate,MARKS,NOSE_MARKS,SIDE_MARKS,sideMarks,sideFromWheels,findTyres,goodSide,doorSpots,matchGain,goodMarks,modelMarks,findLamps,guessMarks,unwrap,bodyColor,spline,fitSize,pickColor} from './mojeauto.js?v=81';
-import {buildOwn,store,prime,toCanvas,readGlb,rearOf,SHOTS} from './mojeauto3d.js?v=81';
+import {carEnv} from './car.js?v=82';
+import {lighting} from './atmosphere.js?v=82';
+import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,GLB_RAW,findModels,years,cleanOwn,cleanPlate,MARKS,NOSE_MARKS,SIDE_MARKS,sideMarks,sideFromWheels,findTyres,goodSide,doorSpots,matchGain,goodMarks,modelMarks,findLamps,guessMarks,unwrap,bodyColor,spline,fitSize,pickColor} from './mojeauto.js?v=82';
+import {sideShape,faceShape} from './mojeauto-ksztalt.js?v=82';
+import {buildOwn,store,prime,toCanvas,readGlb,rearOf,SHOTS} from './mojeauto3d.js?v=82';
 const make=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),free=o=>o.traverse(m=>{m.geometry?.dispose();for(const q of [m.material].flat())if(q){q.map?.dispose();q.dispose()}});
 const bytes=(c,type='image/jpeg',q=.86)=>new Promise((ok,no)=>c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,type:b.type})):no(Error('obraz')),type,q));
 
@@ -29,7 +30,7 @@ function preview(canvas){
 /* ---------- kreator ---------- */
 /** root: panel garażu, own: zapisane auto albo null, paints: paleta, save(own), back(), close(), remove(). Zwraca {dispose}. */
 export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
-  let own=cleanOwn(was)||cleanOwn({body:'liftback',paint:'#8f979f'}),step=0,gone=false,timer=0,view=null;const fresh=!cleanOwn(was);if(fresh)own.name='';
+  let own=cleanOwn(was)||cleanOwn({body:'liftback',paint:'#8f979f',mold:true}),step=0,gone=false,timer=0,view=null;const fresh=!cleanOwn(was);if(fresh)own.name='';
   const files={photo:null,side:null,nose:null,glb:null,glbRaw:null},dirty=new Set(),shots={photo:{},side:{},nose:{}};let shot='photo',loaded=null,known=fresh?null:own.name;
   root.textContent='';root.scrollTop=0;const box=make('div','own');root.append(box);
   const iconBtn=(n,label,f)=>{const b=make('button');b.type='button';b.innerHTML=icon(n);b.setAttribute('aria-label',label);b.onclick=f;return b},btn=(text,f,cls='wide')=>{const b=make('button',cls,text);b.type='button';b.onclick=f;return b};
@@ -71,14 +72,26 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   /* 3. zdjęcie tyłu i plik 3D */
   const pixels=c=>c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;
   /** Układa zdjęcie jednej strony auta na modelu. Kolor auta bierze się z tyłu, a gdy go nie ma, z boku; pozostałe zdjęcia dostają ten sam odcień. */
+  const plain=()=>rearOf({...clean(),shape:null}),rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  /** Kształt nadwozia z obrysu na jednym zdjęciu; wynik trafia do own.shape, a linia i pary punktów do shots. */
+  const mold=(kind,d,px)=>{
+    const q=shots[kind],c=q.source,paint=rgb(own.paint);q.fit=null;if(!own.mold)return;
+    try{q.fit=kind==='side'?sideShape(q.base.S,q.base,d,c.width,c.height,px,{own:q.own,r:q.wheels?.r||0,paint}):faceShape(px,d,c.width,c.height,{own:q.own,paint,floor:kind==='nose'});if(q.fit?.marks)q.marks=q.fit.marks.map(p=>[p[0]/c.width,p[1]/c.height])}catch(e){console.warn('[moje auto] obrys',e)}
+    const S={...own.shape};if(kind==='side')for(const k of ['y','c0','a','b','c1','ax','R'])delete S[k];else delete S[kind==='photo'?'rear':'nose'];
+    if(q.fit)Object.assign(S,kind==='side'?q.fit.shape:{[kind==='photo'?'rear':'nose']:q.fit.shape});own.shape=S;
+  };
   const straighten=(kind,again=true)=>{
-    const q=shots[kind],c=q.source,t=q.rear||=rearOf(clean()),side=kind==='side',model=side?sideMarks(t):modelMarks(t,kind==='nose'?t.nose.marks:t.marks),px=q.marks.map(p=>[p[0]*c.width,p[1]*c.height]),d=pixels(c),was=own.paint;
-    const col=bodyColor(d,c.width,c.height,px,model,side?doorSpots(model):null),lead=kind==='photo'||side&&!files.photo;if(col&&lead)own.paint=col;
-    const [w,h]=fitSize(1000*(side?t.side.z1-t.side.z0:2*t.w)/(t.y1-t.y0),1000,side?1024:PHOTO_MAX),fill=[1,3,5].map(i=>parseInt(own.paint.slice(i,i+2),16)),o=make('canvas');o.width=w;o.height=h;
-    o.getContext('2d').putImageData(new ImageData(unwrap(d,c.width,c.height,px,model,w,h,fill,{...(side&&{ring:[0,1,9,2,3,6,8,7]}),gain:col&&!lead?matchGain(col,own.paint):undefined}),w,h),0,0);files[kind]=o;dirty.add(kind);
+    const q=shots[kind],c=q.source,side=kind==='side',d=pixels(c),px=q.marks.map(p=>[p[0]*c.width,p[1]*c.height]),was=own.paint,first=side?sideMarks(q.base):modelMarks(q.base,kind==='nose'?q.base.nose.marks:q.base.marks);
+    const col=bodyColor(d,c.width,c.height,px,first,side?doorSpots(first):null),lead=kind==='photo'||side&&!files.photo;if(col&&lead)own.paint=col;
+    if(again||!q.fit)mold(kind,d,px);const t=rearOf(clean());let model=side?sideMarks(t):modelMarks(t,kind==='nose'?t.nose.marks:t.marks),from=px;
+    // z obrysem punktów jest dużo i leżą dokładnie na nowej bryle
+    if(side&&q.fit){model=q.fit.pairs.map(([[z,y]])=>[(z-t.side.z0)/(t.side.z1-t.side.z0),(t.y1-y)/(t.y1-t.y0)]);from=q.fit.pairs.map(p=>p[1])}
+    if(q.fit?.marks)from=q.fit.marks;
+    const [w,h]=fitSize(1000*(side?t.side.z1-t.side.z0:2*t.w)/(t.y1-t.y0),1000,side?1024:PHOTO_MAX),fill=rgb(own.paint),o=make('canvas');o.width=w;o.height=h;
+    o.getContext('2d').putImageData(new ImageData(unwrap(d,c.width,c.height,from,model,w,h,fill,{...(side&&!q.fit&&{ring:[0,1,9,2,3,6,8,7]}),poly:q.fit?.line||null,gain:col&&!lead?matchGain(col,own.paint):undefined}),w,h),0,0);files[kind]=o;dirty.add(kind);
     // lampy ze zdjęcia: prostokąt z obu stron, przeniesiony na model
-    if(q.lamps&&kind==='photo'){const f=spline(px,model),b=q.lamps.map((l,k)=>[[l.x0,l.y0],[l.x1,l.y0],[l.x0,l.y1],[l.x1,l.y1]].map(p=>f(p[0]*c.width,p[1]*c.height)).map(p=>[(p[0]*2-1)*(k?1:-1),p[1]])).flat();if(b.every(p=>p.every(Number.isFinite)))own.lamp={x0:clamp(Math.min(...b.map(p=>p[0])),0,.9),x1:clamp(Math.max(...b.map(p=>p[0])),.1,1),y0:clamp(Math.min(...b.map(p=>p[1])),0,.95),y1:clamp(Math.max(...b.map(p=>p[1])),.05,1)}}
-    if(again&&lead&&was!==own.paint)for(const k of SHOTS)if(k!==kind&&shots[k].source)straighten(k,false);
+    if(q.lamps&&kind==='photo'){const f=spline(from,model),b=q.lamps.map((l,k)=>[[l.x0,l.y0],[l.x1,l.y0],[l.x0,l.y1],[l.x1,l.y1]].map(p=>f(p[0]*c.width,p[1]*c.height)).map(p=>[(p[0]*2-1)*(k?1:-1),p[1]])).flat();if(b.every(p=>p.every(Number.isFinite)))own.lamp={x0:clamp(Math.min(...b.map(p=>p[0])),0,.9),x1:clamp(Math.max(...b.map(p=>p[0])),.1,1),y0:clamp(Math.min(...b.map(p=>p[1])),0,.95),y1:clamp(Math.max(...b.map(p=>p[1])),.05,1)}}
+    if(again&&(own.mold||lead&&was!==own.paint))for(const k of SHOTS)if(k!==kind&&shots[k].source)straighten(k,false);
     if(again)rebuild()};
   /** Przeciąganie w obrębie obrazka: f dostaje położenie w ułamkach. */
   const drag=(el,area,f,end)=>{let off=null;el.style.touchAction='none';el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();const r=area.getBoundingClientRect();off=f(null,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);try{el.setPointerCapture(e.pointerId)}catch(x){}};el.onpointermove=e=>{if(!off)return;const r=area.getBoundingClientRect();f(off,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height])};el.onpointerup=el.onpointercancel=()=>{if(off){off=null;end?.()}}};
@@ -87,12 +100,13 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
     const kind=shot,S=shots[kind],source=S.source,names={photo:MARKS,side:SIDE_MARKS,nose:NOSE_MARKS}[kind],good=()=>(kind==='side'?goodSide:goodMarks)(S.marks);
     const ns='http://www.w3.org/2000/svg',wrap=make('div','quad'),svg=document.createElementNS(ns,'svg'),lens=make('canvas','lens');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');const polys=LINES[kind].map((l,i)=>{const p=document.createElementNS(ns,'polygon');if(i)p.classList.add('pane');svg.append(p);return p});lens.width=lens.height=192;lens.hidden=true;wrap.append(source,svg);
     const hs=names.map((n,i)=>{const b=make('button','grip'+(kind==='side'&&(i===4||i===5)?' hub':''));b.type='button';b.setAttribute('aria-label',n);return b});
-    const show=()=>{polys.forEach((p,i)=>p.setAttribute('points',LINES[kind][i].map(j=>S.marks[j][0]*100+','+S.marks[j][1]*100).join(' ')));polys[0].classList.toggle('bad',!good());hs.forEach((b,i)=>{b.style.left=S.marks[i][0]*100+'%';b.style.top=S.marks[i][1]*100+'%'})};
+    const path=document.createElementNS(ns,'polyline');svg.append(path);const trace=()=>{const l=S.fit?.line;path.setAttribute('points',l&&kind==='side'?l.map(p=>p[0]/source.width*100+','+p[1]/source.height*100).join(' '):'')};
+    const show=()=>{polys.forEach((p,i)=>p.setAttribute('points',LINES[kind][i].map(j=>S.marks[j][0]*100+','+S.marks[j][1]*100).join(' ')));polys[0].classList.toggle('bad',!good());trace();hs.forEach((b,i)=>{b.style.left=S.marks[i][0]*100+'%';b.style.top=S.marks[i][1]*100+'%'})};
     // koła ustawiają resztę boku, dopóki ktoś nie przesunie danej kropki sam
-    const follow=i=>{if(kind!=='side'||i!==4&&i!==5)return;const [w,h]=[source.width,source.height],px=S.marks.map(p=>[p[0]*w,p[1]*h]);sideFromWheels(S.rear,px[4],px[5]).forEach((p,j)=>{if(j!==4&&j!==5&&!S.own.has(j))S.marks[j]=[clamp(p[0]/w,0,1),clamp(p[1]/h,0,1)]})};
+    const follow=i=>{if(kind!=='side'||i!==4&&i!==5)return;const [w,h]=[source.width,source.height],px=S.marks.map(p=>[p[0]*w,p[1]*h]);sideFromWheels(S.base,px[4],px[5]).forEach((p,j)=>{if(j!==4&&j!==5&&!S.own.has(j))S.marks[j]=[clamp(p[0]/w,0,1),clamp(p[1]/h,0,1)]})};
     // lupa po drugiej stronie zdjęcia, bo palec zasłania kropkę
     const zoom=i=>{const [u,v]=S.marks[i],x=lens.getContext('2d'),s=source.width*.14;lens.hidden=false;lens.style.left=u<.5?'auto':'6px';lens.style.right=u<.5?'6px':'auto';x.fillStyle='#111';x.fillRect(0,0,192,192);x.drawImage(source,u*source.width-s/2,v*source.height-s/2,s,s,0,0,192,192);x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(96,76);x.lineTo(96,116);x.moveTo(76,96);x.lineTo(116,96);x.stroke()};
-    const done=()=>{lens.hidden=true;if(good()){tell('');straighten(kind);view?.turn(FACE[kind])}else tell('Kropki się krzyżują albo są za blisko siebie')};
+    const done=()=>{lens.hidden=true;if(good()){tell('');straighten(kind);show();view?.turn(FACE[kind])}else tell('Kropki się krzyżują albo są za blisko siebie')};
     hs.forEach((b,i)=>{const go=p=>{S.marks[i]=p.map(n=>clamp(n,0,1));S.own.add(i);follow(i);show()};drag(b,source,(off,p)=>{if(!off)return zoom(i),tell(names[i]),[S.marks[i][0]-p[0],S.marks[i][1]-p[1]];go([p[0]+off[0],p[1]+off[1]]);zoom(i)},done);
       b.onkeydown=e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return;e.preventDefault();go(S.marks[i].map((n,j)=>n+k[j]*.005));clearTimeout(b.t);b.t=setTimeout(done,300)};wrap.append(b)});
     wrap.append(lens);show();place.append(make('p','',kind==='side'?(S.wheels?'Koła znalazłem sam. Jeśli zielone kropki nie są na środkach kół, przeciągnij je, a reszta przesunie się z nimi. Potem popraw te, które nie trafiły.':'Najpierw przeciągnij dwie zielone kropki na środki kół. Reszta ustawi się sama, potem popraw te, które nie trafiły.'):(kind==='photo'?(S.lamps?'Lampy znalazłem sam. ':'Nie znalazłem lamp, więc ustaw kropki ręcznie. '):'')+'Sprawdź osiem kropek i przeciągnij te, które nie trafiły: rogi dachu, dolne rogi szyby, zewnętrzne brzegi lamp i dół zderzaka.'),wrap);
@@ -100,13 +114,19 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   }
   /** Nowe zdjęcie: pierwsze położenie kropek i od razu podgląd. */
   function take(kind,c){
-    const S=shots[kind]={source:c,own:new Set(),rear:rearOf(clean()),lamps:null},w=c.width,h=c.height,tall=!['liftback','sedan','gt','volt','pickup'].includes(own.body);
+    const S=shots[kind]={source:c,own:new Set(),base:plain(),lamps:null},w=c.width,h=c.height,tall=!['liftback','sedan','gt','volt','pickup'].includes(own.body);
     if(kind==='photo'){S.lamps=findLamps(pixels(c),w,h);own.lamp=null}
-    if(kind==='side'){const m=S.rear.side.marks;S.wheels=findTyres(pixels(c),w,h,(m[4][0]-m[5][0])/m[4][1])}
-    S.marks=kind==='side'?sideFromWheels(S.rear,S.wheels?.back||[w*.77,h*.62],S.wheels?.front||[w*.23,h*.62]).map(p=>[clamp(p[0]/w,0,1),clamp(p[1]/h,0,1)]):guessMarks(S.lamps,w,h,kind==='photo'&&tall);
+    if(kind==='side'){const m=S.base.side.marks;S.wheels=findTyres(pixels(c),w,h,(m[4][0]-m[5][0])/m[4][1])}
+    S.marks=kind==='side'?sideFromWheels(S.base,S.wheels?.back||[w*.77,h*.62],S.wheels?.front||[w*.23,h*.62]).map(p=>[clamp(p[0]/w,0,1),clamp(p[1]/h,0,1)]):guessMarks(S.lamps,w,h,kind==='photo'&&tall);
     straighten(kind);view?.turn(FACE[kind]);
   }
   let redrawPhoto=()=>{};
+  /** Przełącznik do porównania: bryła z obrysu albo ogólne nadwozie. */
+  function moldSwitch(){
+    const g=make('div'),b=btn('Kształt z obrysu (próba)',()=>{own.mold=!own.mold;own.shape=null;for(const k of SHOTS)if(shots[k].source){shots[k].fit=null;straighten(k,false)}for(const k of SHOTS)if(shots[k].source)straighten(k,false);rebuild();redrawPhoto()},'wide switch');
+    b.setAttribute('role','switch');b.setAttribute('aria-checked',!!own.mold);const lost=SHOTS.some(k=>files[k]&&!shots[k].source);b.disabled=lost;
+    g.append(b,make('p','',lost?'Żeby zmienić kształt, wybierz zdjęcia jeszcze raz.':['pickup','van'].includes(own.body)?'Działa dla aut osobowych.':shots.side.source&&own.mold&&!shots.side.fit?'Nie udało się odczytać obrysu z boku. Popraw kropki albo zrób zdjęcie na spokojniejszym tle.':'Bryła auta powstaje z linii, którą aplikacja widzi na zdjęciach. Najwięcej daje zdjęcie z boku. Zielona linia to odczytany obrys.'));return g;
+  }
   function lamps(place){
     const wrap=make('div','quad'),img=make('canvas'),a=make('div','lamp'),b=make('div','lamp'),grip=make('button','grip');img.width=files.photo.width;img.height=files.photo.height;img.getContext('2d').drawImage(files.photo,0,0);grip.type='button';grip.setAttribute('aria-label','Rozmiar światła');wrap.append(img,b,a,grip);
     // lampa opisana od środka auta; prawa jest wzorem, lewa odbiciem
@@ -123,7 +143,7 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
   function stepPhoto(){
     const place=make('div'),state=make('div');const redraw=()=>{body.textContent='';stepPhoto()};
     const more=make('div'),find=make('a','wide pick','Znajdź model mojego auta');find.href='https://sketchfab.com/search?features=downloadable&type=models&q='+encodeURIComponent(own.name||'samochód');find.target='_blank';find.rel='noopener noreferrer';more.append(make('h3','','Dokładny model 3D (GLB)'),make('p','','Tak auto wygląda najbardziej jak prawdziwe. Model zastąpi całe auto, a zbyt dokładny sam się odchudzi. Limit to 160 MB. Używaj tylko takiego, do którego masz prawo.'),...(files.glb?[]:[find]),
-      file(files.glb?'Wybierz inny plik':'Wybierz plik','',async f=>{const bad=t=>Object.assign(Error(t),{plain:t});if(f.size>GLB_RAW)throw bad('Plik jest za duży, limit to 160 MB');const buf=await f.arrayBuffer();let scene,slimmed=null;try{scene=await readGlb(buf,true)}catch(e){throw bad(/draco|meshopt|ktx2/i.test(e.message)?'Ten model jest skompresowany. Zapisz go bez kompresji i spróbuj jeszcze raz.':/^(To nie|Potrzebny|Plik|W pliku|Model ma)/.test(e.message)?e.message:'Nie udało się odczytać modelu')}let ready=buf;try{const {slim}=await import('./mojeauto-slim.js?v=81');slimmed=await slim(scene,{len:own.len/1000,credit:scene.userData.credit||null,say:tell});if(slimmed.buf.byteLength>GLB_MAX)throw Error('po odchudzeniu nadal za duży');free(scene);ready=slimmed.buf;scene=await readGlb(ready)}
+      file(files.glb?'Wybierz inny plik':'Wybierz plik','',async f=>{const bad=t=>Object.assign(Error(t),{plain:t});if(f.size>GLB_RAW)throw bad('Plik jest za duży, limit to 160 MB');const buf=await f.arrayBuffer();let scene,slimmed=null;try{scene=await readGlb(buf,true)}catch(e){throw bad(/draco|meshopt|ktx2/i.test(e.message)?'Ten model jest skompresowany. Zapisz go bez kompresji i spróbuj jeszcze raz.':/^(To nie|Potrzebny|Plik|W pliku|Model ma)/.test(e.message)?e.message:'Nie udało się odczytać modelu')}let ready=buf;try{const {slim}=await import('./mojeauto-slim.js?v=82');slimmed=await slim(scene,{len:own.len/1000,credit:scene.userData.credit||null,say:tell});if(slimmed.buf.byteLength>GLB_MAX)throw Error('po odchudzeniu nadal za duży');free(scene);ready=slimmed.buf;scene=await readGlb(ready)}
         catch(e){console.warn('[moje auto] odchudzanie',e);if(gone)return;if(buf.byteLength>GLB_MAX)throw bad('Nie udało się odchudzić tego modelu. Spróbuj z innym.');scene=await readGlb(buf);slimmed=null}
         if(gone)return;tell(slimmed&&slimmed.from>slimmed.tris*1.1?`Gotowe. Model ma teraz ${Math.round(slimmed.tris/1000)} zamiast ${Math.round(slimmed.from/1000)} tys. trójkątów.`:'');
         files.glb=scene;files.glbRaw={buf:ready,type:'model/gltf-binary'};dirty.add('glb');const z=new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());own.turn=z.x>z.z?1:0;own.repaint=false;rebuild();redraw()}));
@@ -131,7 +151,7 @@ export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
     body.append(more);
     redrawPhoto=redraw;const NAMES=[['photo','Tył'],['side','Bok'],['nose','Przód']],HOW={photo:'Stań prosto za autem, 4 do 5 metrów dalej, z telefonem na wysokości klapy.',side:'Stań na wprost środka auta, jak najdalej się da, z telefonem na wysokości klamek. Całe auto ma być w kadrze. Drugi bok powstanie jako odbicie.',nose:'Stań prosto przed autem, 4 do 5 metrów dalej, z telefonem na wysokości maski.'};
     body.append(make('h3','','Zdjęcia auta dookoła'),make('p','','Gdy nie masz modelu 3D. Z trzech zdjęć powstanie całe auto. Najlepiej w pochmurny dzień, bez słońca i odbić.'),chips(NAMES.map(([k,n])=>[k,files[k]?n+' ✓':n]),shot,k=>{shot=k;view?.turn(FACE[k]);redraw()},'Strona auta'),make('p','',HOW[shot]),
-      file(files[shot]?'Wybierz inne zdjęcie':'Zrób albo wybierz zdjęcie','image/*',async f=>{const kind=shot,c=await toCanvas(await f.arrayBuffer(),f.type,1600);if(gone)return;take(kind,c);redraw()}),place);
+      moldSwitch(),file(files[shot]?'Wybierz inne zdjęcie':'Zrób albo wybierz zdjęcie','image/*',async f=>{const kind=shot,c=await toCanvas(await f.arrayBuffer(),f.type,1600);if(gone)return;take(kind,c);redraw()}),place);
     if(shots[shot].source)corners(place);
     if(files[shot]){if(shot==='photo'){const on=!!own.lamp,sw=btn('Pokażę światła na zdjęciu',()=>{own.lamp=own.lamp?null:{x0:.62,x1:.97,y0:.42,y1:.54};rebuild();redraw()},'wide switch');sw.setAttribute('role','switch');sw.setAttribute('aria-checked',on);body.append(sw);if(on)lamps(body);else body.append(make('p','','Teraz światła są tam, gdzie w modelu nadwozia. Włącz, jeśli na Twoim aucie są w innym miejscu.'))}
       body.append(btn('Usuń to zdjęcie',()=>{files[shot]=null;dirty.add(shot);shots[shot]={};if(shot==='photo')own.lamp=null;rebuild();redraw()},'wide bad'))}

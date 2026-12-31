@@ -346,3 +346,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Trzy zdjęcia: tył, bok (drugi bok to odbicie) i przód. `wearPhoto` składa je w jednym shaderze: najpierw ściany tylna i przednia, potem boki według kierunku powierzchni; czego nie ma na zdjęciach (dach, maska), ma kolor lakieru.
 - Bok: `findTyres` szuka dwóch opon o znanym stosunku rozstawu osi do promienia, `sideFromWheels` rozstawia od nich resztę kropek. Bok i przód dostają odcień tyłu (`matchGain`).
 - IndexedDB: `photo` (tył), `side`, `nose`. Flagi o tych samych nazwach w `own`.
+
+## Wersja 82: bryła z obrysu (próba)
+
+- `mojeauto-ksztalt.js`: `traceEdge` szuka krawędzi auta wzdłuż przybliżonego obrysu (kontrast + zgodność z lakierem, programowanie dynamiczne), `sideShape` zamienia obrys boku na linię maski, szyb, dachu i klapy, `faceShape` daje przekrój z tyłu i przodu, `reshape` podmienia krzywe w opisie nadwozia. Długość, wysokość i rozstaw osi zawsze z danych auta.
+- Zapis: `own.mold` (przełącznik) i `own.shape`. Pickup i furgon zostają bez zmian. Gdy obrys nie pasuje do wymiarów, zostaje zwykłe nadwozie.
+- Ograniczenia: obrys nie pokazuje wgłębień ani kształtu widzianego z góry (zaokrąglenie narożników jest z nadwozia bazowego).

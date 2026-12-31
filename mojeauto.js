@@ -108,6 +108,7 @@ export function findModels(query,limit=6){
 }
 export const years=m=>m.to?`${m.from}–${m.to}`:`od ${m.from}`;
 
+import {cleanShape} from './mojeauto-ksztalt.js?v=82';
 /* ---------- zapis ---------- */
 export const WHEELS=[['twin5','Podwójne ramiona'],['five','Pięć ramion'],['multi','Wieloramienne'],['y10','Ramiona Y'],['aero','Pełne, aero'],['steel','Stalowe']];
 export const RIMS=[['Srebrne','#8b9197'],['Grafitowe','#4a4e53'],['Czarne','#17181a'],['Białe','#d9dbdc'],['Miedziane','#8a6242']];
@@ -128,11 +129,11 @@ export function cleanOwn(v){
   ['len','width','height','base'].forEach((k,i)=>{o[k]=num(v[k],LIMITS[k],d[i])});o.base=Math.min(o.base,o.len-1000);
   o.paint=hex(v.paint)||'#8f979f';o.plate=cleanPlate(v.plate);o.text=line(v.text,14).trimEnd();
   o.wheel=WHEELS.some(w=>w[0]===v.wheel)?v.wheel:'multi';o.rim=hex(v.rim)||RIMS[0][1];o.tint=v.tint===true;
-  o.photo=v.photo===true;o.side=v.side===true;o.nose=v.nose===true;o.lamp=cleanLamp(v.lamp);o.glb=v.glb===true;o.repaint=v.repaint===true;o.turn=Number.isInteger(v.turn)?((v.turn%4)+4)%4:0;
+  o.photo=v.photo===true;o.side=v.side===true;o.nose=v.nose===true;o.lamp=cleanLamp(v.lamp);o.glb=v.glb===true;o.repaint=v.repaint===true;o.mold=v.mold!==false;o.shape=o.mold?cleanShape(v.shape):null;o.turn=Number.isInteger(v.turn)?((v.turn%4)+4)%4:0;
   o.stamp=typeof v.stamp==='number'&&Number.isFinite(v.stamp)?v.stamp:0;return o;
 }
 /** Opis dla budowniczego: wymiary w metrach. Bez znaku marki; napis na klapie tylko własny. */
-export const ownSpec=o=>({body:o.body,dims:{len:o.len/1000,width:o.width/1000,height:o.height/1000,base:o.base/1000},paint:o.paint,rimPaint:o.rim,wheel:o.wheel,plate:o.plate,text:o.text,tint:o.tint,emblem:false});
+export const ownSpec=o=>({body:o.body,dims:{len:o.len/1000,width:o.width/1000,height:o.height/1000,base:o.base/1000},paint:o.paint,rimPaint:o.rim,wheel:o.wheel,plate:o.plate,text:o.text,tint:o.tint,emblem:false,shape:o.shape||null});
 
 /* ---------- wymiary → opis nadwozia ---------- */
 export const noseBulge=.075,tailBulge=S=>S.panel||S.bed?.022:.07;
@@ -220,10 +221,10 @@ export function guessMarks(lamps,w,h,tall=false){
   return [at(-T[0][0],T[0][1]),...T.map(([x,y])=>at(x,y)),at(-T[3][0],T[3][1]),at(-T[2][0],T[2][1]),at(-T[1][0],T[1][1])];
 }
 /** Tył auta ze zdjęcia ułożony na prostokącie modelu: osiem punktów trafia dokładnie na swoje miejsca, a wszystko poza autem dostaje kolor lakieru. marks w pikselach źródła, model w ułamkach. */
-export function unwrap(src,sw,sh,marks,model,w,h,fill,{ring:order=[0,1,3,4,5,6],gain=[1,1,1]}={}){
+export function unwrap(src,sw,sh,marks,model,w,h,fill,{ring:order=[0,1,3,4,5,6],gain=[1,1,1],poly=null}={}){
   const f=spline(model.map(p=>[p[0]*w/h,p[1]]),marks),out=new Uint8ClampedArray(w*h*4);if(!f)return out;
   // obrys bez rogów szyby, bo te leżą wewnątrz auta; dach jest lekko wypukły
-  const [a,b]=marks,up=(b[0]-a[0])*.045,[,,...more]=order,ring=[a,[(a[0]*3+b[0])/4,(a[1]*3+b[1])/4-up*.8],[(a[0]+b[0])/2,(a[1]+b[1])/2-up],[(a[0]+b[0]*3)/4,(a[1]+b[1]*3)/4-up*.8],b,...more.map(i=>marks[i])],xs=marks.map(p=>p[0]),soft=(Math.max(...xs)-Math.min(...xs))*.012;
+  const [a,b]=marks,up=(b[0]-a[0])*.045,[,,...more]=order,ring=poly||[a,[(a[0]*3+b[0])/4,(a[1]*3+b[1])/4-up*.8],[(a[0]+b[0])/2,(a[1]+b[1])/2-up],[(a[0]+b[0]*3)/4,(a[1]+b[1]*3)/4-up*.8],b,...more.map(i=>marks[i])],xs=marks.map(p=>p[0]),soft=(Math.max(...xs)-Math.min(...xs))*.012;
   const inside=(x,y)=>{let s=1e9,q=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],r=ring[j],dx=r[0]-p[0],dy=r[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1)));s=Math.min(s,Math.hypot(x-p[0]-dx*t,y-p[1]-dy*t));if((p[1]>y)!==(r[1]>y)&&x<dx*(y-p[1])/dy+p[0])q=!q}return q?s:-s};
   const step=8,gw=Math.ceil(w/step)+1,gh=Math.ceil(h/step)+1,grid=new Float32Array(gw*gh*2); // przekształcenie co 8 punktów, między nimi prosto
   for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const p=f(x*step/h,y*step/h);grid.set(p,(y*gw+x)*2)}
