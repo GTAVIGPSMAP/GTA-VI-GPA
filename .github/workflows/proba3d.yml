@@ -1,0 +1,22 @@
+# Próba: czy otwarty model TRELLIS.2 (MIT) na darmowych kartach Hugging Face zrobi dobre auto ze zdjęcia. Zdjęcie testowe jest z Wikimedia Commons.
+name: proba3d
+on:
+  workflow_dispatch:
+    inputs:
+      krok: { description: api albo model, default: api }
+      przestrzen: { description: Space, default: microsoft/TRELLIS.2 }
+      szukaj: { description: Zapytanie do Commons, default: "Skoda Octavia IV facelift 2024 rear" }
+      plik: { description: Dokładna nazwa pliku z Commons, default: "" }
+permissions: { contents: write }
+jobs:
+  proba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q gradio_client requests pillow && python scripts/proba3d.py
+        env: { KROK: "${{ inputs.krok }}", SPACE: "${{ inputs.przestrzen }}", SZUKAJ: "${{ inputs.szukaj }}", PLIK: "${{ inputs.plik }}" }
+      - if: always()
+        run: |
+          [ -d out ] && cd out && git init -q -b proba3d && git config user.name proba && git config user.email proba@users.noreply.github.com && git add -A && git commit -qm proba && git push -qf "https://x-access-token:${T}@github.com/${GITHUB_REPOSITORY}" proba3d || true
+        env: { T: "${{ github.token }}" }
