@@ -369,3 +369,6 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 
 - Przestrzeń TRELLIS rezerwuje 120 s GPU na model, a bez logowania limit to 2 minuty na dobę na adres IP, więc wychodzi jeden model na sieć. We własnej przestrzeni ustawić `@spaces.GPU(duration=60)`: model liczy się ok. 40 s.
 - Token Hugging Face (`navHf` w localStorage, fine-grained bez uprawnień) przełącza na limit konta.
+
+## v86: światła we wgranym modelu
+Materiały GLB o nazwach `swiatlo_tyl`, `swiatlo_stop`, `swiatlo_lewe`, `swiatlo_prawe`, `swiatlo_cofania`, `swiatlo_przod` świecą same (pozycyjne, stop, kierunkowskazy), a poświata siada na lampach modelu. Bez tych nazw zostaje sama poświata w typowym miejscu. Lakier wgranego auta ma nocą tyle samo odbić co auta z garażu.

@@ -1,8 +1,8 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=85';
-import {makeRide} from './rides3d.js?v=85';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=85';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=86';
+import {makeRide} from './rides3d.js?v=86';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=86';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęć: tył, bok (drugi jest odbiciem) i przód, każde tylko na powierzchniach zwróconych w jego stronę, miękko na brzegach.
@@ -59,6 +59,8 @@ export async function readGlb(buf,raw=false){
   const kept=g.scene.userData.credit||g.scene.children[0]?.userData.credit;if(kept)g.scene.userData.credit=kept;
   return g.scene;
 }
+/** Nazwy materiałów, które w modelu są światłami. */
+const LAMPS={swiatlo_tyl:'tail',swiatlo_stop:'stop',swiatlo_lewe:'left',swiatlo_prawe:'right',swiatlo_cofania:'reverse',swiatlo_przod:'head'};
 /** Auto z modelu: środek w osi, dół na ziemi, długość jak w ustawieniach. Światła to same poświaty, bo nie wiemy, gdzie model ma lampy. */
 export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false}={}){
   const car=new THREE.Group(),body=new THREE.Group(),fit=new THREE.Group(),inner=scene.clone(true);car.add(body);body.add(fit);fit.add(inner);
@@ -72,13 +74,20 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false}={})
   const found=hubs.length===4?hubs:findWheels(nodes,{min:b.min.toArray(),max:b.max.toArray()}),wheels=[];let radius=.33;
   if(found){radius=found.reduce((a,w)=>a+w.r,0)/4;for(const w of found){const steer=new THREE.Group(),spin=new THREE.Group();steer.position.set(...w.c);steer.add(spin);car.add(steer);steer.updateMatrixWorld(true);
     const own=w.ids.map(i=>byId.get(i)),tops=own.filter(o=>{for(let p=o.parent;p;p=p.parent)if(own.includes(p))return false;return true});for(const o of tops)spin.attach(o);wheels.push({steer,spin,front:w.c[2]<0})}}
-  const lamp=()=>new THREE.MeshStandardMaterial(),L={tail:lamp(),stop:lamp(),left:lamp(),right:lamp(),reverse:lamp(),head:lamp()},glow=glowTexture(),x=s.x*.36,y=Math.min(s.y*.56,1.1),z=s.z/2+.05;
+  const lamp=()=>new THREE.MeshStandardMaterial(),L={tail:lamp(),stop:lamp(),left:lamp(),right:lamp(),reverse:lamp(),head:lamp()};
+  // model z nazwanymi światłami (materiał „swiatlo_stop” itd.) świeci własnymi lampami, nie tylko poświatą
+  const own={};inner.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const k=LAMPS[o.material.name];if(k)o.material=L[k]=own[k]??=o.material});
+  const glow=glowTexture(),at=new THREE.Box3();if(own.tail)inner.traverse(o=>{if(o.material===own.tail)at.expandByObject(o)});
+  // poświata siedzi na lampach modelu, a gdy ich nie znamy, w typowym miejscu
+  const known=!at.isEmpty(),x=known?at.max.x*.74:s.x*.36,y=known?(at.min.y+at.max.y)/2:Math.min(s.y*.56,1.1),z=known?at.max.z+.06:s.z/2+.05;
   const halo=(color,px,py,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glow,color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));m.position.set(px,py,z);body.add(m);return m};
   const H={tail:[-x,x].map(v=>halo('#c01020',v,y,.7,.3)),stop:[-x,x].map(v=>halo('#ff2418',v,y,.95,.5)),left:[halo('#ff9a20',-x*1.15,y,.6,.42)],right:[halo('#ff9a20',x*1.15,y,.6,.42)],reverse:[-.4,.4].map(v=>halo('#e8f0ff',v,y*.5,.5,.3))};
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(s.x*1.65,len*1.3),new THREE.MeshBasicMaterial({map:shadowTexture(),transparent:true,opacity:.85,depthWrite:false,fog:false,toneMapped:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.075;shadow.renderOrder=-1;car.add(shadow);
   const beam=makeBeam();beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-len/2-17);car.add(beam);car.traverse(o=>{o.frustumCulled=false});
   const M={paint:new THREE.MeshPhysicalMaterial({color:paint}),glass:new THREE.MeshPhysicalMaterial()},rig=carRig({car,body,M,L,H,wheels,shadow,beam,radius});
-  return {...rig,setPaint(c){if(repaint)for(const m of coat)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length};
+  // lakier z modelu ma nocą tyle samo odbić co nasze auta, inaczej byłby czarną plamą
+  const update=s=>{rig.update(s);for(const m of coat)m.envMapIntensity=M.paint.envMapIntensity};
+  return {...rig,update,setPaint(c){if(repaint)for(const m of coat)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length};
 }
 
 /** Tylna ściana nadwozia dla zdjęcia: wymiary i punkty dopasowania. */
