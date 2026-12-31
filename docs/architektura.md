@@ -386,3 +386,8 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Felgi: `makeWheel` z `rides3d.js` w miejscu koła z modelu, ten sam promień i szerokość. Sam kolor felgi zmienia materiały wybrane przez `isRim`.
 - Tablica: napis pojawia się, gdy model ma materiał `tablica`.
 - Modeli z plików użytkowników nie dodajemy do repozytorium bez sprawdzonego pochodzenia.
+
+## v90: auto w linku i wspólne światła
+- `autolink.js`: `mapbox.html#auto=…` niesie same ustawienia wyglądu (base64url, bez serwera). Tablica, zdjęcia, kształt ze zdjęć i pliki GLB nie trafiają do linku. Odczyt przechodzi przez `cleanOwn`.
+- Auto z linku siedzi w `navGaraz.gift`, osobno od `own`, i działa bez PRO razem ze zmianą koloru.
+- `swiatla.js`: płynący kierunkowskaz, pasek pozycyjny i powitanie dla `car.js`, `rides3d.js` i wgranych modeli. Pickup, van i auta ze zdjęciem tyłu migają zwykłą lampą.

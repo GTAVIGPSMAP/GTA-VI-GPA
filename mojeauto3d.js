@@ -1,8 +1,9 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=89';
-import {makeRide,makeWheel,plateTexture} from './rides3d.js?v=89';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=89';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=90';
+import {flowing,lightShow} from './swiatla.js?v=90';
+import {makeRide,makeWheel,plateTexture} from './rides3d.js?v=90';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=90';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęć: tył, bok (drugi jest odbiciem) i przód, każde tylko na powierzchniach zwróconych w jego stronę, miękko na brzegach.
@@ -59,30 +60,6 @@ export async function readGlb(buf,raw=false){
   const kept=g.scene.userData.credit||g.scene.children[0]?.userData.credit;if(kept)g.scene.userData.credit=kept;
   return g.scene;
 }
-/** Kierunkowskaz, który płynie od środka auta na zewnątrz i gaśnie naraz. meshes: części tylnej lampy i lusterka jednej strony. Zwraca funkcję (dt, świeci). */
-function flowing(mat,meshes,strength=1){
-  const v=new THREE.Vector3(),pts=[];let a=1e9,b=-1e9;
-  for(const o of meshes){const P=o.geometry.attributes.position,q=[];for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);const back=v.z>0,x=Math.abs(v.x);q.push(back?x:-1);if(back){a=Math.min(a,x);b=Math.max(b,x)}}pts.push(q)}
-  meshes.forEach((o,i)=>{o.geometry=o.geometry.clone();o.geometry.setAttribute('fala',new THREE.BufferAttribute(Float32Array.from(pts[i],x=>x<0?-1:(x-a)/Math.max(.01,b-a)),1));o.renderOrder=6});
-  // zgaszony jest niewidoczny pod kloszem, zapalony rysuje się na nim, więc czerwone szkło nie zmienia bursztynu
-  const at={value:-5};Object.assign(mat,{transparent:true,depthWrite:false,toneMapped:false});
-  mat.onBeforeCompile=s=>{s.uniforms.uFala=at;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fala;varying float vFala;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFala=fala;')
-      .replace('#include <project_vertex>','#include <project_vertex>\n{ vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.0-.16*step(-.5,fala)/max(1.0,length(mvPosition.xyz))),1.0);gl_Position.z=q.z/q.w*gl_Position.w; } // segmenty leżą głębiej niż reszta lampy, więc głębię liczymy 16 cm bliżej');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFala;varying float vFala;').replace('#include <opaque_fragment>',`#include <opaque_fragment>
-{ float k=1.0-smoothstep(uFala-.12,uFala,vFala);if(k<.01)discard;gl_FragColor=vec4(1.0,${strength<1?'.34,.015':'.62,.14'},k*${strength.toFixed(2)}); }`)};
-  mat.customProgramCacheKey=()=>'fala'+strength;let t=0;return (dt,on)=>{t=on?t+dt:0;at.value=on?Math.min(1.15,.12+t/FLOW*1.03):-5};
-}
-/** Pasek pozycyjny, który przy powitaniu zapala się od zewnątrz do środka. Zwraca funkcję (ile 0–1). */
-function filling(mat,meshes){
-  const v=new THREE.Vector3(),all=[];let a=1e9,b=-1e9;for(const o of meshes){const P=o.geometry.attributes.position,q=new Float32Array(P.count);for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);q[i]=Math.abs(v.x);a=Math.min(a,q[i]);b=Math.max(b,q[i])}all.push(q)}
-  meshes.forEach((o,i)=>{o.geometry=o.geometry.clone();o.geometry.setAttribute('fala',new THREE.BufferAttribute(all[i].map(x=>(b-x)/Math.max(.01,b-a)),1))});const at={value:1.2};
-  mat.onBeforeCompile=s=>{s.uniforms.uFala=at;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fala;varying float vFala;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFala=fala;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFala;varying float vFala;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=1.0-smoothstep(uFala-.2,uFala,vFala);')};
-  mat.customProgramCacheKey=()=>'pasek';return k=>{at.value=k*1.2};
-}
-/* powitanie świateł raz na otwarcie strony, czasy zmierzone na nagraniu prawdziwej lampy: dwa przeloty kierunkowskazów, potem pasek od zewnątrz do środka */
-let greeted=false;const HELLO={wait:1.5,flash:[[0,.29],[.53,.82]],fill:[1.15,1.95],hold:3.4,end:4.2};
-const FLOW=.2; // s, tyle trwa przelot przez lampę; potem całość świeci do końca mignięcia
 /** Nazwy materiałów, które w modelu są światłami. */
 const LAMPS={swiatlo_tyl:'tail',swiatlo_stop:'stop',swiatlo_lewe:'left',swiatlo_prawe:'right',swiatlo_cofania:'reverse',swiatlo_przod:'head'},GLOWS={poswiata_lewa:'left',poswiata_prawa:'right'};
 /** Czy ten materiał koła to felga: po nazwie, a bez niej metal, który nie jest tarczą ani oponą. */
@@ -119,7 +96,7 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false,whee
   const glow=glowTexture(),at=new THREE.Box3();if(own.tail)inner.traverse(o=>{if(o.material===own.tail)at.expandByObject(o)});
   const flow={};for(const d of ['left','right'])if(own[d]){const q=[];inner.traverse(o=>{if(o.material===own[d])q.push(o)});flow[d]=[flowing(own[d],q)]}
   for(const n in GLOWS){const q=[];inner.traverse(o=>{if(o.isMesh&&o.material.name===n)q.push(o)});if(q.length){const m=q[0].material;for(const o of q)o.material=m;(flow[GLOWS[n]]??=[]).push(flowing(m,q,.8))}}
-  let fill=null;if(own.tail){const q=[];inner.traverse(o=>{if(o.material===own.tail)q.push(o)});fill=filling(own.tail,q)}
+  const tails=[];if(own.tail)inner.traverse(o=>{if(o.material===own.tail)tails.push(o)});
   // poświata siedzi na lampach modelu, a gdy ich nie znamy, w typowym miejscu
   const known=!at.isEmpty(),x=known?at.max.x*.74:s.x*.36,y=known?(at.min.y+at.max.y)/2:Math.min(s.y*.56,1.1),z=known?at.max.z+.06:s.z/2+.05;
   const halo=(color,px,py,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glow,color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));m.position.set(px,py,z);body.add(m);return m};
@@ -129,17 +106,8 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false,whee
   const beam=makeBeam();beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-len/2-17);car.add(beam);car.traverse(o=>{o.frustumCulled=false});
   const M={paint:new THREE.MeshPhysicalMaterial({color:paint}),glass:new THREE.MeshPhysicalMaterial()},rig=carRig({car,body,M,L,H,wheels,shadow,beam,radius});
   // lakier z modelu ma nocą tyle samo odbić co nasze auta, inaczej byłby czarną plamą
-  let hello=-HELLO.wait;const update=s=>{rig.update(s);let both=false;
-    if(fill){own.tail.emissive.set('#ff2c18');const base=own.tail.emissiveIntensity*2.6; // pasek LED jest dużo jaśniejszy niż zwykła żarówka
-      own.tail.emissiveIntensity=base;
-      if(!greeted&&(s.speed>2||s.signal))greeted=true;
-      if(!greeted){hello+=Math.min(s.dt,.1);both=HELLO.flash.some(([a,b])=>hello>=a&&hello<b);const [a,b]=HELLO.fill,back=THREE.MathUtils.smoothstep(hello,HELLO.hold,HELLO.end);
-        if(hello>=0){own.tail.emissiveIntensity=hello<a?0:1.9+(base-1.9)*back;fill(hello<a?0:Math.min(1,(hello-a)/(b-a)))}if(hello>=HELLO.end){greeted=true;fill(1)}}
-      else if(hello<HELLO.end){hello=HELLO.end;fill(1)}
-      if(both)for(const d of ['left','right'])H[d][0].material.opacity=.4;
-      for(const h of H.tail)h.material.opacity=Math.min(.3,own.tail.emissiveIntensity*.16)}
-    for(const d in flow)for(const f of flow[d])f(s.dt,both||s.signal===d&&s.blink);for(const m of coat)m.envMapIntensity=M.paint.envMapIntensity};
-  return {...rig,update,greeting:()=>!!fill&&!greeted,setPaint(c){if(repaint)for(const m of coat)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length,plated:named};
+  const show=lightShow(rig,{tail:own.tail,tails,H,flow,gain:2.6,strip:true}),update=s=>{show.update(s);for(const m of coat)m.envMapIntensity=M.paint.envMapIntensity};
+  return {...show,update,setPaint(c){if(repaint)for(const m of coat)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length,plated:named};
 }
 
 /** Tylna ściana nadwozia dla zdjęcia: wymiary i punkty dopasowania. */

@@ -1,6 +1,7 @@
 // Auto gracza: autorska bryła sportowego sedana (bez wzorowania na konkretnej marce).
 // Przód to -z, jednostki: metry. Geometria jest scalana według materiału, więc całe auto to ok. 20 rysowań.
 import * as THREE from 'three';
+import {lightShow,flowStrips} from './swiatla.js?v=90';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /** Gładka krzywa przez punkty [[z,wartość]...] (monotoniczna, bez przestrzeleń). */
 export function curve(points){
@@ -171,10 +172,11 @@ export function makeCar({paint='#8f979f'}={}){
   const light=(m,...g)=>{const o=new THREE.Mesh(merge(g),L[m]);body.add(o);return o};
   put('gloss');
   body.add(new THREE.Mesh(merge(both(k=>rear(k,.3,.868,.785,.905,.004))),M.gloss)); // ciemny klosz
-  light('tail',...both(k=>rear(k,.32,.862,.876,.894,.012)),...both(k=>rear(k,.32,.4,.8,.876,.012)));          // cienka linia pozycyjna
+  body.add(new THREE.Mesh(merge(both(k=>rear(k,.625,.862,.803,.862,.012))),lamp('#6b3a08')));const flow=flowStrips(body,rear(-1,.42,.862,.803,.84,.014),rear(1,.42,.862,.803,.84,.014));
+  const tails=[light('tail',...both(k=>rear(k,.32,.862,.876,.894,.012)),...both(k=>rear(k,.32,.4,.8,.876,.012)))];          // cienka linia pozycyjna
   light('stop',...both(k=>rear(k,.42,.6,.803,.862,.012)),at(new THREE.BoxGeometry(.34,.014,.02),0,1.235,1.47)); // stop + trzecie światło za szybą
-  light('left',rear(-1,.625,.862,.803,.862,.012),at(new THREE.BoxGeometry(.12,.03,.05),-.72,.55,-2.2));
-  light('right',rear(1,.625,.862,.803,.862,.012),at(new THREE.BoxGeometry(.12,.03,.05),.72,.55,-2.2));
+  light('left',at(new THREE.BoxGeometry(.12,.03,.05),-.72,.55,-2.2));
+  light('right',at(new THREE.BoxGeometry(.12,.03,.05),.72,.55,-2.2));
   light('reverse',...[1,-1].map(k=>at(new THREE.BoxGeometry(.13,.028,.02),k*.42,.525,2.385)));
   light('head',...both(k=>sheet(10,2,(u,t)=>{const x=.46+u*.36,z=-2.345+Math.max(0,x-.6)*.85;return [k*x,.605+t*.055+u*.03,z]})));
   const glowTex=glowTexture(),halo=(color,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glowTex,color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));m.position.set(x,y,z);body.add(m);return m};
@@ -200,7 +202,7 @@ export function makeCar({paint='#8f979f'}={}){
   beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-2.2-17);car.add(beam);
   car.traverse(o=>{o.frustumCulled=false});
 
-  return carRig({car,body,M,L,H,wheels,shadow,beam});
+  return lightShow(carRig({car,body,M,L,H,wheels,shadow,beam}),{tail:L.tail,tails,H,flow});
 }
 /** Wspólne zachowanie każdego auta: światła, koła, przechyły, lakier w deszczu. */
 export function carRig({car,body,M,L,H,wheels,shadow,beam,radius=AR,rough=.34,metal=.55}){

@@ -1,9 +1,10 @@
 // Modele z garażu: jeden budowniczy, wiele nadwozi. Wszystkie bryły i marki są wymyślone na potrzeby tej aplikacji.
 // Przód to -z, metry. Kształt opisują krzywe wzdłuż auta (szerokość, maska, linia okien, próg, dach), reszta to detale nakładane na te powierzchnie.
 import * as THREE from 'three';
-import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=89';
-import {fitSpec} from './mojeauto.js?v=89';
-import {reshape} from './mojeauto-ksztalt.js?v=89';
+import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=90';
+import {lightShow,flowStrips} from './swiatla.js?v=90';
+import {fitSpec} from './mojeauto.js?v=90';
+import {reshape} from './mojeauto-ksztalt.js?v=90';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),box=(w,h,d,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz),pair=f=>[f(1),f(-1)];
 const cyl=(r1,r2,h,n,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.CylinderGeometry(r1,r2,h,n),x,y,z,rx,ry,rz);
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
@@ -204,7 +205,7 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
   if(S.lightbar)put('gloss',box(1.02,.05,.07,0,top(zA+.1)+.05,zA+.1));
 
   /* ---------- przód ---------- */
-  const lamp=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:0,roughness:.2,metalness:0,side:THREE.DoubleSide}),L={tail:lamp('#5a070e'),stop:lamp('#61080d'),left:lamp('#7a430a'),right:lamp('#7a430a'),reverse:lamp('#a8adb2'),head:lamp('#d2dbe4')},lit={},light=(m,...g)=>(lit[m]??=[]).push(...g.flat());
+  const lamp=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:0,roughness:.2,metalness:0,side:THREE.DoubleSide}),L={tail:lamp('#5a070e'),stop:lamp('#61080d'),left:lamp('#7a430a'),right:lamp('#7a430a'),reverse:lamp('#a8adb2'),head:lamp('#d2dbe4'),klosz:lamp('#7a430a')},lit={},light=(m,...g)=>(lit[m]??=[]).push(...g.flat());
   const fy=sill(Z0)+.06,fh=deck(Z0)-fy,fx=half(Z0),hy=fy+fh*(S.front==='round'?.62:.74),lens=(x,y,r=.034)=>pair(k=>at(new THREE.SphereGeometry(r,14,10),k*x,y,face(-1,x)+.004-relief(-1,x,y),0,0,0,[1,1,.55]));
   if(nose);else if(S.grille==='closed'){wide('gloss',-1,fx*.8,fy,fy+fh*.2,.008)}
   else{const gx=fx*({mesh:.62,bars:.6,wide:.86,bold:.72}[S.grille]),gy0=fy+fh*(S.grille==='wide'?.05:.3),gy1=fy+fh*(S.grille==='wide'?.42:.8);wide('gloss',-1,gx,gy0,gy1,.006,0,.92);
@@ -233,14 +234,16 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
     tail.side={z0:Z0-.12,z1:Z1+.12,x:wide1+.012,marks:[[zA,top(zA)],[zB,top(zB)],[Z1,Math.max(deck(Z1),belt(Z1))],[Z1,ry0],[AX[1],AY],[AX[0],AY],[Z0,fy-.02],[cz0+.05,deck(cz0)+.02],[Z0,deck(Z0)],[(zB+cz1)/2,Math.max(top((zB+cz1)/2),deck((zB+cz1)/2))]]};
     {const line=[[Z0-.05,fy-.02],[Z0-.07,(fy+deck(Z0))/2],[Z0-.02,deck(Z0)]];for(let i=1;i<=12;i++){const z=Z0+(cz0-Z0)*i/12;line.push([z,deck(z)+.02])}for(let i=1;i<=22;i++){const z=cz0+(cz1-cz0)*i/22;line.push([z,Math.max(top(z),deck(z)+.02)])}for(let i=1;i<=4;i++){const z=cz1+(Z1-cz1)*i/4;line.push([z,deck(z)+.02])}line.push([Z1+.065,(ry0+deck(Z1))/2+.1],[Z1+.05,ry0]);tail.side.line=line;tail.S=S}
     tail.nose={z:zA+.12,deck:deck(cz0)-.02,marks:[[roofHalf(zA),top(zA)-.03],cabin(cz0+.1,.3),[half(Z0+.2),hy],[fx,fy-.02]]}}
-  if(RT==='bar'){put('gloss',pair(k=>P(k,0,rw,ly-.055,ly+.05,.008)));light('tail',pair(k=>P(k,0,rw-.01,ly+.028,ly+.04,.014)),pair(k=>[0,1,2].map(i=>P(k,rx*.62+i*.075,rx*.62+i*.075+.012,ly-.04,ly+.03,.014))).flat());light('stop',pair(k=>P(k,rx*.64+.02,rx*.9,ly-.04,ly-.004,.013)));light('left',[P(-1,rx*.93,rw-.01,ly-.04,ly+.012,.014)]);light('right',[P(1,rx*.93,rw-.01,ly-.04,ly+.012,.014)])}
-  if(RT==='blocks'){put('gloss',pair(k=>P(k,rx*.62,rw,ly-.11,ly+.05,.008,.01,1.1)));light('tail',pair(k=>at(new THREE.TorusGeometry(.052,.008,8,28),k*rx*.8,ly-.03,face(1,rx*.8)+.022)),pair(k=>P(k,rx*.66,rw-.01,ly+.034,ly+.044,.014,.012)));light('stop',pair(k=>at(new THREE.CircleGeometry(.036,24),k*rx*.8,ly-.03,face(1,rx*.8)+.024)));light('left',[P(-1,rx*.98,rw-.012,ly-.08,ly+.02,.014)]);light('right',[P(1,rx*.98,rw-.012,ly-.08,ly+.02,.014)])}
-  if(RT==='hook'){put('gloss',pair(k=>P(k,rx*.42,rw,ly-.05,ly+.045,.008)));light('tail',pair(k=>P(k,rx*.44,rw-.01,ly-.04,ly-.028,.014)),pair(k=>P(k,rx*.44,rx*.46,ly-.04,ly+.035,.014)),pair(k=>P(k,rw-.06,rw-.01,ly-.04,ly+.035,.014)));light('stop',pair(k=>P(k,rx*.5,rx*.76,ly-.014,ly+.03,.013)));light('left',[P(-1,rx*.79,rw-.075,ly-.014,ly+.03,.014)]);light('right',[P(1,rx*.79,rw-.075,ly-.014,ly+.03,.014)])}
-  if(RT==='line'){put('gloss',pair(k=>P(k,0,rw,ly-.05,ly+.035,.008)));light('tail',pair(k=>P(k,rx*.12,rw-.01,ly+.008,ly+.02,.014)));light('stop',pair(k=>[0,1,2,3].map(i=>P(k,rx*.46+i*.085,rx*.46+i*.085+.06,ly-.036,ly-.008,.014))).flat());light('left',[P(-1,rx*.9,rw-.01,ly-.036,ly-.008,.014)]);light('right',[P(1,rx*.9,rw-.01,ly-.036,ly-.008,.014)])}
-  if(RT==='tall'){put('gloss',pair(k=>P(k,rx*.82,rw,ly-.2,ly+.17,.01)));light('tail',pair(k=>P(k,rx*.84,rx*.86,ly-.18,ly+.15,.016)),pair(k=>P(k,rx*.84,rw-.015,ly+.13,ly+.15,.016)));light('stop',pair(k=>P(k,rx*.89,rw-.015,ly+.02,ly+.11,.015)));light('left',[P(-1,rx*.89,rw-.015,ly-.08,ly+0,.015)]);light('right',[P(1,rx*.89,rw-.015,ly-.08,ly+0,.015)]);light('reverse',pair(k=>P(k,rx*.89,rw-.015,ly-.17,ly-.1,.015)))}
-  if(RT==='pillar'){const y=1.0*KY;put('gloss',pair(k=>box(.11,.5,.03,k*.905*KX,y,Z1+.004)));light('tail',pair(k=>box(.085,.1,.02,k*.905*KX,y+.18,Z1+.016)));light('stop',pair(k=>box(.085,.11,.02,k*.905*KX,y+.06,Z1+.016)));light('left',[box(.085,.11,.02,-.905*KX,y-.07,Z1+.016)]);light('right',[box(.085,.11,.02,.905*KX,y-.07,Z1+.016)]);light('reverse',pair(k=>box(.085,.09,.02,k*.905*KX,y-.185,Z1+.016)))}
-  if(RT==='full'){put('gloss',pair(k=>P(k,0,rw,ly-.035,ly+.03,.008)));light('tail',pair(k=>P(k,0,rw-.008,ly-.006,ly+.01,.015)));light('stop',pair(k=>P(k,rx*.5,rx*.86,ly-.028,ly-.01,.014)));light('left',[P(-1,rx*.88,rw-.01,ly-.028,ly-.01,.014)]);light('right',[P(1,rx*.88,rw-.01,ly-.028,ly-.01,.014)])}
-  if(RT==='wedge'){L.stop.color.set('#7d0a10');L.tail.color.set('#8e0c13');for(const d of ['left','right']){L[d].color.set('#5e1a0c')}const f=(k,a,b,c,d,o)=>P(k,a,b,ly-.03+c,ly-.03+d,o,.012);put('gloss',pair(k=>f(k,rx*.5,rw,-.085,.062,.008)));light('tail',pair(k=>f(k,rx*.515,rw-.01,.034,.055,.014)),pair(k=>f(k,rx*.515,rx*.55,-.074,.034,.014)),pair(k=>f(k,rx*.55,rw-.01,-.078,-.062,.014)));light('stop',pair(k=>f(k,rx*.57,rx*.86,-.05,.024,.013)));light('left',[f(-1,rx*.885,rw-.014,-.05,.024,.014)]);light('right',[f(1,rx*.885,rw-.014,-.05,.024,.014)])}
+  // tylny kierunkowskaz to pasek płynący od środka; dawna płytka zostaje jako nieświecący klosz. Na zdjęciu auta nic nie dokładamy
+  const run={bar:[rx*.3,rw-.01,ly-.022,ly+.012],blocks:[rx*.65,rw-.012,ly-.104,ly-.08],hook:[rx*.48,rw-.07,ly-.014,ly+.012],line:[rx*.3,rw-.01,ly-.036,ly-.01],full:[rx*.3,rw-.01,ly-.03,ly-.008],wedge:[rx*.57,rw-.014,ly-.08,ly-.05]}[RT],flows=!photo&&run,dim=flows?(d,g)=>light('klosz',g):light;
+  if(RT==='bar'){put('gloss',pair(k=>P(k,0,rw,ly-.055,ly+.05,.008)));light('tail',pair(k=>P(k,0,rw-.01,ly+.028,ly+.04,.014)),pair(k=>[0,1,2].map(i=>P(k,rx*.62+i*.075,rx*.62+i*.075+.012,ly-.04,ly+.03,.014))).flat());light('stop',pair(k=>P(k,rx*.64+.02,rx*.9,ly-.04,ly-.004,.013)));dim('left',[P(-1,rx*.93,rw-.01,ly-.04,ly+.012,.014)]);dim('right',[P(1,rx*.93,rw-.01,ly-.04,ly+.012,.014)])}
+  if(RT==='blocks'){put('gloss',pair(k=>P(k,rx*.62,rw,ly-.11,ly+.05,.008,.01,1.1)));light('tail',pair(k=>at(new THREE.TorusGeometry(.052,.008,8,28),k*rx*.8,ly-.03,face(1,rx*.8)+.022)),pair(k=>P(k,rx*.66,rw-.01,ly+.034,ly+.044,.014,.012)));light('stop',pair(k=>at(new THREE.CircleGeometry(.036,24),k*rx*.8,ly-.03,face(1,rx*.8)+.024)));dim('left',[P(-1,rx*.98,rw-.012,ly-.08,ly+.02,.014)]);dim('right',[P(1,rx*.98,rw-.012,ly-.08,ly+.02,.014)])}
+  if(RT==='hook'){put('gloss',pair(k=>P(k,rx*.42,rw,ly-.05,ly+.045,.008)));light('tail',pair(k=>P(k,rx*.44,rw-.01,ly-.04,ly-.028,.014)),pair(k=>P(k,rx*.44,rx*.46,ly-.04,ly+.035,.014)),pair(k=>P(k,rw-.06,rw-.01,ly-.04,ly+.035,.014)));light('stop',pair(k=>P(k,rx*.5,rx*.76,ly-.014,ly+.03,.013)));dim('left',[P(-1,rx*.79,rw-.075,ly-.014,ly+.03,.014)]);dim('right',[P(1,rx*.79,rw-.075,ly-.014,ly+.03,.014)])}
+  if(RT==='line'){put('gloss',pair(k=>P(k,0,rw,ly-.05,ly+.035,.008)));light('tail',pair(k=>P(k,rx*.12,rw-.01,ly+.008,ly+.02,.014)));light('stop',pair(k=>[0,1,2,3].map(i=>P(k,rx*.46+i*.085,rx*.46+i*.085+.06,ly-.036,ly-.008,.014))).flat());dim('left',[P(-1,rx*.9,rw-.01,ly-.036,ly-.008,.014)]);dim('right',[P(1,rx*.9,rw-.01,ly-.036,ly-.008,.014)])}
+  if(RT==='tall'){put('gloss',pair(k=>P(k,rx*.82,rw,ly-.2,ly+.17,.01)));light('tail',pair(k=>P(k,rx*.84,rx*.86,ly-.18,ly+.15,.016)),pair(k=>P(k,rx*.84,rw-.015,ly+.13,ly+.15,.016)));light('stop',pair(k=>P(k,rx*.89,rw-.015,ly+.02,ly+.11,.015)));dim('left',[P(-1,rx*.89,rw-.015,ly-.08,ly+0,.015)]);dim('right',[P(1,rx*.89,rw-.015,ly-.08,ly+0,.015)]);light('reverse',pair(k=>P(k,rx*.89,rw-.015,ly-.17,ly-.1,.015)))}
+  if(RT==='pillar'){const y=1.0*KY;put('gloss',pair(k=>box(.11,.5,.03,k*.905*KX,y,Z1+.004)));light('tail',pair(k=>box(.085,.1,.02,k*.905*KX,y+.18,Z1+.016)));light('stop',pair(k=>box(.085,.11,.02,k*.905*KX,y+.06,Z1+.016)));dim('left',[box(.085,.11,.02,-.905*KX,y-.07,Z1+.016)]);dim('right',[box(.085,.11,.02,.905*KX,y-.07,Z1+.016)]);light('reverse',pair(k=>box(.085,.09,.02,k*.905*KX,y-.185,Z1+.016)))}
+  if(RT==='full'){put('gloss',pair(k=>P(k,0,rw,ly-.035,ly+.03,.008)));light('tail',pair(k=>P(k,0,rw-.008,ly-.006,ly+.01,.015)));light('stop',pair(k=>P(k,rx*.5,rx*.86,ly-.028,ly-.01,.014)));dim('left',[P(-1,rx*.88,rw-.01,ly-.028,ly-.01,.014)]);dim('right',[P(1,rx*.88,rw-.01,ly-.028,ly-.01,.014)])}
+  if(RT==='wedge'){L.stop.color.set('#7d0a10');L.tail.color.set('#8e0c13');for(const d of ['left','right']){L[d].color.set('#5e1a0c')}L.klosz.color.set('#5e1a0c');const f=(k,a,b,c,d,o)=>P(k,a,b,ly-.03+c,ly-.03+d,o,.012);put('gloss',pair(k=>f(k,rx*.5,rw,-.085,.062,.008)));light('tail',pair(k=>f(k,rx*.515,rw-.01,.034,.055,.014)),pair(k=>f(k,rx*.515,rx*.55,-.074,.034,.014)),pair(k=>f(k,rx*.55,rw-.01,-.078,-.062,.014)));light('stop',pair(k=>f(k,rx*.57,rx*.86,-.05,.024,.013)));dim('left',[f(-1,rx*.885,rw-.014,-.05,.024,.014)]);dim('right',[f(1,rx*.885,rw-.014,-.05,.024,.014)])}
   /* światła w miejscu wskazanym na zdjęciu: płytka na powierzchni auta, środek świeci przy hamowaniu, zewnętrzna część to kierunkowskaz */
   const lampAt=RT==='own'?{x0:spot.x0*wide1,x1:Math.min(spot.x1,.985)*wide1,y0:tail.y1-(tail.y1-tail.y0)*spot.y1,y1:tail.y1-(tail.y1-tail.y0)*spot.y0}:null;
   if(lampAt){
@@ -267,7 +270,8 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
   for(const [k,list] of Object.entries(parts)){const m=M[k];m.side=THREE.DoubleSide;shellG.add(new THREE.Mesh(merge(list),m))}
   M.glass.side=THREE.DoubleSide;if(dark){M.glassDark=M.glass.clone();M.glassDark.opacity=.955;M.glassDark.color.set('#050607')}
   for(const [g,m] of [[glass,M.glass],[dark,M.glassDark]])if(g){const q=new THREE.Mesh(merge(g),m);q.renderOrder=2;shellG.add(q)}
-  for(const [k,list] of Object.entries(lit))shellG.add(new THREE.Mesh(merge(list),L[k]));
+  const tails=[];for(const [k,list] of Object.entries(lit)){const o=new THREE.Mesh(merge(list),L[k]);shellG.add(o);if(k==='tail'&&!photo)tails.push(o)}
+  const flow=flows?flowStrips(shellG,P(-1,...flows,.018),P(1,...flows,.018)):{};
   /* napisy: marka i model na klapie, tablica */
   const own=!photo&&text;
   if(name||own){ const [c,x]=cv(512,64);x.fillStyle='#d5d9dd';x.font='700 44px "DIN Alternate","Arial Narrow",Arial,sans-serif';x.textAlign='left';x.textBaseline='middle';const spread=(t,px,s,al)=>{let w=0;const W=[...t].map(q=>x.measureText(q).width+s);w=W.reduce((a,b)=>a+b,0);let q=al?px-w:px;[...t].forEach((ch,i)=>{x.fillText(ch,q,34);q+=W[i]})};
@@ -290,5 +294,5 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(half(0)*3.4,S.len*1.3),new THREE.MeshBasicMaterial({map:shadowTexture(),transparent:true,opacity:.85,depthWrite:false,fog:false,toneMapped:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.075;shadow.renderOrder=-1;car.add(shadow);
   const beam=makeBeam();beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,Z0-17);car.add(beam);
   car.traverse(o=>{o.frustumCulled=false});
-  return {...carRig({car,body:shellG,M,L,H,wheels,shadow,beam,radius:S.R,rough:.32,metal:.5}),length:dims?dims.len:S.len,height:Math.max(...S.top.map(p=>p[1])),...((photo||flank||nose)&&{shell:shellG,tail})};
+  return {...lightShow(carRig({car,body:shellG,M,L,H,wheels,shadow,beam,radius:S.R,rough:.32,metal:.5}),{tail:L.tail,tails,H,flow}),length:dims?dims.len:S.len,height:Math.max(...S.top.map(p=>p[1])),...((photo||flank||nose)&&{shell:shellG,tail})};
 }
