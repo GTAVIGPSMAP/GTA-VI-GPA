@@ -1,0 +1,21 @@
+# Pobiera z npm silnik ONNX Runtime Web (MIT) potrzebny do wycinania auta ze zdjęcia i odkłada go na gałąź silnik-onnx.
+name: silnik
+on:
+  workflow_dispatch:
+    inputs:
+      wersja: { description: Wersja onnxruntime-web, default: latest }
+permissions: { contents: write }
+jobs:
+  pobierz:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          npm view "onnxruntime-web@${WERSJA}" version dist.integrity license
+          npm pack "onnxruntime-web@${WERSJA}" && tar xzf onnxruntime-web-*.tgz && ls -la package package/dist | head -80
+          mkdir out && cp package/dist/ort.wasm.min.mjs package/dist/ort-wasm-simd-threaded.wasm package/dist/ort-wasm-simd-threaded.mjs package/package.json out/
+          cp package/LICENSE* out/ 2>/dev/null || curl -sL -o out/LICENSE https://raw.githubusercontent.com/microsoft/onnxruntime/main/LICENSE
+          curl -sL -o out/U2NET-LICENSE https://raw.githubusercontent.com/xuebinqin/U-2-Net/master/LICENSE; head -4 out/U2NET-LICENSE; sha256sum out/*
+        env: { WERSJA: "${{ inputs.wersja }}" }
+      - run: |
+          cd out && git init -q -b silnik-onnx && git config user.name silnik && git config user.email silnik@users.noreply.github.com && git add -A && git commit -qm "onnxruntime-web" && git push -qf "https://x-access-token:${T}@github.com/${GITHUB_REPOSITORY}" silnik-onnx
+        env: { T: "${{ github.token }}" }
