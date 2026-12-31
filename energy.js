@@ -16,7 +16,7 @@ export function usage(steps,total,d,temp){
 }
 export function kwhAt(u,at){let i=1;while(i<u.length-1&&u[i].at<at)i++;const a=u[i-1],b=u[i]||a,t=b.at>a.at?Math.min(1,Math.max(0,(at-a.at)/(b.at-a.at))):0;return a.kwh+(b.kwh-a.kwh)*t}
 const kw=v=>{const n=Math.max(0,...String(v||'').split(/[;,]/).map(x=>num(x)*(/\d\s*w\b/i.test(x)&&!/kw/i.test(x)?.001:1)).filter(Number.isFinite));return n>0&&n<1000?n:0};
-/** Ładowarki dla aut z OpenStreetMap: moc tylko wtedy, gdy ktoś ją wpisał. */
+/** Ładowarki dla aut z OpenStreetMap: moc tylko wneonav, gdy ktoś ją wpisał. */
 export function chargersFrom(elements,coords,cum,off=1500){
   const out=[];
   for(const e of elements||[]){

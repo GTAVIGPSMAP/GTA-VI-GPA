@@ -1,28 +1,28 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=97';
-import {offset as offsetOf} from './roadgeom.js?v=97';
-import {laneInfo} from './lanes.js?v=97';
-import {arrowShape,arrowSpots} from './arrows.js?v=97';
-import {parseSign,mountSign} from './signs.js?v=97';
-import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=97';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=97';
-import {CONFIG} from './config.js?v=97';
-import {verifyBuilding} from './buildings/verify.js?v=97';
-import {pitchedRoof,inset} from './roofs.js?v=97';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=97';
-import {osmBuildings} from './buildings/providers/osm.js?v=97';
+import {ribbon,slice,without,measure,junctions,corners,clean,tapered,between} from './roadgeom.js?v=98';
+import {offset as offsetOf} from './roadgeom.js?v=98';
+import {laneInfo} from './lanes.js?v=98';
+import {arrowShape,arrowSpots} from './arrows.js?v=98';
+import {parseSign,mountSign} from './signs.js?v=98';
+import {asphaltMaterial,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=98';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey} from './bridges.js?v=98';
+import {CONFIG} from './config.js?v=98';
+import {verifyBuilding} from './buildings/verify.js?v=98';
+import {pitchedRoof,inset} from './roofs.js?v=98';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=98';
+import {osmBuildings} from './buildings/providers/osm.js?v=98';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=97';
-import {splitMesh} from './sectors.js?v=97';
-import {makeTrees,treeHint} from './trees.js?v=97';
-import {LIGHT} from './atmosphere.js?v=97';
-import {createClock} from './clock.js?v=97';
-import {districtSteps} from './districts.js?v=97';
-import * as lm from './landmarks.js?v=97';
-import {churchPlan,isChurch,inscribed} from './church.js?v=97';
-import {brandOf,isShop} from './brands.js?v=97';
-import {makeCars} from './traffic.js?v=97';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=98';
+import {splitMesh} from './sectors.js?v=98';
+import {makeTrees,treeHint} from './trees.js?v=98';
+import {LIGHT} from './atmosphere.js?v=98';
+import {createClock} from './clock.js?v=98';
+import {districtSteps} from './districts.js?v=98';
+import * as lm from './landmarks.js?v=98';
+import {churchPlan,isChurch,inscribed} from './church.js?v=98';
+import {brandOf,isShop} from './brands.js?v=98';
+import {makeCars} from './traffic.js?v=98';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -276,7 +276,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     }
   }
   // budynki z jednego źródła (OpenStreetMap), żeby nic się nie nakładało;
-  // dane z mapy służą tylko wtedy, gdy OSM nie odpowiada
+  // dane z mapy służą tylko wneonav, gdy OSM nie odpowiada
   const colour=v=>/^(#[0-9a-f]{6}|#[0-9a-f]{3}|white|grey|gray|beige|yellow|orange|red|brown|green|blue|black|pink)$/i.test(v||'')?v.toLowerCase():null;
   // prepared = gotowa lista z buildings/index.js; bez niej OSM, a potem kafle mapy
   const osmOnly=prepared?null:osmBuildings(elements),raw=[];

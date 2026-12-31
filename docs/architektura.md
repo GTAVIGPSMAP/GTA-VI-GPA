@@ -427,7 +427,7 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `peak` w `model`: najwyższy punkt razem z kominami, od niego liczy się skala do wysokości ciężarówki. `lus: null` oznacza kabinę bez doklejanych lusterek.
 - Za darmo: `sedan`, `van`, kabina `std` z zabudową `box`. Pozostałe auta, kabiny, zabudowy, kolory, felgi i „Moje auto” są w PRO.
 
-## v97: nazwa Tędy
+## v97 i v98: nazwa Neonav
 
-- Aplikacja nazywa się Tędy (`CONFIG.app.name`, manifest, tytuły, Capacitor). W adresach i nagłówkach bez polskich znaków: `tedy`.
+- Aplikacja nazywa się Neonav (`CONFIG.app.name`, manifest, tytuły, Capacitor), w adresach `neonav`. W v97 przez chwilę miała nazwę roboczą Tędy.
 - `dataBase` w `config.js` składa adres gałęzi z danymi z adresu strony (`konto.github.io/repozytorium`), więc zmiana nazwy konta albo repozytorium nie psuje danych.

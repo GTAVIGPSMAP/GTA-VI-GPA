@@ -1,4 +1,4 @@
-// Pośrednik ZTM GZM dla aplikacji Tędy
+// Pośrednik ZTM GZM dla aplikacji Neonav
 const FEEDS = {
   '/pojazdy': 'https://gtfsrt.transportgzm.pl:5443/gtfsrt/gzm/vehiclePositions',
   '/kursy': 'https://gtfsrt.transportgzm.pl:5443/gtfsrt/gzm/tripUpdates',

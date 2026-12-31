@@ -1,3 +1,3 @@
-# Tędy
+# Neonav
 
 Nawigacja 3D dla Polski. Architektura: `docs/architektura.md`, wersje FREE i PRO: `docs/free-pro.md`.

@@ -1,4 +1,4 @@
-# Tędy – rdzeń nawigacji (szkielet)
+# Neonav – rdzeń nawigacji (szkielet)
 
 TypeScript bez zależności od przeglądarki i mapy. Mapa (`../mapbox.html`, przez `../limit.js`) używa na razie licznika z limitem i pinezek marek. Po zmianie w `src` uruchom `npm run build` (wynik: `../lib/`).
 
