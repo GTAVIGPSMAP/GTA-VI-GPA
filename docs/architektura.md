@@ -340,3 +340,9 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - Ze zdjęciem tył jest gładki (bez `relief`), pod szybą jest nieprzezroczysty podkład, a światła świecą tylko tam, gdzie zdjęcie ma czerwony klosz.
 - Cień pod autem jest liczony punkt po punkcie; `ctx.filter` nie działa w Safari i dawał twardy prostokąt.
 - Zdjęć użytkowników nie wolno dodawać do repozytorium.
+
+## Wersja 81: auto ze zdjęć dookoła
+
+- Trzy zdjęcia: tył, bok (drugi bok to odbicie) i przód. `wearPhoto` składa je w jednym shaderze: najpierw ściany tylna i przednia, potem boki według kierunku powierzchni; czego nie ma na zdjęciach (dach, maska), ma kolor lakieru.
+- Bok: `findTyres` szuka dwóch opon o znanym stosunku rozstawu osi do promienia, `sideFromWheels` rozstawia od nich resztę kropek. Bok i przód dostają odcień tyłu (`matchGain`).
+- IndexedDB: `photo` (tył), `side`, `nose`. Flagi o tych samych nazwach w `own`.

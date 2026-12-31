@@ -128,7 +128,7 @@ export function cleanOwn(v){
   ['len','width','height','base'].forEach((k,i)=>{o[k]=num(v[k],LIMITS[k],d[i])});o.base=Math.min(o.base,o.len-1000);
   o.paint=hex(v.paint)||'#8f979f';o.plate=cleanPlate(v.plate);o.text=line(v.text,14).trimEnd();
   o.wheel=WHEELS.some(w=>w[0]===v.wheel)?v.wheel:'multi';o.rim=hex(v.rim)||RIMS[0][1];o.tint=v.tint===true;
-  o.photo=v.photo===true;o.lamp=cleanLamp(v.lamp);o.glb=v.glb===true;o.repaint=v.repaint===true;o.turn=Number.isInteger(v.turn)?((v.turn%4)+4)%4:0;
+  o.photo=v.photo===true;o.side=v.side===true;o.nose=v.nose===true;o.lamp=cleanLamp(v.lamp);o.glb=v.glb===true;o.repaint=v.repaint===true;o.turn=Number.isInteger(v.turn)?((v.turn%4)+4)%4:0;
   o.stamp=typeof v.stamp==='number'&&Number.isFinite(v.stamp)?v.stamp:0;return o;
 }
 /** Opis dla budowniczego: wymiary w metrach. Bez znaku marki; napis na klapie tylko własny. */
@@ -174,8 +174,29 @@ export function spline(from,to){
   return (x,y)=>{const o=[0,1].map(j=>w[n][j]+w[n+1][j]*x+w[n+2][j]*y);for(let i=0;i<n;i++){const u=U([x,y],from[i]);o[0]+=w[i][0]*u;o[1]+=w[i][1]*u}return o};
 }
 export const MARKS=['Lewy róg dachu','Prawy róg dachu','Prawy dolny róg szyby','Prawy brzeg lampy','Prawy dół zderzaka','Lewy dół zderzaka','Lewy brzeg lampy','Lewy dolny róg szyby'];
+export const NOSE_MARKS=['Lewy róg dachu','Prawy róg dachu','Prawy dół przedniej szyby','Prawy brzeg reflektora','Prawy dół zderzaka','Lewy dół zderzaka','Lewy brzeg reflektora','Lewy dół przedniej szyby'];
+export const SIDE_MARKS=['Góra przedniej szyby','Koniec dachu nad tylną szybą','Tylny brzeg klapy','Tył zderzaka, dół','Środek tylnego koła','Środek przedniego koła','Przód zderzaka, dół','Dół przedniej szyby','Przedni brzeg maski','Połowa tylnej szyby, na obrysie'];
+/** Punkty boku w ułamkach zdjęcia boku; przód auta po lewej. */
+export const sideMarks=t=>t.side.marks.map(([z,y])=>[(z-t.side.z0)/(t.side.z1-t.side.z0),(t.y1-y)/(t.y1-t.y0)]);
+/** Wszystkie punkty boku z dwóch środków kół [tył, przód] w pikselach zdjęcia: auto z boku to prawie płaski rysunek w znanej skali. */
+export function sideFromWheels(t,back,front){
+  const m=t.side.marks,[b,f]=[m[4],m[5]],L=b[0]-f[0],u=[(back[0]-front[0])/L,(back[1]-front[1])/L];return m.map(([z,y])=>[front[0]+(z-f[0])*u[0]+(y-f[1])*u[1],front[1]+(z-f[0])*u[1]-(y-f[1])*u[0]]);
+}
+/** Dwa koła na zdjęciu boku: ciemne opony o znanym stosunku rozstawu osi do promienia. ratio = rozstaw / promień koła. Zwraca {front,back,r} w pikselach (lewe i prawe koło) albo null. */
+export function findTyres(data,w,h,ratio){
+  const k=Math.max(1,Math.max(w,h)/360),W=Math.floor(w/k),H=Math.floor(h/k),lum=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=((y*k|0)*w+(x*k|0))*4;lum[y*W+x]=(data[i]*.3+data[i+1]*.59+data[i+2]*.11)/255}
+  const N=20,cs=Array.from({length:N},(_,i)=>[Math.cos(i/N*2*Math.PI),Math.sin(i/N*2*Math.PI)]),at=(x,y)=>{const i=x|0,j=y|0;return i<0||j<0||i>=W||j>=H?null:lum[j*W+i]};
+  // opona ciemna i równa dookoła, felga jaśniejsza, pod kołem ziemia
+  const wheel=(x,y,r)=>{let s=0,q=0,rim=0,out=0,no=0;for(const [c,n] of cs){const a=at(x+c*r*.84,y+n*r*.84),b=at(x+c*r*.42,y+n*r*.42);if(a===null||b===null)return -9;s+=a;q+=a*a;rim+=b;if(n>.25){const o=at(x+c*r*1.22,y+n*r*1.22);if(o!==null){out+=o;no++}}}const m=s/N;return Math.min(.45,rim/N-m)+.7*Math.min(.4,no?out/no-m:0)-1.6*Math.sqrt(Math.max(0,q/N-m*m))-.5*Math.max(0,m-.12)};
+  let best=null;const run=(xs,ys,rs,ts)=>{for(const r of rs)for(const y of ys)for(const x of xs)for(const t of ts){const L=r*ratio,x2=x+L,y2=y+t*L;if(x-r<0||x2+r>W||y+r>H*1.02)continue;const a=wheel(x,y,r);if(a<(best?best.s*.35:.05))continue;const s=Math.min(a,wheel(x2,y2,r))*2+a;if(!best||s>best.s)best={s,x,y,r,t}}},range=(a,b,d)=>{const o=[];for(let v=a;v<=b;v+=d)o.push(v);return o};
+  const r0=W*.3/ratio,r1=W*.75/ratio;run(range(W*.05,W*.6,2),range(H*.35,H*.92,2),range(r0,r1,Math.max(.6,(r1-r0)/22)),[-.04,0,.04]);if(!best||best.s<.28)return null;
+  for(const d of [1,.4]){const b=best;run(range(b.x-2*d,b.x+2*d,d),range(b.y-2*d,b.y+2*d,d),range(b.r-d,b.r+d,d*.4),range(b.t-.02*d,b.t+.02*d,.01*d))}
+  const {x,y,r,t}=best;return {front:[x*k,y*k],back:[(x+r*ratio)*k,(y+t*r*ratio)*k],r:r*k};
+}
+/** Czy punkty boku mają sens: kolejność od przodu do tyłu i dach nad kołami. */
+export function goodSide(m){return Array.isArray(m)&&m.length===10&&m.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>typeof n==='number'&&Number.isFinite(n)))&&m[4][0]-m[5][0]>.1&&m[1][0]-m[0][0]>.02&&m[2][0]>m[1][0]&&m[7][0]<m[0][0]&&m[8][0]<m[7][0]&&m[3][1]>m[2][1]&&m[6][1]>m[8][1]&&Math.max(m[0][1],m[1][1])<Math.min(m[4][1],m[5][1])}
 /** Punkty z prawej połowy modelu [dach, szyba, lampa, zderzak] na wszystkie osiem, w kolejności MARKS, w ułamkach tylnej ściany (y w dół). */
-export function modelMarks(tail){const at=([x,y],k)=>[.5+k*x/tail.w/2,(tail.y1-y)/(tail.y1-tail.y0)],[r,g,l,b]=tail.marks;return [at(r,-1),at(r,1),at(g,1),at(l,1),at(b,1),at(b,-1),at(l,-1),at(g,-1)]}
+export function modelMarks(tail,marks=tail.marks){const at=([x,y],k)=>[.5+k*x/tail.w/2,(tail.y1-y)/(tail.y1-tail.y0)],[r,g,l,b]=marks;return [at(r,-1),at(r,1),at(g,1),at(l,1),at(b,1),at(b,-1),at(l,-1),at(g,-1)]}
 /** Czy osiem punktów na zdjęciu układa się w tył auta (współrzędne w ułamkach zdjęcia). */
 export function goodMarks(m){
   if(!Array.isArray(m)||m.length!==8||!m.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>typeof n==='number'&&Number.isFinite(n))))return false;
@@ -199,24 +220,30 @@ export function guessMarks(lamps,w,h,tall=false){
   return [at(-T[0][0],T[0][1]),...T.map(([x,y])=>at(x,y)),at(-T[3][0],T[3][1]),at(-T[2][0],T[2][1]),at(-T[1][0],T[1][1])];
 }
 /** Tył auta ze zdjęcia ułożony na prostokącie modelu: osiem punktów trafia dokładnie na swoje miejsca, a wszystko poza autem dostaje kolor lakieru. marks w pikselach źródła, model w ułamkach. */
-export function unwrap(src,sw,sh,marks,model,w,h,fill){
+export function unwrap(src,sw,sh,marks,model,w,h,fill,{ring:order=[0,1,3,4,5,6],gain=[1,1,1]}={}){
   const f=spline(model.map(p=>[p[0]*w/h,p[1]]),marks),out=new Uint8ClampedArray(w*h*4);if(!f)return out;
   // obrys bez rogów szyby, bo te leżą wewnątrz auta; dach jest lekko wypukły
-  const [a,b,,c,d,e,g]=marks,up=(b[0]-a[0])*.045,ring=[a,[(a[0]*3+b[0])/4,(a[1]*3+b[1])/4-up*.8],[(a[0]+b[0])/2,(a[1]+b[1])/2-up],[(a[0]+b[0]*3)/4,(a[1]+b[1]*3)/4-up*.8],b,c,d,e,g],soft=(c[0]-g[0])*.012;
+  const [a,b]=marks,up=(b[0]-a[0])*.045,[,,...more]=order,ring=[a,[(a[0]*3+b[0])/4,(a[1]*3+b[1])/4-up*.8],[(a[0]+b[0])/2,(a[1]+b[1])/2-up],[(a[0]+b[0]*3)/4,(a[1]+b[1]*3)/4-up*.8],b,...more.map(i=>marks[i])],xs=marks.map(p=>p[0]),soft=(Math.max(...xs)-Math.min(...xs))*.012;
   const inside=(x,y)=>{let s=1e9,q=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],r=ring[j],dx=r[0]-p[0],dy=r[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1)));s=Math.min(s,Math.hypot(x-p[0]-dx*t,y-p[1]-dy*t));if((p[1]>y)!==(r[1]>y)&&x<dx*(y-p[1])/dy+p[0])q=!q}return q?s:-s};
   const step=8,gw=Math.ceil(w/step)+1,gh=Math.ceil(h/step)+1,grid=new Float32Array(gw*gh*2); // przekształcenie co 8 punktów, między nimi prosto
   for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const p=f(x*step/h,y*step/h);grid.set(p,(y*gw+x)*2)}
   for(let y=0,o=0;y<h;y++)for(let x=0;x<w;x++,o+=4){
     const gx=x/step|0,gy=y/step|0,u=x/step-gx,v=y/step-gy,i=(gy*gw+gx)*2,P=j=>(grid[i+j]*(1-u)+grid[i+2+j]*u)*(1-v)+(grid[i+gw*2+j]*(1-u)+grid[i+gw*2+2+j]*u)*v,px=P(0),py=P(1),k=Math.max(0,Math.min(1,inside(px,py)/soft));
     const fx=Math.max(0,Math.min(sw-1.001,px-.5)),fy=Math.max(0,Math.min(sh-1.001,py-.5)),ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,q=(iy*sw+ix)*4,r=sw>1?4:0,n=sh>1?sw*4:0;
-    for(let j=0;j<3;j++)out[o+j]=fill[j]*(1-k)+k*((src[q+j]*(1-ax)+src[q+r+j]*ax)*(1-ay)+(src[q+n+j]*(1-ax)+src[q+n+r+j]*ax)*ay);out[o+3]=255;
+    for(let j=0;j<3;j++)out[o+j]=fill[j]*(1-k)+k*gain[j]*((src[q+j]*(1-ax)+src[q+r+j]*ax)*(1-ay)+(src[q+n+j]*(1-ax)+src[q+n+r+j]*ax)*ay);out[o+3]=255;
   }
   return out;
 }
 /** Kolor lakieru z tyłu auta: środkowa wartość z łatek między lampami a zderzakiem, gdzie nie ma tablicy. Zwraca '#rrggbb'. */
-export function bodyColor(src,sw,sh,marks,model){
-  const f=spline(model,marks);if(!f)return null;const l=model[3][1],b=model[4][1],s=[];for(const x of [.2,.26,.74,.8])for(const t of [.3,.4,.5,.6]){const p=f(x,l+(b-l)*t),c=pickColor(src,sw,sh,p[0],p[1],Math.max(2,Math.round(sw/180)));if(c)s.push([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))}
+export function bodyColor(src,sw,sh,marks,model,at=null){
+  const f=spline(model,marks);if(!f)return null;const l=model[3][1],b=model[4][1],s=[];
+  for(const q of at||[.2,.26,.74,.8].flatMap(x=>[.3,.4,.5,.6].map(t=>[x,l+(b-l)*t]))){const p=f(...q),c=pickColor(src,sw,sh,p[0],p[1],Math.max(2,Math.round(sw/180)));if(c)s.push([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))}
   if(s.length<4)return null;s.sort((p,q)=>p[0]+p[1]+p[2]-q[0]-q[1]-q[2]);const c=s[Math.floor(s.length*.3)];return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+/** Gdzie na boku szukać lakieru: drzwi między kołami, pod linią szyb. */
+export function doorSpots(model){const [b,f]=[model[4],model[5]],top=(model[2][1]+model[8][1])/2,o=[];for(const x of [.3,.4,.5,.6,.7])for(const y of [.25,.4,.55])o.push([f[0]+(b[0]-f[0])*x,top+(b[1]-top)*y]);return o}
+/** Mnożniki RGB, które wyrównują zdjęcie do koloru auta; ograniczone, żeby nie psuć lamp i szyb. */
+export function matchGain(from,to){const p=c=>[1,3,5].map(i=>Math.max(6,parseInt(c.slice(i,i+2),16))),a=p(from),b=p(to);const g=a.map((v,i)=>b[i]/v);return Math.max(...g)>1.8||Math.min(...g)<.5?[1,1,1]:g.map(v=>Math.max(.7,Math.min(1.4,v)))
 }
 /** Rozmiar po zmniejszeniu: dłuższy bok najwyżej max. */
 export const fitSize=(w,h,max)=>{const k=Math.min(1,max/Math.max(w,h));return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))]};

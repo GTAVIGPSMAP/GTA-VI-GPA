@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MODELS, KINDS, KIND_SIZE, LIMITS, GLB_MAX, findModels, cleanOwn, cleanPlate, cleanLamp, ownSpec, fitSpec, homography, project, goodQuad, rectify, fitSize, pickColor, findWheels,spline,modelMarks,goodMarks,findLamps,guessMarks,unwrap,bodyColor,islands,wheelOf,paintOf,GLB_RAW, glbError } from '../../mojeauto.js';
+import { MODELS, KINDS, KIND_SIZE, LIMITS, GLB_MAX, findModels, cleanOwn, cleanPlate, cleanLamp, ownSpec, fitSpec, homography, project, goodQuad, rectify, fitSize, pickColor, findWheels,sideFromWheels,goodSide,sideMarks,doorSpots,findTyres,matchGain,spline,modelMarks,goodMarks,findLamps,guessMarks,unwrap,bodyColor,islands,wheelOf,paintOf,GLB_RAW, glbError } from '../../mojeauto.js';
 import { pickRide, carSpec, rideName } from '../../garage.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, a + ' ' + b);
 test('moje auto: tabela ma tylko sensowne i niepowtarzalne wiersze', () => {
@@ -65,4 +65,12 @@ test('moje auto: zdjęcie dopasowane w ośmiu punktach', () => {
   const col = bodyColor(d, w, h, px, model); assert.ok(parseInt(col.slice(5), 16) > 110 && parseInt(col.slice(1, 3), 16) < 60);
   const out = unwrap(d, w, h, px, model, 120, 80, [1, 2, 3]), at = (u, v) => [...out.slice((Math.floor(v * 80) * 120 + Math.floor(u * 120)) * 4).slice(0, 3)]; assert.deepEqual(at(0.01, 0.02), [1, 2, 3]); assert.ok(at(0.5, 0.75)[2] > 140); for (let i = 0; i < out.length; i += 4) assert.ok(out[i + 1] < 100, 'tło nie trafia na auto');
   assert.equal(findLamps(new Uint8ClampedArray(w * h * 4), w, h), null); assert.ok(goodMarks(guessMarks(null, w, h))); assert.ok(goodMarks(guessMarks(null, w, h, true))); assert.ok(!goodMarks([...m].reverse())); assert.ok(!goodMarks(null));
+});
+test('moje auto: zdjęcie boku ustawia się od kół', () => {
+  const side = { z0: -2.4, z1: 2.4, marks: [[-0.4, 1.45], [0.9, 1.4], [2.3, 1], [2.3, 0.25], [1.35, 0.33], [-1.35, 0.33], [-2.3, 0.2], [-1, 0.95], [-2.3, 0.7], [1.6, 1.2]] }, t = { side, y0: 0.2, y1: 1.47 };
+  const px = sideFromWheels(t, [700, 500], [300, 500]); near(px[4][0], 700, 1e-6); near(px[5][0], 300, 1e-6); assert.ok(px[0][1] < 400 && px[8][0] < 200); assert.ok(goodSide(px.map(p => [p[0] / 1000, p[1] / 800]))); assert.ok(!goodSide(px.map(p => [1 - p[0] / 1000, p[1] / 800]))); assert.ok(!goodSide(null)); assert.equal(sideMarks(t).length, 10); assert.ok(doorSpots(sideMarks(t)).every(p => p[0] > 0.2 && p[0] < 0.8));
+  // dwa koła na jasnym tle
+  const w = 600, h = 400, d = new Uint8ClampedArray(w * h * 4).fill(170); for (const cx of [150, 450]) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const r = Math.hypot(x - cx, y - 290); if (r < 37) d.set(r < 24 ? [150, 150, 155, 255] : [18, 18, 20, 255], (y * w + x) * 4) }
+  const f = findTyres(d, w, h, 300 / 37); assert.ok(f); near(f.front[0], 150, 9); near(f.back[0], 450, 9); near(f.front[1], 290, 9); assert.equal(findTyres(new Uint8ClampedArray(w * h * 4).fill(120), w, h, 8.1), null);
+  assert.deepEqual(matchGain('#808080', '#808080'), [1, 1, 1]); assert.deepEqual(matchGain('#202020', '#f0f0f0'), [1, 1, 1]); const o = cleanOwn({ body: 'sedan', side: true, nose: 'tak' }); assert.ok(o.side && !o.nose);
 });

@@ -1,38 +1,45 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=80';
-import {makeRide} from './rides3d.js?v=80';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=80';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=81';
+import {makeRide} from './rides3d.js?v=81';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=81';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
-/** Dokleja do materiałów karoserii próbkowanie zdjęcia: tylko powierzchnie zwrócone do tyłu, miękko na brzegach. Kolor idzie przez zwykłe oświetlenie, więc nocą ciemnieje razem z autem. */
-export function wearPhoto(ride,image){
-  const t=ride.tail,tex=new THREE.CanvasTexture(image);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-  const U={uFoto:{value:tex},uFotoR:{value:new THREE.Vector4(-t.w,t.y0,t.w*2,t.y1-t.y0)},uFotoZ:{value:new THREE.Vector2(t.z,t.deck)}},mats=new Set();
-  ride.shell.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)mats.add(o.material)});let first=true;
+/** Dokleja do materiałów karoserii próbkowanie zdjęć: tył, bok (drugi jest odbiciem) i przód, każde tylko na powierzchniach zwróconych w jego stronę, miękko na brzegach.
+    Kolor idzie przez zwykłe oświetlenie, więc nocą ciemnieje razem z autem. shots: {photo, side, nose}, każde jako canvas albo brak. */
+export function wearPhoto(ride,shots){
+  const t=ride.tail,tex=c=>{const x=new THREE.CanvasTexture(c);x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=8;return x},all=[],use=c=>{const x=tex(c);all.push(x);return {value:x}},v4=(...a)=>({value:new THREE.Vector4(...a)}),h=t.y1-t.y0;
+  const R=shots.photo&&{uTyl:use(shots.photo),uTylR:v4(-t.w,t.y0,t.w*2,h),uTylZ:v4(t.z,t.deck,0,0)},S=shots.side&&{uBok:use(shots.side),uBokR:v4(t.side.z0,t.y0,t.side.z1-t.side.z0,h),uBokX:{value:t.side.x}},N=shots.nose&&{uNos:use(shots.nose),uNosR:v4(t.w,t.y0,-t.w*2,h),uNosZ:v4(t.nose.z,t.nose.deck,0,0)};
+  const U={...R,...S,...N},key=(R?'t':'')+(S?'b':'')+(N?'p':''),mats=new Set();
+  // szyba ze zdjęciem jest nieprzezroczysta, więc musi zasłaniać to, co za nią
+  ride.shell.traverse(o=>{if(!o.isMesh||!o.material.isMeshStandardMaterial||o.material.userData.inside)return;mats.add(o.material);if(o.material.transparent&&!o.material.map)o.material.depthWrite=true});let first=true;
+  // przód i tył: ta sama zasada, dir mówi, w którą stronę patrzy ściana
+  const wall=(n,dir)=>`{ vec2 q=(vFotoP.xy-${n}R.xy)/${n}R.zw;float up=smoothstep(${n}Z.y-.06,${n}Z.y+.05,vFotoP.y),b=fn.z*${dir};vec2 e=smoothstep(vec2(0.0),vec2(.02,.03),q)*smoothstep(vec2(0.0),vec2(.02,.02),1.0-q);
+    float k=e.x*e.y*smoothstep(mix(.2,.06,up),mix(.42,.2,up),b)*(1.0-up*smoothstep(.3,.55,abs(fn.x)))*smoothstep(-.05,.05,(vFotoP.z-${n}Z.x)*${dir})*(1.0-fotoK);
+    fotoC+=k*texture2D(${n},clamp(q,0.0,1.0)).rgb;fotoK+=k; }`;
   for(const m of mats){
     // klosz lampy kończy się tam, gdzie zdjęcie, dlatego reszta płytki jest odrzucana
     const lamp=m.emissive&&m.emissive.getHex()!==0&&!m.map;
     m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFotoP;varying vec3 vFotoN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFotoP=position;vFotoN=normal;');
       s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-        varying vec3 vFotoP;varying vec3 vFotoN;uniform sampler2D uFoto;uniform vec4 uFotoR;uniform vec2 uFotoZ;float fotoK=0.0;vec3 fotoC=vec3(0.0);`)
+        varying vec3 vFotoP;varying vec3 vFotoN;float fotoK=0.0;float fotoE=0.0;vec3 fotoC=vec3(0.0);
+        ${R?'uniform sampler2D uTyl;uniform vec4 uTylR;uniform vec4 uTylZ;':''}${S?'uniform sampler2D uBok;uniform vec4 uBokR;uniform float uBokX;':''}${N?'uniform sampler2D uNos;uniform vec4 uNosR;uniform vec4 uNosZ;':''}`)
       .replace('#include <color_fragment>',`#include <color_fragment>
-        { vec2 q=(vFotoP.xy-uFotoR.xy)/uFotoR.zw;float back=normalize(vFotoN).z*(gl_FrontFacing?1.0:-1.0);
+        { vec3 fn=normalize(vFotoN)*(gl_FrontFacing?1.0:-1.0);
           #ifdef FLIP_SIDED
-          back=-back; // szyby rysują się w dwóch przebiegach, w pierwszym strony są zamienione
+          fn=-fn; // szyby rysują się w dwóch przebiegach, w pierwszym strony są zamienione
           #endif
-          float up=smoothstep(uFotoZ.y-.06,uFotoZ.y+.05,vFotoP.y);
-          vec2 e=smoothstep(vec2(0.0),vec2(.02,.03),q)*smoothstep(vec2(0.0),vec2(.02,.02),1.0-q);
-          fotoK=e.x*e.y*smoothstep(mix(.2,.06,up),mix(.42,.2,up),back)*(1.0-up*smoothstep(.3,.55,abs(normalize(vFotoN).x)))*smoothstep(uFotoZ.x-.05,uFotoZ.x+.05,vFotoP.z);
-          fotoC=texture2D(uFoto,clamp(q,0.0,1.0)).rgb;diffuseColor.rgb=mix(diffuseColor.rgb,fotoC,fotoK);diffuseColor.a=mix(diffuseColor.a,1.0,fotoK);${lamp?'\n          if(vFotoP.z>uFotoZ.x&&vFotoP.y<uFotoZ.y&&fotoK<.5)discard;':''} }`)
+          ${R?wall('uTyl','1.0'):''}${N?wall('uNos','-1.0'):''}fotoE=fotoK;
+          ${S?`{ vec2 q=(vFotoP.zy-uBokR.xy)/uBokR.zw;float k=smoothstep(.3,.6,fn.x*sign(vFotoP.x))*step(abs(vFotoP.x),uBokX)*step(0.0,q.y)*(1.0-fotoK);fotoC+=k*texture2D(uBok,clamp(q,0.0,1.0)).rgb;fotoK+=k; }`:''}
+          if(fotoK>.001)fotoC/=fotoK;diffuseColor.rgb=mix(diffuseColor.rgb,fotoC,fotoK);diffuseColor.a=mix(diffuseColor.a,1.0,fotoK);${lamp&&R?'if(vFotoP.z>uTylZ.x&&vFotoP.y<uTylZ.y&&fotoE<.5)discard;':''}${lamp&&N?'if(vFotoP.z<0.0&&fotoE<.5)discard;':''} }`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.55,fotoK);')
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.0-fotoK;')
       .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.0-.75*fotoK;\n#endif')
-      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${lamp?`{ float red=smoothstep(.06,.25,fotoC.r-max(fotoC.g*.8,fotoC.b));
-          totalEmissiveRadiance*=mix(1.0,red*(.5+1.6*fotoC.r),fotoK); } // świeci tylko klosz, nie lakier obok`:''}`)};
-    m.customProgramCacheKey=()=>'foto'+(lamp?1:0);m.needsUpdate=true;
-    if(first){first=false;m.addEventListener('dispose',()=>tex.dispose())} // teksturę zwalnia ten, kto zwalnia auto
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${lamp?`{ float red=smoothstep(.06,.25,fotoC.r-max(fotoC.g*.8,fotoC.b)),lum=max(fotoC.r,max(fotoC.g,fotoC.b));
+          totalEmissiveRadiance*=mix(1.0,vFotoP.z>0.0?red*(.5+1.6*fotoC.r):.35+lum,fotoK); } // z tyłu świeci tylko czerwony klosz, nie lakier obok`:''}`)};
+    m.customProgramCacheKey=()=>'foto'+key+(lamp?1:0);m.needsUpdate=true;
+    if(first){first=false;m.addEventListener('dispose',()=>{for(const x of all)x.dispose()})} // tekstury zwalnia ten, kto zwalnia auto
   }
   return ride;
 }
@@ -75,30 +82,33 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false}={})
 }
 
 /** Tylna ściana nadwozia dla zdjęcia: wymiary i punkty dopasowania. */
-export function rearOf(own){const r=makeRide({...ownSpec(own),photo:true});r.group.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose()}});return r.tail}
+export function rearOf(own){const r=makeRide({...ownSpec(own),photo:true,side:true,nose:true});r.group.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose()}});return r.tail}
 
 /* ---------- pliki i budowanie ---------- */
 export const store=ownStore();
-let cache={stamp:null,photo:null,glb:null},busy=null;
+export const SHOTS=['photo','side','nose'];
+let cache={stamp:null,glb:null},busy=null;
 export async function toCanvas(buf,type,max=0){
   const url=URL.createObjectURL(new Blob([buf],{type}));try{const i=new Image();i.src=url;await i.decode();const k=max?Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)):1,c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext('2d',{willReadFrequently:true}).drawImage(i,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(url)}
 }
 /** Podmienia pliki w pamięci bez czytania z dysku (po zapisie w kreatorze). */
-export const prime=(stamp,photo,glb)=>{cache={stamp,photo,glb}};
+export const prime=(stamp,files={})=>{cache={...files,stamp}};
 async function load(own){
-  const next={stamp:own.stamp,photo:null,glb:null};
-  if(own.photo)try{const f=await store.get('photo');if(f)next.photo=await toCanvas(f.buf,f.type)}catch(e){console.warn('[moje auto] zdjęcie',e)}
+  const next={stamp:own.stamp,glb:null};
+  for(const k of SHOTS)if(own[k])try{const f=await store.get(k);if(f)next[k]=await toCanvas(f.buf,f.type)}catch(e){console.warn('[moje auto] zdjęcie',e)}
   if(own.glb)try{const f=await store.get('glb');if(f)next.glb=await readGlb(f.buf)}catch(e){console.warn('[moje auto] model',e)}
   return next;
 }
 /** Auto z podanych części; zepsuty model albo zdjęcie nie zatrzymują budowania. */
-export function buildOwn(own,{photo=null,glb=null}={}){
+export function buildOwn(own,files={}){
+  const {glb}=files;
   if(own.glb&&glb)try{return makeGlb(glb,{len:own.len/1000,turn:own.turn,paint:own.paint,repaint:own.repaint})}catch(e){console.warn('[moje auto] model',e)}
-  const spec=ownSpec(own),on=!!(own.photo&&photo),ride=makeRide({...spec,photo:on,lamp:on?own.lamp:null});return on?wearPhoto(ride,photo):ride;
+  const shots={};for(const k of SHOTS)if(own[k]&&files[k])shots[k]=files[k];
+  const ride=makeRide({...ownSpec(own),photo:!!shots.photo,side:!!shots.side,nose:!!shots.nose,lamp:shots.photo?own.lamp:null});return Object.keys(shots).length?wearPhoto(ride,shots):ride;
 }
 /** Od razu daje auto z wymiarów; gdy zdjęcie albo model dojdą z pamięci telefonu, woła again() raz. */
 export function makeOwn(own,again){
   const ready=cache.stamp===own.stamp;
-  if(!ready&&(own.photo||own.glb)&&busy!==own.stamp){busy=own.stamp;load(own).then(n=>{if(busy!==own.stamp)return;busy=null;cache=n;if(n.photo||n.glb)again?.()})}
+  if(!ready&&(own.glb||SHOTS.some(k=>own[k]))&&busy!==own.stamp){busy=own.stamp;load(own).then(n=>{if(busy!==own.stamp)return;busy=null;cache=n;if(n.glb||SHOTS.some(k=>n[k]))again?.()})}
   return buildOwn(own,ready?cache:{});
 }
