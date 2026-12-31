@@ -318,3 +318,10 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 - „Ustaw”: kierunek kamery = najbliższa ulica lub trasa (do 60°), potem 5 minut bez kompasu. Kompas po rozruchu poprawia teraz wolniej (0,003 na próbkę), bo to on powodował pływanie.
 - Kotwica z obrazu (`createAnchor`): na postoju porównuje jasność kolumn obrazu z tym, co było widać w tym kierunku. Próba; nie sprawdzona na telefonie.
 - Opuszczony telefon (poniżej -54°) pokazuje mapę, podniesiony (powyżej -34°) kamerę; po 3 minutach kamera gaśnie.
+
+## Wersja 78: „Moje auto” (PRO, flaga `garage`)
+
+- `mojeauto.js` (czysta logika: tabela wymiarów ze źródłami, sprawdzanie zapisu, wymiary → nadwozie, prostowanie zdjęcia, szukanie kół), `mojeauto3d.js` (zdjęcie na karoserii, GLB, `makeOwn`), `mojeauto-ui.js` (kreator, dociągany dopiero po otwarciu). Nowe nadwozia `liftback` i `sedan` w `rides3d.js`.
+- Ustawienia w `navGaraz` jako `{car:'own',own:{…}}`; zdjęcie, model i miniatura w IndexedDB `mojeauto`. Nic nie wychodzi z telefonu; model GLB nie może pobierać plików z sieci.
+- Nadwozia są ogólne, przeskalowane do prawdziwych wymiarów. Nie odtwarzamy znaków ani charakterystycznych elementów marek; podobieństwo daje zdjęcie albo model użytkownika.
+- `vendor/gltf-0.159.0` ładuje się tylko dla własnego modelu.

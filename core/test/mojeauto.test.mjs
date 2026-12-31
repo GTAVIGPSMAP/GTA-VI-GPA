@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MODELS, KINDS, KIND_SIZE, LIMITS, GLB_MAX, findModels, cleanOwn, cleanPlate, cleanLamp, ownSpec, fitSpec, homography, project, goodQuad, rectify, fitSize, pickColor, findWheels, glbError } from '../../mojeauto.js';
+import { pickRide, carSpec, rideName } from '../../garage.js';
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, a + ' ' + b);
+test('moje auto: tabela ma tylko sensowne i niepowtarzalne wiersze', () => {
+  assert.ok(MODELS.length >= 45); assert.equal(new Set(MODELS.map((m) => m.name + m.from)).size, MODELS.length);
+  for (const m of MODELS) { assert.ok(KINDS.some((k) => k[0] === m.body), m.name); for (const k of ['len', 'width', 'height', 'base']) assert.ok(Number.isInteger(m[k]) && m[k] >= LIMITS[k][0] && m[k] <= LIMITS[k][1], m.name + k); assert.ok(m.base > m.len * 0.52 && m.base < m.len * 0.68, m.name); assert.ok(!m.to || m.to >= m.from); }
+  const o = MODELS[0]; assert.deepEqual([o.name, o.body, o.len, o.width, o.height, o.base], ['Skoda Octavia', 'liftback', 4698, 1829, 1470, 2686]);
+});
+test('moje auto: podpowiedzi rozumieją rok, nadwozie, skróty i ogonki', () => {
+  for (const q of ['Skoda Octavia 2025, sedan', 'škoda octavia', 'octavia 2025']) { const m = findModels(q)[0]; assert.equal(m.name, 'Skoda Octavia'); assert.equal(m.from, 2024); }
+  assert.equal(findModels('octavia 2021')[0].from, 2020); assert.equal(findModels('octavia kombi 2025')[0].name, 'Skoda Octavia Combi'); assert.match(findModels('vw golf')[0].name, /Golf/);
+  for (const q of ['', '   ', 'polonez', '2025', null, '<%>']) assert.deepEqual(findModels(q), []);
+});
+test('moje auto: zepsuty albo wrogi zapis nie szkodzi', () => {
+  for (const bad of [null, undefined, 5, 'x', [], {}, { body: '__proto__' }, { body: 'suv<script>' }]) assert.equal(cleanOwn(bad), null);
+  const o = cleanOwn({ body: 'kombi', name: '<img onerror=x>\u202e\u0000', len: NaN, width: 1e9, height: '1500', base: 99999, paint: 'url(x)', plate: 'sk <1> 23;4567890', text: 'a'.repeat(99), wheel: 'constructor', rim: {}, tint: 1, photo: 'tak', lamp: { x0: 'a' }, turn: -3, stamp: Infinity, extra: 1 });
+  assert.ok(!/[<>\u202e\u0000]/.test(o.name + o.text + o.plate)); assert.deepEqual([o.len, o.width, o.height, o.paint, o.wheel, o.tint, o.photo, o.lamp, o.turn, o.stamp], [KIND_SIZE.kombi[0], 2200, 1500, '#8f979f', 'multi', false, false, null, 1, 0]);
+  assert.ok(o.base <= o.len - 1000 && o.text.length === 14 && o.plate.length <= 9); assert.ok(!('extra' in o)); assert.deepEqual(cleanOwn(JSON.parse(JSON.stringify(o))), o); assert.equal(cleanPlate('sk 12-345'), 'SK 12345');
+  assert.equal(cleanLamp({ x0: 0.5, x1: 0.51, y0: 0, y1: 1 }), null); assert.deepEqual(cleanLamp({ x0: 2, x1: 0.5, y0: 0.6, y1: 0.4 }), { x0: 0.5, x1: 1, y0: 0.4, y1: 0.6 });
+});
+test('moje auto w garażu: tylko PRO, bez PRO zostaje sedan, a zapis się nie zmienia', () => {
+  const s = { car: 'own', own: { name: 'Skoda Octavia', body: 'liftback', paint: '#112233' }, paint: '#ff0000' }, copy = JSON.stringify(s);
+  const r = pickRide(s, true); assert.equal(r.car.id, 'own'); assert.equal(rideName(r), 'Skoda Octavia'); const c = carSpec(r); assert.deepEqual([c.body, c.paint, c.emblem, c.name], ['liftback', '#112233', false, undefined]);
+  const f = pickRide(s, false); assert.equal(f.car.id, 'sedan'); assert.equal(f.own, null); assert.equal(JSON.stringify(s), copy); assert.equal(pickRide({ car: 'own', own: 'x' }, true).car.id, 'sedan');
+});
+const S = { len: 4.5, R: 0.33, axle: [-1.4, 1.3], track: 0.77, half: [[0, 0.7], [0.5, 0.9], [1, 0.7]], roof: [[0, 0.6]], deck: [[0, 0.8], [1, 1]], belt: [[0, 0.7], [1, 0.9]], top: [[0.2, 1], [0.5, 1.45], [1, 1]], sill: [[0, 0.2], [1, 0.3]], plate: 0.6 };
+test('moje auto: wymiary trafiają do opisu, koła zostają okrągłe', () => {
+  assert.equal(fitSpec(S, null), S);
+  for (const m of MODELS) { const f = fitSpec(S, ownSpec(cleanOwn(m)).dims); near(f.len + 0.145, m.len / 1000); near(f.axle[1] - f.axle[0], m.base / 1000, 0.02); near(Math.max(...f.half.map((p) => p[1])) * 2 + 0.04, m.width / 1000); near(Math.max(...f.top.map((p) => p[1])) + 0.012, m.height / 1000); assert.ok(f.track + 0.11 < m.width / 2000 + 0.001 && f.R > 0.26 && f.R < 0.46); }
+  for (const len of [2500, 6500]) for (const width of [1300, 2200]) for (const height of [1100, 2900]) for (const base of [1600, 4200]) { const f = fitSpec(S, ownSpec(cleanOwn({ body: 'suv', len, width, height, base })).dims); assert.ok(f.axle[0] - f.R > -f.len / 2 && f.axle[1] + f.R < f.len / 2 && f.axle[1] > f.axle[0]); }
+});
+test('moje auto: prostowanie zdjęcia', () => {
+  const q = [[10, 20], [90, 10], [95, 88], [5, 80]], H = homography(q); [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, v], i) => { const p = project(H, u, v); near(p[0], q[i][0]); near(p[1], q[i][1]); });
+  assert.equal(homography([[0, 0], [0, 0], [0, 0], [0, 0]]), null);
+  assert.ok(goodQuad([[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]])); assert.ok(!goodQuad([[0.9, 0.1], [0.1, 0.1], [0.9, 0.9], [0.1, 0.9]])); assert.ok(!goodQuad([[0.1, 0.1], [0.12, 0.1], [0.12, 0.12], [0.1, 0.12]])); assert.ok(!goodQuad([[0, NaN], [1, 0], [1, 1], [0, 1]])); assert.ok(!goodQuad(null));
+  // szachownica 2×2 widziana pod kątem wraca do czterech równych pól
+  const w = 200, h = 160, src = new Uint8ClampedArray(w * h * 4), Q = [[30, 20], [170, 40], [180, 140], [20, 120]], hq = homography(Q); for (let i = 0; i < 260; i++) for (let j = 0; j < 260; j++) { const [x, y] = project(hq, (i + 0.5) / 260, (j + 0.5) / 260), o = ((y | 0) * w + (x | 0)) * 4; src[o] = (i < 130) === (j < 130) ? 255 : 0; src[o + 3] = 255; }
+  const out = rectify(src, w, h, Q, 40, 40), at = (x, y) => out[(y * 40 + x) * 4]; assert.ok(at(8, 8) > 200 && at(31, 31) > 200 && at(31, 8) < 50 && at(8, 31) < 50);
+  assert.deepEqual(fitSize(4000, 3000, 768), [768, 576]); assert.deepEqual(fitSize(300, 200, 768), [300, 200]);
+});
+test('moje auto: kolor ze zdjęcia to średnia łatki, ciemne zdjęcie lekko rozjaśnione', () => {
+  const img = (c, white) => { const d = new Uint8ClampedArray(100 * 100 * 4); for (let i = 0; i < 1e4; i++) { const v = i % 100 < 50 ? c : [white, white, white]; d.set([...v, 255], i * 4); } return d; };
+  assert.equal(pickColor(img([100, 20, 30], 230), 100, 100, 20, 50), '#64141e'); assert.equal(pickColor(img([100, 20, 30], 90), 100, 100, 20, 50), '#7d1926'); assert.equal(pickColor(img([1, 2, 3], 255), 100, 100, -50, 500), null);
+});
+test('moje auto: koła w modelu z pliku i kontrola pliku', () => {
+  const wheel = (id, x, z, r = 0.33) => ({ id, min: [x - 0.1, 0, z - r], max: [x + 0.1, 2 * r, z + r] }), car = { min: [-0.9, 0, -2.3], max: [0.9, 1.45, 2.3] }, four = [wheel(1, -0.8, -1.4), wheel(2, 0.8, -1.4), wheel(3, -0.8, 1.3), wheel(4, 0.8, 1.3)], body = { id: 9, min: car.min, max: car.max };
+  const f = findWheels([body, ...four, { ...wheel(5, -0.8, -1.4, 0.32), id: 5 }], car); assert.equal(f.length, 4); assert.deepEqual(f[0].ids.sort(), [1, 5]); near(f[0].r, 0.33); assert.equal(findWheels(four.slice(1), car), null); assert.equal(findWheels([body], car), null);
+  const buf = new ArrayBuffer(32), d = new DataView(buf); assert.ok(glbError(buf)); d.setUint32(0, 0x46546c67, true); d.setUint32(4, 2, true); d.setUint32(8, 32, true); assert.equal(glbError(buf), null); d.setUint32(8, 99, true); assert.ok(glbError(buf)); d.setUint32(4, 1, true); assert.ok(glbError(buf)); assert.ok(glbError(null)); assert.ok(/12 MB/.test(glbError({ byteLength: GLB_MAX + 1 })));
+});

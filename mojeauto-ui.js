@@ -1,0 +1,127 @@
+// Kreator „Moje auto” w panelu garażu: model, wygląd, zdjęcie tyłu i własny plik 3D, z podglądem na żywo. Nic stąd nie wychodzi z telefonu.
+import * as THREE from 'three';
+import {carEnv} from './car.js?v=77';
+import {lighting} from './atmosphere.js?v=77';
+import {KINDS,KIND_SIZE,LIMITS,WHEELS,RIMS,PHOTO_MAX,GLB_MAX,findModels,years,cleanOwn,cleanPlate,goodQuad,rectify,fitSize,pickColor,fitSpec} from './mojeauto.js?v=77';
+import {BODIES} from './rides3d.js?v=77';
+import {buildOwn,store,prime,toCanvas,readGlb} from './mojeauto3d.js?v=77';
+const make=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),free=o=>o.traverse(m=>{m.geometry?.dispose();for(const q of [m.material].flat())if(q){q.map?.dispose();q.dispose()}});
+const bytes=(c,type='image/jpeg',q=.86)=>new Promise((ok,no)=>c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,type:b.type})):no(Error('obraz')),type,q));
+
+/* ---------- podgląd ---------- */
+/** Mały podgląd 3D: rysuje tylko po zmianie albo w czasie obracania palcem. */
+function preview(canvas){
+  const R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(28,1.8,.1,60),l={...lighting(30,12),weather:null};S.environment=carEnv(l.name);const sun=new THREE.DirectionalLight(l.sun,l.sunI);sun.position.set(-8,14,10);S.add(new THREE.HemisphereLight(0xffffff,0x6a6258,l.hemiI),sun);
+  let auto=null,yaw=.5,ask=0,from=null,gone=false;
+  const view=()=>{const d=Math.max(4,auto?.length||4.7)*1.5;C.position.set(Math.sin(yaw)*d,d*.3,Math.cos(yaw)*d);C.lookAt(0,.62,0)};
+  const paint=()=>{ask=0;if(gone||!auto)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const s=R.getSize(new THREE.Vector2());if(s.x!==w||s.y!==h){R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}view();R.render(S,C)},draw=()=>{if(!gone)ask||=requestAnimationFrame(paint)};
+  const still=()=>auto.update({dt:.2,speed:0,steer:0,roll:0,pitch:0,stop:0,signal:null,blink:false,reverse:false,light:l,heading:0});
+  canvas.onpointerdown=e=>{from=[e.clientX,yaw];try{canvas.setPointerCapture(e.pointerId)}catch(x){}};canvas.onpointermove=e=>{if(from){yaw=from[1]-(e.clientX-from[0])*.011;draw()}};canvas.onpointerup=canvas.onpointercancel=()=>{from=null};
+  canvas.onkeydown=e=>{const k={ArrowLeft:1,ArrowRight:-1}[e.key];if(k){yaw+=k*.2;e.preventDefault();draw()}};
+  const seen=new ResizeObserver(draw);seen.observe(canvas);
+  return {draw,turn(v){yaw=v;draw()},get auto(){return auto},
+    set(a){if(gone)return free(a.group);if(auto){S.remove(auto.group);free(auto.group)}auto=a;S.add(a.group);still();draw()},
+    /** Miniatura na kartę w garażu. */
+    async shot(){const old=yaw,ratio=R.getPixelRatio();yaw=3.82;R.setPixelRatio(1);R.setSize(360,210,false);C.aspect=360/210;C.updateProjectionMatrix();view();S.background=new THREE.Color('#b3bac2');R.render(S,C);const c=document.createElement('canvas');c.width=360;c.height=210;c.getContext('2d').drawImage(canvas,0,0,360,210);S.background=null;yaw=old;R.setPixelRatio(ratio);R.setSize(1,1,false);draw();return bytes(c)},
+    dispose(){gone=true;cancelAnimationFrame(ask);seen.disconnect();if(auto){S.remove(auto.group);free(auto.group);auto=null}R.dispose();R.forceContextLoss()}};
+}
+
+/* ---------- kreator ---------- */
+/** root: panel garażu, own: zapisane auto albo null, paints: paleta, save(own), back(), close(), remove(). Zwraca {dispose}. */
+export function openOwn({root,own:was,paints,icon,save,back,close,remove}){
+  let own=cleanOwn(was)||cleanOwn({body:'liftback',paint:'#8f979f'}),step=0,gone=false,timer=0,view=null;const fresh=!cleanOwn(was);if(fresh)own.name='';
+  const files={photo:null,glb:null,glbRaw:null,dirtyPhoto:false,dirtyGlb:false};let source=null,quad=null,loaded=null,known=fresh?null:own.name;
+  root.textContent='';root.scrollTop=0;const box=make('div','own');root.append(box);
+  const iconBtn=(n,label,f)=>{const b=make('button');b.type='button';b.innerHTML=icon(n);b.setAttribute('aria-label',label);b.onclick=f;return b},btn=(text,f,cls='wide')=>{const b=make('button',cls,text);b.type='button';b.onclick=f;return b};
+  const head=make('header'),leave=iconBtn('next','Wróć do garażu',()=>back());leave.classList.add('back');head.append(leave,make('b','','Moje auto'),iconBtn('close','Zamknij',()=>close()));
+  const stage=make('div','stage'),canvas=make('canvas');canvas.tabIndex=0;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Podgląd auta. Przesuń w bok, żeby obrócić');stage.append(canvas);
+  const tabs=make('div','presets steps'),body=make('div'),note=make('p','info'),foot=make('footer');note.setAttribute('role','status');note.hidden=true;box.append(head,stage,tabs,body,note,foot);
+  const tell=t=>{note.textContent=t||'';note.hidden=!t};
+  const rebuild=()=>{clearTimeout(timer);timer=0;if(gone||!view)return;try{view.set(buildOwn(clean(),files))}catch(e){console.error('[moje auto]',e);tell('Nie udało się pokazać podglądu')}},later=()=>{clearTimeout(timer);timer=setTimeout(rebuild,160)};
+  const clean=()=>cleanOwn({...own,photo:!!files.photo,glb:!!files.glb});
+  /** Wybór pliku: przycisk z ukrytym polem; na telefonie system sam proponuje aparat albo galerię. */
+  const file=(text,accept,got)=>{const l=make('label','wide pick',text),i=make('input');i.type='file';if(accept)i.accept=accept;i.onchange=async()=>{const f=i.files[0];i.value='';if(!f)return;tell('Wczytuję…');try{await got(f);if(note.textContent==='Wczytuję…')tell('')}catch(e){console.warn('[moje auto]',e);tell(e.plain||'Nie udało się wczytać tego pliku')}};l.append(i);return l};
+  const chips=(list,cur,f,label)=>{const g=make('div','chips');g.setAttribute('role','group');g.setAttribute('aria-label',label);for(const [id,n] of list){const b=btn(n,()=>{for(const q of g.children)q.setAttribute('aria-pressed',q===b);f(id)},'');b.setAttribute('aria-pressed',id===cur);g.append(b)}return g};
+  const swatches=(list,cur,f)=>{const g=make('div','paints');const mark=c=>{for(const b of g.children){const on=b.dataset.c===c;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}};for(const [n,c] of list){const b=btn('',()=>{mark(c);f(c)},'');b.dataset.c=c;b.style.background=c;b.setAttribute('aria-label',n);g.append(b)}mark(cur);g.mark=mark;return g};
+  const field=(label,input,hint)=>{const l=make('label','field');l.append(make('span','',label),input);if(hint)l.append(make('small','',hint));return l};
+  const text=(value,max,f,attrs={})=>{const i=make('input');i.type='text';i.value=value;i.maxLength=max;i.autocomplete='off';i.spellcheck=false;Object.assign(i,attrs);i.oninput=()=>f(i.value,i);return i};
+
+  /* 1. model, nadwozie, wymiary */
+  function stepCar(){
+    const list=make('div','found'),info=make('p'),dims=make('details'),nums={},kinds=make('div');
+    const about=()=>{info.textContent=`${(own.len/1000).toFixed(2).replace('.',',')} m długości, ${(own.width/1000).toFixed(2).replace('.',',')} m szerokości, ${(own.height/1000).toFixed(2).replace('.',',')} m wysokości.`};
+    const fill=()=>{for(const k in nums)nums[k].value=own[k];about()},showKinds=()=>kinds.replaceChildren(chips(KINDS,own.body,id=>{own.body=id;if(!known)[own.len,own.width,own.height,own.base]=KIND_SIZE[id];fill();rebuild()},'Nadwozie'));
+    const look=q=>{const hits=known===q?[]:findModels(q);list.replaceChildren(...hits.map(m=>{const b=btn('',()=>{Object.assign(own,{name:m.name,body:m.body,len:m.len,width:m.width,height:m.height,base:m.base});known=m.name;input.value=m.name;input.blur();list.replaceChildren();showKinds();fill();tell(m.body==='liftback'?'Liftback wygląda jak sedan, ale klapa otwiera się razem z szybą. Jeśli wolisz sedana, wybierz go niżej.':'');rebuild()},'');b.append(make('b','',m.name),make('small','',`${years(m)}, ${KINDS.find(k=>k[0]===m.body)[1].toLowerCase()}`));return b}));if(q.trim().length>2&&!hits.length&&known!==q)list.append(make('p','','Nie ma go na liście. Wybierz nadwozie i wpisz wymiary z instrukcji auta.'))};
+    const input=text(own.name,40,v=>{known=null;own.name=v;look(v)},{placeholder:'np. Skoda Octavia 2025',enterKeyHint:'done'});
+    dims.append(make('summary','','Wymiary w milimetrach'));const grid=make('div','dims');for(const [k,n] of [['len','Długość'],['width','Szerokość bez lusterek'],['height','Wysokość'],['base','Rozstaw osi']]){const i=nums[k]=text(own[k],4,v=>{const q=+v.replace(/\D/g,'');if(q>=LIMITS[k][0]&&q<=LIMITS[k][1]){own[k]=q;known||='własne';about();later()}},{inputMode:'numeric'});i.onblur=()=>{i.value=own[k]};grid.append(field(n,i))}dims.append(grid);
+    showKinds();about();body.append(field('Jakie masz auto?',input),list,make('h3','','Nadwozie'),kinds,info,dims);
+    if(!fresh){let sure=false;const b=btn('Usuń moje auto',async()=>{if(!sure){sure=true;b.textContent='Na pewno usunąć? Dotknij jeszcze raz';return}await store.clear().catch(()=>{});prime(null,null,null);remove()},'wide bad');body.append(b)}
+  }
+
+  /* 2. kolor, felgi, szyby, napisy */
+  function stepLook(){
+    const pal=swatches(paints,own.paint,c=>setPaint(c)),spot=make('div','tap'),custom=make('input');custom.type='color';custom.value=own.paint;custom.oninput=()=>{pal.mark(custom.value);setPaint(custom.value)};const setPaint=c=>{own.paint=c;custom.value=c;view?.auto?.setPaint(c);view?.draw()};
+    const pick=file('Weź kolor ze zdjęcia','image/*',async f=>{const c=await toCanvas(await f.arrayBuffer(),f.type,1000),x=c.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,c.width,c.height),dot=make('i');spot.replaceChildren(make('p','','Dotknij lakieru w równym świetle, z dala od odbić.'),c,dot);dot.hidden=true;
+      c.onclick=e=>{const r=c.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height,col=pickColor(d.data,c.width,c.height,u*c.width,v*c.height,Math.round(c.width/110));if(!col)return;dot.hidden=false;dot.style.left=c.offsetLeft+u*r.width+'px';dot.style.top=c.offsetTop+v*r.height+'px';dot.style.background=col;pal.mark(col);setPaint(col)}});
+    const tint=btn('Ciemne szyby z tyłu',()=>{own.tint=!own.tint;tint.setAttribute('aria-checked',own.tint);rebuild()},'wide switch');tint.setAttribute('role','switch');tint.setAttribute('aria-checked',own.tint);
+    body.append(make('h3','','Kolor'),pal,field('Inny kolor',custom),pick,spot,make('h3','','Felgi'),chips(WHEELS,own.wheel,id=>{own.wheel=id;rebuild()},'Felgi'),swatches(RIMS,own.rim,c=>{own.rim=c;rebuild()}),tint,
+      field('Tablica rejestracyjna',text(own.plate,9,(v,i)=>{own.plate=cleanPlate(v);later()},{placeholder:'nie trzeba wpisywać',autocapitalize:'characters'})),field('Napis na klapie',text(own.text,14,v=>{own.text=v;later()},{placeholder:'nie trzeba wpisywać'}),files.photo?'Na klapie jest zdjęcie, więc napis z niego widać zamiast tego.':''),make('p','','Tablica, napis i zdjęcia zostają na tym telefonie. Nigdzie ich nie wysyłamy.'));
+  }
+
+  /* 3. zdjęcie tyłu i plik 3D */
+  const ratio=()=>{const S=fitSpec(BODIES[own.body],{len:own.len/1000,width:own.width/1000,height:own.height/1000,base:own.base/1000});return own.width/1000/Math.max(.6,Math.max(...S.top.map(p=>p[1]))+.012-S.sill.at(-1)[1]+.02)};
+  const straighten=()=>{const c=source,[w,h]=fitSize(1000*ratio(),1000,PHOTO_MAX),d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height),o=make('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(new ImageData(rectify(d.data,c.width,c.height,quad.map(p=>[p[0]*c.width,p[1]*c.height]),w,h),w,h),0,0);files.photo=o;files.dirtyPhoto=true;rebuild()};
+  /** Przeciąganie w obrębie obrazka: f dostaje położenie w ułamkach. */
+  const drag=(el,area,f,end)=>{let off=null;el.style.touchAction='none';el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();const r=area.getBoundingClientRect();off=f(null,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);try{el.setPointerCapture(e.pointerId)}catch(x){}};el.onpointermove=e=>{if(!off)return;const r=area.getBoundingClientRect();f(off,[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height])};el.onpointerup=el.onpointercancel=()=>{if(off){off=null;end?.()}}};
+  function corners(place){
+    const wrap=make('div','quad'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),poly=document.createElementNS('http://www.w3.org/2000/svg','polygon'),lens=make('canvas','lens');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.append(poly);lens.width=lens.height=192;lens.hidden=true;wrap.append(source,svg);
+    const names=['Lewy górny róg','Prawy górny róg','Prawy dolny róg','Lewy dolny róg'],hs=names.map(n=>{const b=make('button','grip');b.type='button';b.setAttribute('aria-label',n);return b});
+    const show=()=>{poly.setAttribute('points',quad.map(p=>p[0]*100+','+p[1]*100).join(' '));poly.classList.toggle('bad',!goodQuad(quad));hs.forEach((b,i)=>{b.style.left=quad[i][0]*100+'%';b.style.top=quad[i][1]*100+'%'})};
+    // lupa po drugiej stronie zdjęcia, bo palec zasłania róg
+    const zoom=i=>{const [u,v]=quad[i],x=lens.getContext('2d'),s=source.width*.14;lens.hidden=false;lens.style.left=u<.5?'auto':'6px';lens.style.right=u<.5?'6px':'auto';x.fillStyle='#111';x.fillRect(0,0,192,192);x.drawImage(source,u*source.width-s/2,v*source.height-s/2,s,s,0,0,192,192);x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(96,76);x.lineTo(96,116);x.moveTo(76,96);x.lineTo(116,96);x.stroke()};
+    const done=()=>{lens.hidden=true;if(goodQuad(quad)){tell('');straighten();view?.turn(.12)}else tell('Rogi się krzyżują albo ramka jest za mała')};
+    hs.forEach((b,i)=>{drag(b,source,(off,p)=>{if(!off)return zoom(i),[quad[i][0]-p[0],quad[i][1]-p[1]];quad[i]=[clamp(p[0]+off[0],0,1),clamp(p[1]+off[1],0,1)];show();zoom(i)},done);
+      b.onkeydown=e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k)return;e.preventDefault();quad[i]=quad[i].map((n,j)=>clamp(n+k[j]*.005,0,1));show();clearTimeout(b.t);b.t=setTimeout(done,300)};wrap.append(b)});
+    wrap.append(lens);show();place.append(make('p','','Przeciągnij rogi tak, żeby ramka objęła tył auta: od dachu do dołu zderzaka i od boku do boku.'),wrap);
+  }
+  function lamps(place){
+    const wrap=make('div','quad'),img=make('canvas'),a=make('div','lamp'),b=make('div','lamp'),grip=make('button','grip');img.width=files.photo.width;img.height=files.photo.height;img.getContext('2d').drawImage(files.photo,0,0);grip.type='button';grip.setAttribute('aria-label','Rozmiar światła');wrap.append(img,b,a,grip);
+    // lampa opisana od środka auta; prawa jest wzorem, lewa odbiciem
+    const show=()=>{const q=own.lamp,w=(q.x1-q.x0)*50+'%',h=(q.y1-q.y0)*100+'%';for(const e of [a,b]){e.style.width=w;e.style.height=h;e.style.top=q.y0*100+'%'}a.style.left=50+q.x0*50+'%';b.style.left=50-q.x1*50+'%';grip.style.left=50+q.x0*50+'%';grip.style.top=q.y1*100+'%'};
+    const move=(sx,inv)=>(off,p)=>{const x=inv?1-p[0]:p[0],u=x*2-1,v=p[1],q=own.lamp;if(!off)return [q.x0-u,q.y0-v];const w=q.x1-q.x0,h=q.y1-q.y0,x0=clamp(u+off[0],0,1-w),y0=clamp(v+off[1],0,1-h);own.lamp={x0,x1:x0+w,y0,y1:y0+h};show()};
+    drag(a,img,move(1,false),rebuild);drag(b,img,move(-1,true),rebuild);drag(grip,img,(off,p)=>{const u=p[0]*2-1,q=own.lamp;if(!off)return [q.x0-u,q.y1-p[1]];own.lamp={...q,x0:clamp(u+off[0],0,q.x1-.06),y1:clamp(p[1]+off[1],q.y0+.03,1)};show()},rebuild);show();
+    place.append(make('p','','Przesuń ramkę na światła. Druga strona ustawia się sama, okrągły uchwyt zmienia rozmiar.'),wrap);
+  }
+  function stepPhoto(){
+    const place=make('div'),state=make('div');const redraw=()=>{body.textContent='';stepPhoto()};
+    body.append(make('h3','','Zdjęcie tyłu auta'),make('p','','Nie trzeba go dodawać. Stań prosto za autem, kilka kroków dalej, najlepiej w pochmurny dzień.'),
+      file(files.photo?'Wybierz inne zdjęcie':'Zrób albo wybierz zdjęcie','image/*',async f=>{source=await toCanvas(await f.arrayBuffer(),f.type,1600);quad=[[.14,.16],[.86,.16],[.86,.86],[.14,.86]];own.lamp=null;straighten();view?.turn(.12);redraw()}),place);
+    if(source)corners(place);
+    if(files.photo){const on=!!own.lamp,sw=btn('Pokażę światła na zdjęciu',()=>{own.lamp=own.lamp?null:{x0:.62,x1:.97,y0:.42,y1:.54};rebuild();redraw()},'wide switch');sw.setAttribute('role','switch');sw.setAttribute('aria-checked',on);body.append(sw);if(on)lamps(body);else body.append(make('p','','Teraz światła są tam, gdzie w modelu nadwozia. Włącz, jeśli na Twoim aucie są w innym miejscu.'));
+      body.append(btn('Usuń zdjęcie',()=>{files.photo=null;files.dirtyPhoto=true;source=quad=own.lamp=null;rebuild();redraw()},'wide bad'))}
+    const more=make('details');more.open=!!files.glb;more.append(make('summary','','Mam plik 3D (GLB)'),make('p','','Model zastąpi całe auto. Używaj tylko takiego, do którego masz prawo. Limit to 12 MB.'),
+      file(files.glb?'Wybierz inny plik':'Wybierz plik','',async f=>{const bad=t=>Object.assign(Error(t),{plain:t});if(f.size>GLB_MAX)throw bad('Plik jest za duży, limit to 12 MB');const buf=await f.arrayBuffer();let scene;try{scene=await readGlb(buf)}catch(e){throw bad(/draco|meshopt|ktx2/i.test(e.message)?'Ten model jest skompresowany. Zapisz go bez kompresji i spróbuj jeszcze raz.':/^(To nie|Potrzebny|Plik|W pliku|Model ma)/.test(e.message)?e.message:'Nie udało się odczytać modelu')}files.glb=scene;files.glbRaw={buf,type:'model/gltf-binary'};files.dirtyGlb=true;const z=new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());own.turn=z.x>z.z?1:0;rebuild();redraw()}));
+    if(files.glb){state.append(make('p','',view?.auto?.wheels?'Koła znalezione, będą się kręcić.':'Nie udało się znaleźć kół, więc nie będą się kręcić.'),btn('Obróć o 90 stopni',()=>{own.turn=(own.turn+1)%4;rebuild()}),btn('Usuń model',()=>{files.glb=files.glbRaw=null;files.dirtyGlb=true;rebuild();redraw()},'wide bad'));more.append(state)}
+    body.append(more,make('p','','Zdjęcie i model zostają na tym telefonie. Nigdzie ich nie wysyłamy.'));
+  }
+
+  async function finish(b){
+    b.disabled=true;await loaded;if(gone)return;clearTimeout(timer);let o=clean(),lost='';
+    const keep=async(key,has,raw,dirty)=>{if(!dirty)return;try{if(has)await store.put(key,await raw());else await store.del(key)}catch(e){console.warn('[moje auto] zapis',e);if(has)lost=key}};
+    await keep('photo',o.photo,()=>bytes(files.photo),files.dirtyPhoto);await keep('glb',o.glb,()=>files.glbRaw,files.dirtyGlb);
+    // brak miejsca: auto działa do zamknięcia strony, potem wróci bez pliku
+    if(view){rebuild();try{await store.put('mini',await view.shot())}catch(e){console.warn('[moje auto] miniatura',e)}}
+    o.stamp=Date.now();prime(o.stamp,files.photo,files.glb);if(gone)return;save(o,lost?(lost==='photo'?'Zdjęcie nie zmieściło się w pamięci. Zniknie po zamknięciu strony.':'Model nie zmieścił się w pamięci. Zniknie po zamknięciu strony.'):'');
+  }
+  function draw(){
+    body.textContent='';tell('');tabs.replaceChildren(...['Auto','Wygląd','Zdjęcie'].map((n,i)=>{const b=btn(n,()=>{step=i;draw()},step===i?'on':'');b.setAttribute('aria-pressed',step===i);return b}));
+    [stepCar,stepLook,stepPhoto][step]();const ok=btn('Zapisz',()=>finish(ok),step<2&&fresh?'':'main');foot.replaceChildren(ok);if(step<2){const n=btn('Dalej',()=>{step++;draw()},fresh?'main':'');foot.append(n)}root.scrollTop=0;
+  }
+  draw();
+  try{view=preview(canvas)}catch(e){console.warn('[moje auto] podgląd',e);stage.hidden=true;tell('Podgląd 3D nie działa na tym urządzeniu')}
+  rebuild();
+  // pliki zapisane wcześniej dochodzą po chwili
+  if(own.photo||own.glb)loaded=(async()=>{const [p,g]=await Promise.all([own.photo?store.get('photo'):null,own.glb?store.get('glb'):null]);try{if(p)files.photo=await toCanvas(p.buf,p.type)}catch(e){}try{if(g){files.glb=await readGlb(g.buf);files.glbRaw=g}}catch(e){}if(gone)return;rebuild();if(step===2)draw()})();
+  return {dispose(){gone=true;clearTimeout(timer);view?.dispose();view=null}};
+}
