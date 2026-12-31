@@ -1,31 +1,31 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=104';
-import {offset as offsetOf} from './roadgeom.js?v=104';
-import {laneInfo} from './lanes.js?v=104';
-import {arrowShape,arrowSpots} from './arrows.js?v=104';
-import {parseSign,mountSign} from './signs.js?v=104';
-import {section,shifted,widths} from './highway.js?v=104';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=104';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=104';
-import {CONFIG} from './config.js?v=104';
-import {verifyBuilding} from './buildings/verify.js?v=104';
-import {pitchedRoof,inset} from './roofs.js?v=104';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=104';
-import {osmBuildings} from './buildings/providers/osm.js?v=104';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=105';
+import {offset as offsetOf} from './roadgeom.js?v=105';
+import {laneInfo} from './lanes.js?v=105';
+import {arrowShape,arrowSpots} from './arrows.js?v=105';
+import {parseSign,mountSign} from './signs.js?v=105';
+import {section,shifted,widths} from './highway.js?v=105';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=105';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=105';
+import {CONFIG} from './config.js?v=105';
+import {verifyBuilding} from './buildings/verify.js?v=105';
+import {pitchedRoof,inset} from './roofs.js?v=105';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=105';
+import {osmBuildings} from './buildings/providers/osm.js?v=105';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=104';
-import {splitMesh} from './sectors.js?v=104';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=104';
-import {plant} from './woods.js?v=104';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=104';
-import {LIGHT} from './atmosphere.js?v=104';
-import {createClock} from './clock.js?v=104';
-import {districtSteps} from './districts.js?v=104';
-import * as lm from './landmarks.js?v=104';
-import {churchPlan,isChurch,inscribed} from './church.js?v=104';
-import {brandOf,isShop} from './brands.js?v=104';
-import {makeCars} from './traffic.js?v=104';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=105';
+import {splitMesh} from './sectors.js?v=105';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=105';
+import {plant} from './woods.js?v=105';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=105';
+import {LIGHT} from './atmosphere.js?v=105';
+import {createClock} from './clock.js?v=105';
+import {districtSteps} from './districts.js?v=105';
+import * as lm from './landmarks.js?v=105';
+import {churchPlan,isChurch,inscribed} from './church.js?v=105';
+import {brandOf,isShop} from './brands.js?v=105';
+import {makeCars} from './traffic.js?v=105';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -190,6 +190,11 @@ export function styleOf(h){
   const t=h.type||'',o=h.o;
   if(h.look)return h.look.style;
   if(h.market)return 'market';
+  const use=(h.tags?.leisure||'')+' '+(h.tags?.amenity||'');
+  if(/^(sports_centre|sports_hall|stadium|swimming_pool|riding_hall|ice_rink)$/.test(t)||/sports_centre|swimming_pool|water_park|ice_rink|sports_hall/.test(use))return h.a<45?'garaz':'sport';
+  if(h.hood!=='kamienica'&&!h.brick&&h.a>=120&&(/^(school|kindergarten|college|university|office|public|civic|government|fire_station|train_station)$/.test(t)||/school|kindergarten|college|university|townhall|library|police|fire_station|community_centre/.test(use)))return 'publiczny';
+  if(/^(hospital|clinic)$/.test(t)&&h.a>=120)return 'szpital';
+  if(/^(retail|kiosk|supermarket)$/.test(t)&&!h.livery&&h.a>=45&&h.a<1600&&h.h<=8)return 'pawilon';
   if(h.hood&&!h.livery&&(!h.trade||h.hood==='kamienica'))return h.hood;
   if(h.trade&&h.a>=45&&h.h<=11.5&&!/^(house|detached|semidetached_house|apartments|residential|terrace)$/.test(t))return 'hala'; // teren handlowy albo przemysłowy: płaskie pawilony, nie domki
   if(/industrial|warehouse|retail|commercial|supermarket|hangar|manufacture/.test(t))return 'hala';
@@ -305,7 +310,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     if(colour(t['roof:colour']))audit.colours.roofTag++;else if(x.roof)audit.colours.photo++;if(colour(t['building:colour']))audit.colours.wallTag++;
   }
   const known=lm.near(origin),M=q=>lm.local([origin[0]+q[0]/kx,origin[1]-q[1]/ky]),at=q=>XZ(...lm.toLL(q)); // miejsca opisane przez kierowcę
-  if(known)for(const h of houses){const w=lm.lookFor(M(h.c),h.p.map(M),h.h,h.a);if(!w)continue;h.look=w;h.colour=w.wall;h.brick=false;if(w.levels)h.levels=w.levels;if(h.windows===false)h.windows=true}
+  if(known)for(const h of houses){const w=lm.lookFor(M(h.c),h.p.map(M),h.h,h.a,h.ref);if(!w)continue;h.look=w;h.colour=w.wall;if(w.accent)h.accent=w.accent;h.brick=false;if(w.levels)h.levels=w.levels;if(h.windows===false)h.windows=true}
   if(look.facades)for(const [h,d] of yield* districtSteps(houses.map(h=>Object.assign(h,{ok:h.mode!=='unverified_flat'&&!h.look})),q=>[origin[0]+q[0]/kx,origin[1]-q[1]/ky])){h.hood=d.style;if(d.wall&&!h.colour)h.colour=d.wall;if(d.accent)h.accent=d.accent;if(d.style==='cegla'&&!h.colour)h.brick=true;if(h.windows===false&&h.h<=30)h.windows=true}
   yield;
   const skyline=new Mesher(false);
@@ -717,8 +722,8 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   /* budynki: elewacja i dach zależnie od rodzaju */
   const facades=facadeMesh(),wallColour=new THREE.Color(),trimColour=new THREE.Color(),shopTrim=new THREE.Color('#2f3338');
   function addWalls(h,style,H,v){
-    const S=STYLES[style],ring=orient(h.p),seed=Math.round(spot(...h.c)*997),part=sections(H,style,h.levels);
-    wallColour.set(h.colour&&!h.brick?h.colour:S.walls[v%S.walls.length]);if(!h.livery)calm(wallColour);trimColour.set(h.accent&&/plyta|nowe/.test(style)?h.accent:S.trims[(seed+v)%S.trims.length]);
+    const S=STYLES[style],ring=orient(h.p),seed=Math.round(spot(...h.c)*997),part=sections(H,style,style==='sport'?0:h.levels);
+    wallColour.set(h.colour&&!h.brick?h.colour:S.walls[v%S.walls.length]);if(!h.livery&&!h.look?.vivid)calm(wallColour);trimColour.set(h.accent&&/plyta|nowe|sport|publiczny/.test(style)?h.accent:S.trims[(seed+v)%S.trims.length]);
     const blind=style==='plyta'&&h.o&&h.o.len/h.o.wid>1.6?h.o:null;
     const y1=part.ground,y2=H-part.top;let run=seed%4;
     // witryna na ścianie od ulicy
@@ -804,7 +809,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     if(++step%2===0)yield;
     if(low(h)&&!h.look&&!(h.livery&&h.market)){if(h.livery){const b=h.livery,t=Math.min(1,h.h*.26);solid.prism(h.p,0,h.h-t,b.wall,null);solid.prism(grow(h.p,.12),h.h-t,h.h,b.band,'#77797b')}else outline(h.p,h.h);kinds.obrys=(kinds.obrys||0)+1;continue}
     const r=spot(h.c[0],h.c[1],3),r2=spot(h.c[1],h.c[0],3);
-    const style=styleOf(h);kinds[style]=(kinds[style]||0)+1;
+    const style=styleOf(h);kinds[style]=(kinds[style]||0)+1;if(h.windows===false&&/^(sport|publiczny|pawilon|szpital|hala)$/.test(style))h.windows=true; // rodzaj budynku jest w danych, sam układ okien jest typowy dla rodzaju
     if(h.look?.sign){const T=h.h+.7;solid.prism(grow(h.p,.45),T-.55,T+.05,h.look.crown,'#4b4642');for(const e of edges(grow(h.p,.18)).filter(e=>e.l>3).sort((a,b)=>nearRoad(a.m).d-nearRoad(b.m).d).slice(0,2))sign(group,e.m[0]+e.n[0]*.04,T*.45,e.m[1]+e.n[1]*.04,e.n,Math.min(4.2,e.l*.75),1,textTex(h.look.sign.text,h.look.sign.bg,h.look.sign.fg))}
     if(style==='garaz'){solid.prism(grow(h.p,.15),0,h.h+.7,h.colour||['#b9a9a2','#a6a49e','#c2b49a'][r*3|0],h.roofColour||'#66645f');continue}
     if(look.ao)for(const e of edges(h.p)){const d=Math.min(3.4,1.2+h.h*.22),u=[(e.b[0]-e.a[0])/e.l*d*.5,(e.b[1]-e.a[1])/e.l*d*.5];fade(e.a,e.b,[e.b[0]+e.n[0]*d+u[0],e.b[1]+e.n[1]*d+u[1]],[e.a[0]+e.n[0]*d-u[0],e.a[1]+e.n[1]*d-u[1]],.5)}
@@ -826,6 +831,9 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     const H=h.measured?Math.max(2.6,h.h-(roofing?roofing.rise/2:0)):rough;
     addWalls(h,style,H,v);
     roofOver(h,style,H,roofing,roof,S,v,r);
+    if(h.look?.badge&&h.h>11)for(const e of edges(h.p).filter(e=>e.l>12).sort((a,b)=>nearRoad(a.m).d-nearRoad(b.m).d).slice(0,2))for(const side of [0,1]){ // jasny znak na narożniku, w kształcie strzały w dół
+      const W=5.2,at=(s,y)=>{const k=(side?1-s/e.l:s/e.l);return [e.a[0]+(e.b[0]-e.a[0])*k+e.n[0]*.05,y,e.a[1]+(e.b[1]-e.a[1])*k+e.n[1]*.05]},p=[at(.4,H-.9),at(W,H-.9),at(W,H-3.4),at(W/2,H-4.9),at(.4,H-3.4)];
+      facades.face([at(0,H),at(W+.3,H),at(W+.3,4.2),at(0,4.2)],Array(4).fill([.004,.004]),layerOf('szpital',1),wallColour.set(h.look.wall),0);for(const q of p){q[0]+=e.n[0]*.03;q[2]+=e.n[1]*.03}facades.face(p,p.map(()=>[.004,.004]),layerOf('szpital',1),wallColour.set(h.look.badge),0)}
     if(h.look){const w=h.look;if(w.crown)solid.prism(grow(h.p,.1),H-Math.min(2.7,H*.2),H+.06,w.crown,null);if(w.base)solid.prism(grow(h.p,.06),0,1,w.base,null);if(w.belt)solid.prism(grow(h.p,.05),3.3,4.3,w.belt,null);if(style==='kolonia')solid.prism(grow(h.p,.05),0,.5,'#7f4437',null)}
     if(h.livery){const b=h.livery,t=Math.min(1.3,H*.24);solid.prism(grow(h.p,.12),H-t,H+.05,b.band,null);if(b.accent!==b.band)solid.prism(grow(h.p,.14),H-t-.16,H-t,b.accent,null)}
     if(!o||strict)continue;

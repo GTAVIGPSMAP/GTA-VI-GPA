@@ -8,6 +8,7 @@ export const near=origin=>{const p=local(origin);return Math.hypot(p[0]-250,p[1]
 const COLONY=[[352,-66],[450,-118],[620,-188],[668,-60],[640,112],[432,96],[360,-22]];
 const southOf=([x,y])=>y<(x<467?-30-.262*(x-345):-62-.41*(x-467)); // po południowej stronie Mickiewicza domy są odnowione, szare, z okiennicami
 const SINGLE=[
+  {at:[-981,659],ref:'way/152329234',wall:'#2f7dbd',accent:'#111a30',badge:'#d3dbe2',style:'sport',flat:true,vivid:true}, // pływalnia aQuaRelax, Szpitalna 23: granatowy parter, wyżej niebieskie płyty i wielkie okna
   {at:[428,-38],wall:'#c98f52',style:'kolonia'},                         // narożnik Mickiewicza i Janty
   {at:[165,30],wall:'#97999c',style:'szpital',flat:true,base:'#8c3f3d'}, // Przychodnia Bracka
   {at:[200,12],levels:2,wall:'#b9b6b1',style:'szpital',flat:true,belt:'#c08a8a'}, // budynek obok, z różowym pasem
@@ -15,8 +16,8 @@ const SINGLE=[
   {at:[338,-24],wall:'#c4706a',style:'garaz',flat:true,crown:'#5a3a32',sign:{text:'ZIELENIAK',bg:'#c4706a',fg:'#c6ea4e'}} // Zieleniak
 ];
 /** p: środek budynku [m], ring: obrys w metrach, h, a → wygląd albo null. */
-export function lookFor(p,ring,h,a){
-  const one=SINGLE.find(s=>inside(s.at[0],s.at[1],ring));if(one)return one;
+export function lookFor(p,ring,h,a,ref){
+  const one=SINGLE.find(s=>s.ref&&s.ref===ref||inside(s.at[0],s.at[1],ring));if(one)return one;
   if(h>5.4&&h<9.4&&a>60&&inside(p[0],p[1],COLONY)){const s=southOf(p),k=Math.abs(Math.round(p[0]*7+p[1]*13))%4;return {style:'kolonia',wall:s?['#b6b0aa','#bcb7b0','#aeaaa6','#b9b2a9'][k]:['#cfc7b6','#c8bba6','#d3ccbf','#c2b8a8'][k]}}
   return null;
 }

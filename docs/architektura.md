@@ -466,3 +466,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Niebo: tarcza i poświata słońca, chmury oświetlone od strony słońca.
 - Chodniki: kostka 24 × 12 cm. Mapa zwykle nie podaje nawierzchni chodnika, więc kostka jest domyślna; `surface=asphalt` i nawierzchnie ziemne jej nie mają.
 - „Pora dnia” w ustawieniach: podgląd dnia, zachodu i nocy. Nie jest zapisywana.
+
+## v105: rodzaje budynków, puste kafle terenu
+
+- `ground.js`: warstwy `ground-sat2` i `ground-orto` idą przez własne źródło (`checkedSource`). Biały albo jednolity kafel jest pomijany, a białe części robią się przezroczyste, więc zostaje zdjęcie `ground-sat`. Gdy Mapbox nie przyjmie takiego źródła, wraca zwykłe.
+- Nowe style elewacji: `sport` (baseny, hale sportowe), `publiczny` (szkoły, przedszkola, urzędy, biura) i `pawilon` (sklepy do 8 m wysokości). O rodzaju decydują `building`, `leisure` i `amenity`; układ okien jest typowy dla rodzaju, nie zmierzony.
+- `landmarks.js`: miejsce można wskazać też przez `ref`, wtedy wygląd dostają wszystkie części budynku. Pływalnia aQuaRelax: kolory z nagrania od właściciela.

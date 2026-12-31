@@ -2,7 +2,7 @@
 // Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie; do tego warstwy dachów i witryna.
 // Kanały: R jasność (albedo i zapieczone cienie), G maska ściany, B maska szyby, reszta = stolarka i detale,
 // A = emisja okna (firanki i światło w środku). Z masek shader bierze szorstkość: szyba gładka, tynk matowy.
-import {SUN} from './sun.js?v=104';
+import {SUN} from './sun.js?v=105';
 import * as THREE from 'three';
 const W=512,H=128,BAYS=4,PX=W/BAYS;      // układ rysowania
 const TW=768,TH=256;                     // rozmiar warstwy w pikselach
@@ -18,6 +18,9 @@ export const STYLES={
   nowe:{walls:['#e9e7e2','#dedbd4'],trims:['#4a4d50'],bay:3.6,floor:3,ground:3.3,top:.6,lit:.4,roofs:['#5a5c5e']}, // nowe osiedle: duże okna, szklane balkony, ciemny parter
   kolonia:{walls:['#cfc7b6','#b9b4ae'],trims:['#f4f2ec'],bay:3,floor:2.9,ground:3.1,top:.3,lit:.32,roofs:['#a4523c','#8c4738','#b25c40','#7d4538']}, // osiedle robotnicze: okna ze szprosami, na parterze okiennice
   market:{walls:['#d9d8d4'],trims:['#6f767d'],bay:5,floor:4.2,ground:3.7,top:.6,lit:.25,roofs:['#77797b']}, // market albo galeria: gładkie płyty, bez bram magazynowych
+  sport:{walls:['#c9ced2','#d8d5cd','#b9c2c9'],trims:['#2b3138','#3a4046'],bay:6,floor:6,ground:4.2,top:.9,lit:.45,roofs:['#7b7e80']}, // basen, hala sportowa: ciemny parter, wyżej wielkie przeszklenia między słupami
+  publiczny:{walls:['#e6dfcd','#dfe0da','#e8d9c0','#d5dbdc'],trims:['#b9774a','#6f8f9f','#8a9a6a','#a65f4c'],bay:3.4,floor:3.3,ground:3.4,top:.7,lit:.12,roofs:['#5b5a58']}, // szkoła, urząd: równe rzędy szerokich okien, kolorowe pasy pod nimi
+  pawilon:{walls:['#e4e0d6','#dad8d2','#e2d6c2'],trims:['#4c5258','#6b5647'],bay:3.6,floor:3.2,ground:3.6,top:.7,lit:.35,roofs:['#66686a']}, // sklepy i usługi: witryny między słupami
 };
 const NAMES=Object.keys(STYLES),SHOP=NAMES.length*3;
 export const layerOf=(style,part)=>NAMES.indexOf(style)*3+part; // 0 parter, 1 piętro, 2 zwieńczenie
@@ -79,6 +82,15 @@ function draw(){
       if(name==='cegla')for(let i=0;i<W;i+=16)R(WALL(.72),i,42,8,22);
     }else for(let i=0;i<BAYS;i++){
       const l=i*PX;
+      if(name==='sport'){
+        if(!part){R(TRIM(1),l,0,PX,H);for(const q of [0,64])R(TRIM(.7),l+q,0,1.5,H);R(TRIM(.75),l,56,PX,1.5);
+          if(i===1){R(TRIM(1.7),l+8,22,112,92);for(const q of [12,48,84]){R(GLASS(.62),l+q,26,32,84);room(l+q,26,32,84)}R(GLASS(.95),l+12,26,104,14)}continue}
+        R(TRIM(.95),l,8,14,H-8);R(TRIM(.95),l+PX-6,8,6,H-8);R(WALL(.4),l+14,10,PX-20,H-16);
+        for(let a=0;a<4;a++)for(let b=0;b<3;b++){const X=l+17+a*26,Y=13+b*36;R(GLASS(.42+.10*b+rnd()*.12),X,Y,24.5,34);room(X,Y,24.5,34)}
+        R(WALL(1.12),l+14,H-8,PX-20,4);continue}
+      if(name==='publiczny'){if(!part&&i===2){door(l+34,20,60);R(TRIM(.8),l+22,8,84,9);continue}window_(l+12,24,104,56,{panes:4});if(part){R(TRIM(1.05),l+8,92,112,26);R(WALL(.8),l+8,118,112,1.5)}continue}
+      if(name==='pawilon'){if(part){window_(l+18,34,92,48,{panes:3});continue}
+        R(WALL(1.06),l,0,12,H);R(WALL(.7),l+12,14,3,H);R(TRIM(1),l+15,14,PX-15,H-22);const d=i===2;for(let a=0;a<(d?2:3);a++){const w=(PX-23)/(d?2:3),X=l+18+a*w;R(GLASS(.6),X,18,w-3,d?92:78);room(X,18,w-3,d?92:78);R(GLASS(1.0),X,18,w-3,12)}continue}
       if(name==='market'){if(part&&i%2)window_(l+12,36,104,44,{panes:4});continue}
       if(name==='plyta'){
         R(WALL(.7),l,0,2,H);R(WALL(1.08),l+2,0,1,H);if(part)R(WALL(.72),l,H-2,PX,2);
@@ -106,7 +118,7 @@ function draw(){
       else if(name==='domek')window_(l+34,34,i%2?60:44,54,{panes:i%2?2:1});
       else window_(l+38,28,50,68,{band:name==='cegla'||name==='familok',cross:true});
     }
-    if(part===0){R(WALL(.5),0,H-16,W,16);R(WALL(.72),0,H-18,W,2)} // cokół
+    if(part===0&&name!=='sport'&&name!=='pawilon'){R(WALL(.5),0,H-16,W,16);R(WALL(.72),0,H-18,W,2)} // cokół
     if(part===1&&name==='kamienica'){R(TRIM(1.05),0,H-7,W,5);R(WALL(.6),0,H-2,W,2)}
     if(part===1&&name==='blok')R(WALL(.84),0,H-2,W,2);
     copy(layer);
