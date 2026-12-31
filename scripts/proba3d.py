@@ -1,7 +1,7 @@
 # krok=model: zdjęcie z Wikimedia Commons (plik=, kilka po |) → TRELLIS.2 / TRELLIS na publicznym ZeroGPU → GLB na gałęzi proba3d
 import os,requests,json,re,time,shutil
 from gradio_client import Client,handle_file
-os.makedirs('out',exist_ok=True);UA={'User-Agent':'GTA-VI-GPA test (github.com/GTAVIGPSMAP/GTA-VI-GPA)'}
+os.makedirs('out',exist_ok=True);UA={'User-Agent':'tedy test (github.com/GTAVIGPSMAP/tedy)'}
 F=[]
 if os.environ['KROK']=='zrodlo':
     for x in os.environ['SPACE'].split(','):

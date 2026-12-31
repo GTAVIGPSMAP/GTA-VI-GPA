@@ -1,11 +1,11 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=96';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=96';
-import {getJson} from './buildings/net.js?v=96';
-import {roofColours,roofKey} from './roofcolor.js?v=96';
-import {createRegions,createPacks,packDb} from './regions.js?v=96';
-import {CONFIG} from './config.js?v=96';
+import {createCache} from './buildings/cache.js?v=97';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=97';
+import {getJson} from './buildings/net.js?v=97';
+import {roofColours,roofKey} from './roofcolor.js?v=97';
+import {createRegions,createPacks,packDb} from './regions.js?v=97';
+import {CONFIG} from './config.js?v=97';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){

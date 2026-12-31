@@ -45,7 +45,7 @@ FEEDS = [
 ]
 
 def get(url, timeout=240):
-    req = urllib.request.Request(urllib.parse.quote(url, safe=":/?=&%~+,;@#"), headers={'User-Agent': 'Nawigacja3D (github.com/GTAVIGPSMAP)'})
+    req = urllib.request.Request(urllib.parse.quote(url, safe=":/?=&%~+,;@#"), headers={'User-Agent': 'Tedy (nawigacja, github.com/GTAVIGPSMAP/tedy)'})
     with urllib.request.urlopen(req, timeout=timeout) as r: return r.read()
 
 def archives(where):

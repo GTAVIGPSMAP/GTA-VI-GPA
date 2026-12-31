@@ -426,3 +426,8 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `kabina-nos` (day-cab-semi-truck, zastępuje dawną `nose`), `kabina-budowa` (dump-truck), `kabina-wyprawa` (overland-expedition-truck), `kabina-mala` (mini-cargo-truck), wszystkie CC0 1.0 z mint.gg.
 - `peak` w `model`: najwyższy punkt razem z kominami, od niego liczy się skala do wysokości ciężarówki. `lus: null` oznacza kabinę bez doklejanych lusterek.
 - Za darmo: `sedan`, `van`, kabina `std` z zabudową `box`. Pozostałe auta, kabiny, zabudowy, kolory, felgi i „Moje auto” są w PRO.
+
+## v97: nazwa Tędy
+
+- Aplikacja nazywa się Tędy (`CONFIG.app.name`, manifest, tytuły, Capacitor). W adresach i nagłówkach bez polskich znaków: `tedy`.
+- `dataBase` w `config.js` składa adres gałęzi z danymi z adresu strony (`konto.github.io/repozytorium`), więc zmiana nazwy konta albo repozytorium nie psuje danych.

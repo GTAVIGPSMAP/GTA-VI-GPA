@@ -1,7 +1,12 @@
 // Flagi i parametry w jednym miejscu. Zmiana tutaj nie wymaga grzebania w mapbox.html.
+/** Skąd idą dane z gałęzi repozytorium. Na GitHub Pages adres sam mówi, jak nazywa się konto i repozytorium, więc zmiana ich nazw nie wymaga poprawek tutaj. Przeglądarka podaje konto małymi literami, dlatego obecne ma swoją pisownię. */
+export function dataBase(host='',path='',fallback='GTAVIGPSMAP/tedy'){
+  const m=/^([a-z0-9-]+)\.github\.io$/i.exec(host),repo=path.split('/')[1];return 'https://raw.githubusercontent.com/'+(m&&repo&&!repo.includes('.')?(m[1]==='gtavigpsmap'?'GTAVIGPSMAP':m[1])+'/'+repo:fallback);
+}
+const GH=dataBase(globalThis.location?.hostname,globalThis.location?.pathname);
 export const CONFIG={
   release:false,             // true = wersja do sklepu: bez publicznego Overpassa, PRO tylko z potwierdzonego zakupu, bez przełącznika podglądu
-  app:{name:'Nawigacja 3D'},
+  app:{name:'Tędy'},
   // zakupy: adres worker/billing.js i publiczny klucz (JWK P-256) do sprawdzania podpisu; prywatny jest tylko na serwerze
   billing:{url:'',publicKey:null,products:['pro_miesiac','pro_rok']},
   heights:{                 // wysokości budynków; bez danych nic nie zgadujemy (buildings/verify.js)
@@ -16,11 +21,11 @@ export const CONFIG={
   services:{
     tiles:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', // mapa na stronie „Przejazd na żywo”; przy dużym ruchu własne kafle
     overpass:['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'],
-    regions:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/polska-ulice', // własne kafle OSM (scripts/osm_kafle.py); w wydaniu własna domena, np. Cloudflare R2
-    departures:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/polska-rozklady', // odjazdy z całej Polski (scripts/rozklady.py)
-    buses:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/ztm-data/',
+    regions:GH+'/polska-ulice', // własne kafle OSM (scripts/osm_kafle.py); w wydaniu własna domena, np. Cloudflare R2
+    departures:GH+'/polska-rozklady', // odjazdy z całej Polski (scripts/rozklady.py)
+    buses:GH+'/ztm-data/',
     photon:'https://photon.komoot.io/api/',
-    firms:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/polska-firmy', // spis firm z Overture Maps (scripts/firmy.py)
+    firms:GH+'/polska-firmy', // spis firm z Overture Maps (scripts/firmy.py)
     weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact', // pusty = bez pogody
     reports:'https://zgloszenia.pwiciel98.workers.dev' // zgłoszenia kierowców: serwer z worker/zgloszenia; pusty = zgłoszenia tylko w tym telefonie
   },
@@ -28,7 +33,7 @@ export const CONFIG={
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć
   // budynki: gotowe kafle z danych GUGiK (GitHub Pages albo dowolny adres z CORS, np. Cloudflare R2)
-  buildings:{base:'https://raw.githubusercontent.com/GTAVIGPSMAP/GTA-VI-GPA/polska-budynki',cacheMB:60,osmDays:14,
+  buildings:{base:GH+'/polska-budynki',cacheMB:60,osmDays:14,
     overture:{url:'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{wersja}/buildings.pmtiles',catalog:'https://stac.overturemaps.org/catalog.json',version:'2026-12-16.0'}},
   // szczegółowość miasta (metry). detail maleje sam, gdy telefon nie nadąża (patrz levels)
   lod:{
