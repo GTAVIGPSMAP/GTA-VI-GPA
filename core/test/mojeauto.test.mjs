@@ -54,6 +54,7 @@ test('moje auto: odchudzanie dzieli model na kawałki, koła i lakier', () => {
   const w = [{ c: [-0.8, 0.33, -1.4], r: 0.33, h: 0.11 }, { c: [0.8, 0.33, 1.3], r: 0.33, h: 0.11 }]; assert.equal(wheelOf({ min: [0.75, 0.2, 1.2], max: [0.88, 0.4, 1.4] }, w), 1); assert.equal(wheelOf({ min: [-0.9, 0, -2.3], max: [0.9, 1.4, 2.3] }, w), -1); assert.equal(wheelOf({ min: [0.3, 0.2, 1.2], max: [0.88, 0.4, 1.4] }, w), -1);
   const m = (name, area, color, glass = false) => ({ name, area, glass, color }); assert.deepEqual(paintOf([m('Glass', 9, [0, 0, 0], true), m('Car Paint', 8, [0.5, 0, 0]), m('Paint black', 3, [0, 0, 0]), m('Tire', 9, [0, 0, 0])]), [1]); assert.deepEqual(paintOf([m('Material.001', 9), m('Material.002', 4), m('Interior', 20)]), [0]); assert.deepEqual(paintOf([m('Rim', 5)]), []);
   assert.ok(GLB_RAW > 1e8); assert.equal(cleanOwn({ body: 'sedan', repaint: 1 }).repaint, false);
+  const g = cleanOwn({ body: 'sedan', glbWheel: 'constructor', glbRim: 'red' }); assert.deepEqual([g.glbWheel, g.glbRim], ['', '']); const h = cleanOwn({ body: 'sedan', glbWheel: 'y10', glbRim: '#17181A' }); assert.deepEqual([h.glbWheel, h.glbRim], ['y10', '#17181a']);
 });
 test('moje auto: zdjęcie dopasowane w ośmiu punktach', () => {
   const tail = { w: 0.95, y0: 0.2, y1: 1.47, marks: [[0.55, 1.42], [0.6, 1.02], [0.88, 0.82], [0.85, 0.24]] }, model = modelMarks(tail); assert.equal(model.length, 8); assert.ok(goodMarks(model)); near(model[0][0] + model[1][0], 1);

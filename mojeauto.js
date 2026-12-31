@@ -108,7 +108,7 @@ export function findModels(query,limit=6){
 }
 export const years=m=>m.to?`${m.from}–${m.to}`:`od ${m.from}`;
 
-import {cleanShape} from './mojeauto-ksztalt.js?v=88';
+import {cleanShape} from './mojeauto-ksztalt.js?v=89';
 /* ---------- zapis ---------- */
 export const WHEELS=[['twin5','Podwójne ramiona'],['five','Pięć ramion'],['multi','Wieloramienne'],['y10','Ramiona Y'],['aero','Pełne, aero'],['steel','Stalowe']];
 export const RIMS=[['Srebrne','#8b9197'],['Grafitowe','#4a4e53'],['Czarne','#17181a'],['Białe','#d9dbdc'],['Miedziane','#8a6242']];
@@ -129,6 +129,8 @@ export function cleanOwn(v){
   ['len','width','height','base'].forEach((k,i)=>{o[k]=num(v[k],LIMITS[k],d[i])});o.base=Math.min(o.base,o.len-1000);
   o.paint=hex(v.paint)||'#8f979f';o.plate=cleanPlate(v.plate);o.text=line(v.text,14).trimEnd();
   o.wheel=WHEELS.some(w=>w[0]===v.wheel)?v.wheel:'multi';o.rim=hex(v.rim)||RIMS[0][1];o.tint=v.tint===true;
+  // zmiany we wgranym modelu; puste znaczy „jak w pliku”
+  o.glbWheel=WHEELS.some(w=>w[0]===v.glbWheel)?v.glbWheel:'';o.glbRim=hex(v.glbRim)||'';
   o.photo=v.photo===true;o.side=v.side===true;o.nose=v.nose===true;o.lamp=cleanLamp(v.lamp);o.glb=v.glb===true;o.repaint=v.repaint===true;o.mold=v.mold!==false;o.shape=o.mold?cleanShape(v.shape):null;o.turn=Number.isInteger(v.turn)?((v.turn%4)+4)%4:0;
   o.stamp=typeof v.stamp==='number'&&Number.isFinite(v.stamp)?v.stamp:0;return o;
 }

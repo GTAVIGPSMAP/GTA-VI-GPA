@@ -380,3 +380,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `poswiata_lewa` i `poswiata_prawa`: szeroka bursztynowa poświata kloszu, płynie razem z paskiem kierunkowskazu.
 - `swiatlo_tyl`: pasek LED, jaśniejszy niż w autach z garażu.
 - Powitanie (`HELLO` w `mojeauto3d.js`): raz na otwarcie strony, na postoju. Dwa przeloty kierunkowskazów, potem pasek pozycyjny od zewnątrz do środka. Ruszenie albo kierunkowskaz przerywa. `greeting()` prosi mapę o kolejne klatki tylko w tym czasie.
+
+## v89: kolor, felgi i tablica we wgranym modelu
+- Zakładka „Wygląd” zmienia wgrany GLB. Zapis: `repaint` + `paint`, `glbWheel` i `glbRim` (puste = jak w pliku), `plate`.
+- Felgi: `makeWheel` z `rides3d.js` w miejscu koła z modelu, ten sam promień i szerokość. Sam kolor felgi zmienia materiały wybrane przez `isRim`.
+- Tablica: napis pojawia się, gdy model ma materiał `tablica`.
+- Modeli z plików użytkowników nie dodajemy do repozytorium bez sprawdzonego pochodzenia.

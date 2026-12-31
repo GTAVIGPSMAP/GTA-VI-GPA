@@ -1,9 +1,9 @@
 // Modele z garażu: jeden budowniczy, wiele nadwozi. Wszystkie bryły i marki są wymyślone na potrzeby tej aplikacji.
 // Przód to -z, metry. Kształt opisują krzywe wzdłuż auta (szerokość, maska, linia okien, próg, dach), reszta to detale nakładane na te powierzchnie.
 import * as THREE from 'three';
-import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=88';
-import {fitSpec} from './mojeauto.js?v=88';
-import {reshape} from './mojeauto-ksztalt.js?v=88';
+import {curve,sheet,merge,at,glowTexture,shadowTexture,makeBeam,carRig} from './car.js?v=89';
+import {fitSpec} from './mojeauto.js?v=89';
+import {reshape} from './mojeauto-ksztalt.js?v=89';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),box=(w,h,d,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz),pair=f=>[f(1),f(-1)];
 const cyl=(r1,r2,h,n,x,y,z,rx=0,ry=0,rz=0)=>at(new THREE.CylinderGeometry(r1,r2,h,n),x,y,z,rx,ry,rz);
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
@@ -94,6 +94,17 @@ function wheelParts(kind,R,w,k){
   return {tyre,rim,face,dark,bolts,rr};
 }
 
+/** Tablica: niebieski pasek i napis. */
+export function plateTexture(plate){
+  const [c,x]=cv(256,56);x.fillStyle='#eef0ee';x.fillRect(0,0,256,56);x.fillStyle='#1b3f91';x.fillRect(0,0,26,56);x.fillStyle='#15171a';x.font='700 42px "DIN Alternate","Arial Narrow",Arial,sans-serif';x.textAlign='center';x.fillText(plate,142,43,218);return texture(c);
+}
+/** Same koło w naszym wzorze, do podmiany we wgranym modelu. Zwraca {spin, still}: część obrotową i nieruchomy zacisk (albo null). k: 1 prawa strona, -1 lewa. */
+export function makeWheel(kind,R,w,k,color='#8b9197'){
+  const q=wheelParts(kind,R,w,k),dr=q.rr*.74,S=(color,metalness,roughness)=>new THREE.MeshStandardMaterial({color,metalness,roughness,side:THREE.DoubleSide}),satin=S('#8b9096',.85,.42),spin=new THREE.Group();
+  const disc=[cyl(dr,dr,.022,32,k*w*.1,0,0,0,0,Math.PI/2),cyl(dr*.45,dr*.45,.05,20,k*w*.13,0,0,0,0,Math.PI/2)];
+  for(const [g,m] of [[q.tyre,S('#131415',0,.94)],[q.rim,S(color,.95,.24)],[q.face,S('#c3c8cd',1,.16)],[q.dark,S('#101113',.05,.72)],[[...q.bolts,...disc],satin]])if(g.length)spin.add(new THREE.Mesh(merge(g),m));
+  return {spin,still:/steel|aero/.test(kind)?null:new THREE.Mesh(at(new THREE.BoxGeometry(.06,dr*.85,dr*.42),k*w*.13,dr*.1,dr*.72,-.1),S('#a01c1c',.2,.45))};
+}
 /** spec: {body: klucz BODIES, name, badge, paint}. Dla własnego auta także: dims {len,width,height,base} w metrach, wheel, text (napis na klapie), tint (ciemne szyby z tyłu),
     emblem false = bez znaku, photo true = tył przykryje zdjęcie (bez wycieraczki, napisu i tablicy), lamp = położenie świateł ze zdjęcia. */
 export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,plate='PL 3D 26',dims=null,wheel='',text='',tint=false,emblem:sign=true,photo=false,side:flank=false,nose=false,shape=null,lamp:spot=null}={}){
@@ -263,7 +274,7 @@ export function makeRide({body='suv',name='',badge='',paint='#6d7780',rimPaint,p
     if(own){x.textAlign='center';x.fillText(text,256,34,500)}else spread(name.toUpperCase(),6,9);x.font='700 34px "DIN Alternate","Arial Narrow",Arial,sans-serif';if(!own)spread(badge,506,2,true);
     const y=S.panel?1.32*KY:S.rear==='bar'||S.rear==='line'||S.rear==='full'?ly-.085:S.rear==='hook'?ly-.092:S.bed?ly+.02:Math.min(ly,rtop-.05),wT=S.bed?1.25:S.rear==='blocks'?rx*1.12:S.rear==='hook'?rx*1.5:rx*1.28,g=sheet(24,1,(u,t)=>{const X=-wT/2+wT*u;return [X,y-.045*wT/1.1+.09*wT/1.1*t,face(1,Math.abs(X))+(S.panel?.024:.016)+relief(1,Math.abs(X),y)]}),uv=[];for(let i=0;i<=24;i++)uv.push(i/24,0,i/24,1);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     {const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:texture(c),transparent:true,alphaTest:.25,metalness:.7,roughness:.3,side:THREE.DoubleSide}));shellG.add(m)} }
-  { const [c,x]=cv(256,56);x.fillStyle='#eef0ee';x.fillRect(0,0,256,56);x.fillStyle='#1b3f91';x.fillRect(0,0,26,56);x.fillStyle='#15171a';x.font='700 42px "DIN Alternate","Arial Narrow",Arial,sans-serif';x.textAlign='center';x.fillText(plate,142,43,218);const m=new THREE.MeshStandardMaterial({map:texture(c),roughness:.55});
+  { const m=new THREE.MeshStandardMaterial({map:plateTexture(plate),roughness:.55});
     for(const [dir,y] of [...(photo?[]:[[1,py]]),...(nose?[]:[[-1,fy+fh*.2]])]){const q=new THREE.Mesh(new THREE.PlaneGeometry(.52,.114),m);q.position.set(0,y,face(dir,0)+dir*(.03+Math.max(...[-.06,0,.06].map(d=>relief(dir,0,y+d)))));if(dir<0)q.rotation.y=Math.PI;shellG.add(q)} }
   const glowTex=glowTexture(),halo=(color,x,y,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glowTex,color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));m.position.set(x,y,Z1+.08);shellG.add(m);return m},hy2=lampAt?(lampAt.y0+lampAt.y1)/2:S.rear==='pillar'?1.05*KY:ly,hx=lampAt?(lampAt.x0+lampAt.x1)/2:rx*.8;
   const H={tail:[-hx,hx].map(x=>halo('#c01020',x,hy2,.7,.3)),stop:[-hx,hx].map(x=>halo('#ff2418',x,hy2,.95,.5)),left:[halo('#ff9a20',-rx,hy2,.6,.42)],right:[halo('#ff9a20',rx,hy2,.6,.42)],reverse:[-.4,.4].map(x=>halo('#e8f0ff',x,ry0+.1,.5,.3))};
