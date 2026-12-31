@@ -372,3 +372,6 @@ Serwer trzyma przez godzinę skrót adresu IP (limit 12 zapisów na 10 minut), u
 
 ## v86: światła we wgranym modelu
 Materiały GLB o nazwach `swiatlo_tyl`, `swiatlo_stop`, `swiatlo_lewe`, `swiatlo_prawe`, `swiatlo_cofania`, `swiatlo_przod` świecą same (pozycyjne, stop, kierunkowskazy), a poświata siada na lampach modelu. Bez tych nazw zostaje sama poświata w typowym miejscu. Lakier wgranego auta ma nocą tyle samo odbić co auta z garażu.
+
+## v87: płynące kierunkowskazy we wgranym modelu
+Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środka na zewnątrz przez 0,2 s (`flowing` w `mojeauto3d.js`), potem świeci cały do końca mignięcia i gaśnie naraz. Części przed środkiem auta (lusterka) zapalają się od razu.

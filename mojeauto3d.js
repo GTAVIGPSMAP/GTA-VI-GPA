@@ -1,8 +1,8 @@
 // Moje auto w three.js: zdjęcie tyłu rzucone na karoserię, własny model GLB i pliki z pamięci telefonu. Dane liczy mojeauto.js.
 import * as THREE from 'three';
-import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=86';
-import {makeRide} from './rides3d.js?v=86';
-import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=86';
+import {carRig,shadowTexture,glowTexture,makeBeam} from './car.js?v=87';
+import {makeRide} from './rides3d.js?v=87';
+import {ownSpec,ownStore,findWheels,glbError,GLB_RAW} from './mojeauto.js?v=87';
 
 /* ---------- zdjęcie na tylnych ścianach ---------- */
 /** Dokleja do materiałów karoserii próbkowanie zdjęć: tył, bok (drugi jest odbiciem) i przód, każde tylko na powierzchniach zwróconych w jego stronę, miękko na brzegach.
@@ -59,6 +59,19 @@ export async function readGlb(buf,raw=false){
   const kept=g.scene.userData.credit||g.scene.children[0]?.userData.credit;if(kept)g.scene.userData.credit=kept;
   return g.scene;
 }
+/** Kierunkowskaz, który płynie od środka auta na zewnątrz i gaśnie naraz. meshes: części tylnej lampy i lusterka jednej strony. Zwraca funkcję (dt, świeci). */
+function flowing(mat,meshes){
+  const v=new THREE.Vector3(),pts=[];let a=1e9,b=-1e9;
+  for(const o of meshes){const P=o.geometry.attributes.position,q=[];for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);const back=v.z>0,x=Math.abs(v.x);q.push(back?x:-1);if(back){a=Math.min(a,x);b=Math.max(b,x)}}pts.push(q)}
+  meshes.forEach((o,i)=>{o.geometry=o.geometry.clone();o.geometry.setAttribute('fala',new THREE.BufferAttribute(Float32Array.from(pts[i],x=>x<0?-1:(x-a)/Math.max(.01,b-a)),1));o.renderOrder=6});
+  // zgaszony jest niewidoczny pod kloszem, zapalony rysuje się na nim, więc czerwone szkło nie zmienia bursztynu
+  const at={value:-5};Object.assign(mat,{transparent:true,depthWrite:false,toneMapped:false});
+  mat.onBeforeCompile=s=>{s.uniforms.uFala=at;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fala;varying float vFala;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFala=fala;')
+      .replace('#include <project_vertex>','#include <project_vertex>\n{ vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.0-.16*step(-.5,fala)/max(1.0,length(mvPosition.xyz))),1.0);gl_Position.z=q.z/q.w*gl_Position.w; } // segmenty leżą głębiej niż reszta lampy, więc głębię liczymy 16 cm bliżej');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFala;varying float vFala;').replace('#include <opaque_fragment>','#include <opaque_fragment>\n{ float k=1.0-smoothstep(uFala-.12,uFala,vFala);if(k<.01)discard;gl_FragColor=vec4(1.0,.42,.03,k); }')};
+  mat.customProgramCacheKey=()=>'fala';let t=0;return (dt,on)=>{t=on?t+dt:0;at.value=on?Math.min(1.15,.12+t/FLOW*1.03):-5};
+}
+const FLOW=.2; // s, tyle trwa przelot przez lampę; potem całość świeci do końca mignięcia
 /** Nazwy materiałów, które w modelu są światłami. */
 const LAMPS={swiatlo_tyl:'tail',swiatlo_stop:'stop',swiatlo_lewe:'left',swiatlo_prawe:'right',swiatlo_cofania:'reverse',swiatlo_przod:'head'};
 /** Auto z modelu: środek w osi, dół na ziemi, długość jak w ustawieniach. Światła to same poświaty, bo nie wiemy, gdzie model ma lampy. */
@@ -78,6 +91,7 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false}={})
   // model z nazwanymi światłami (materiał „swiatlo_stop” itd.) świeci własnymi lampami, nie tylko poświatą
   const own={};inner.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const k=LAMPS[o.material.name];if(k)o.material=L[k]=own[k]??=o.material});
   const glow=glowTexture(),at=new THREE.Box3();if(own.tail)inner.traverse(o=>{if(o.material===own.tail)at.expandByObject(o)});
+  const flow={};for(const d of ['left','right'])if(own[d]){const q=[];inner.traverse(o=>{if(o.material===own[d])q.push(o)});flow[d]=flowing(own[d],q)}
   // poświata siedzi na lampach modelu, a gdy ich nie znamy, w typowym miejscu
   const known=!at.isEmpty(),x=known?at.max.x*.74:s.x*.36,y=known?(at.min.y+at.max.y)/2:Math.min(s.y*.56,1.1),z=known?at.max.z+.06:s.z/2+.05;
   const halo=(color,px,py,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:glow,color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));m.position.set(px,py,z);body.add(m);return m};
@@ -86,7 +100,7 @@ export function makeGlb(scene,{len=4.7,turn=0,paint='#8f979f',repaint=false}={})
   const beam=makeBeam();beam.rotation.x=-Math.PI/2;beam.position.set(0,.13,-len/2-17);car.add(beam);car.traverse(o=>{o.frustumCulled=false});
   const M={paint:new THREE.MeshPhysicalMaterial({color:paint}),glass:new THREE.MeshPhysicalMaterial()},rig=carRig({car,body,M,L,H,wheels,shadow,beam,radius});
   // lakier z modelu ma nocą tyle samo odbić co nasze auta, inaczej byłby czarną plamą
-  const update=s=>{rig.update(s);for(const m of coat)m.envMapIntensity=M.paint.envMapIntensity};
+  const update=s=>{rig.update(s);for(const d in flow)flow[d](s.dt,s.signal===d&&s.blink);for(const m of coat)m.envMapIntensity=M.paint.envMapIntensity};
   return {...rig,update,setPaint(c){if(repaint)for(const m of coat)m.color.set(c)},paintable:coat.size>0,length:len,height:s.y,wheels:wheels.length};
 }
 
