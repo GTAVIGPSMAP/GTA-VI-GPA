@@ -36,22 +36,22 @@ const zAt=(f,x,y)=>f.c[2]+f.gx*(x-f.c[0])+f.gy*(y-f.c[1]);
 export function shapeRoof(polys){
   const F=[];for(const raw of polys){const p=orient(raw),f=plane(p);if(!f)continue;const slope=Math.hypot(f.gx,f.gy),zs=p.map(q=>q[2]),flat=slope<.11||Math.max(...zs)-Math.min(...zs)<.35;
     if(slope>4)continue;if(flat){f.gx=f.gy=0}F.push({p:p.map(q=>[q[0],q[1],flat?f.c[2]:q[2]]),f,flat,slope:flat?0:slope,box:box(p)})}
-  const under=(x,y,me)=>{let best=null;for(const o of F)if(o!==me&&x>=o.box[0]&&x<=o.box[2]&&y>=o.box[1]&&y<=o.box[3]&&inside(x,y,o.p)){const z=zAt(o.f,x,y);if(best===null||z>best)best=z}return best};
+  const under=(x,y,me,ex,ey)=>{let best=null,bz=0;for(const o of F)if(o!==me&&x>=o.box[0]&&x<=o.box[2]&&y>=o.box[1]&&y<=o.box[3]&&inside(x,y,o.p)){const z=zAt(o.f,ex,ey);if(!best||z>bz){best=o;bz=z}}return best}; // wysokość sąsiada liczymy na samej krawędzi, bo strome połacie szybko opadają
   const pieces=[],all=F.flatMap(o=>o.p);
   for(const o of F)for(let i=0;i<o.p.length;i++){
     const a=o.p[i],b=o.p[(i+1)%o.p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.15)continue;const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=[u[1],-u[0]],cut=[0,l];
     for(const q of all){const s=(q[0]-a[0])*u[0]+(q[1]-a[1])*u[1],t=(q[0]-a[0])*n[0]+(q[1]-a[1])*n[1];if(s>.25&&s<l-.25&&Math.abs(t)<.3&&!cut.some(v=>Math.abs(v-s)<.25))cut.push(s)}
     cut.sort((x,y)=>x-y);
-    for(let k=1;k<cut.length;k++){const s=cut[k-1],e=cut[k],P=v=>[a[0]+u[0]*v,a[1]+u[1]*v,a[2]+(b[2]-a[2])*v/l],A=P(s),B=P(e),m=[(A[0]+B[0])/2+n[0]*.32,(A[1]+B[1])/2+n[1]*.32],z=under(m[0],m[1],o),top=(A[2]+B[2])/2;
-      if(z===null)pieces.push({a:A,b:B,u,base:0,o});else if(top>z+.35)pieces.push({a:A,b:B,u,base:z,o,inner:true})}
+    for(let k=1;k<cut.length;k++){const s=cut[k-1],e=cut[k],P=v=>[a[0]+u[0]*v,a[1]+u[1]*v,a[2]+(b[2]-a[2])*v/l],A=P(s),B=P(e),c=[(A[0]+B[0])/2,(A[1]+B[1])/2],q=under(c[0]+n[0]*.32,c[1]+n[1]*.32,o,c[0],c[1]);
+      if(!q)pieces.push({a:A,b:B,u,base:0,o});else{const low=[zAt(q.f,A[0],A[1]),zAt(q.f,B[0],B[1])];if(Math.max(A[2]-low[0],B[2]-low[1])>.45&&(A[2]+B[2]-low[0]-low[1])/2>.3)pieces.push({a:A,b:B,u,base:Math.min(...low),low,o,inner:true})}}
   }
   // sąsiednie kawałki na jednej prostej i bez uskoku tworzą jedną ścianę (np. szczyt z dwóch połaci)
   const left=new Set(pieces),walls=[];
   for(const start of pieces){if(!left.has(start))continue;left.delete(start);const run=[start];
-    for(const dir of [1,-1])for(;;){const e=dir>0?run.at(-1):run[0],q=dir>0?e.b:e.a;let hit=null;for(const c of left){const r=dir>0?c.a:c.b;if(Math.hypot(r[0]-q[0],r[1]-q[1])<.3&&Math.abs(r[2]-q[2])<.4&&c.u[0]*e.u[0]+c.u[1]*e.u[1]>.997&&!!c.inner===!!e.inner&&Math.abs(c.base-e.base)<.5){hit=c;break}}if(!hit)break;left.delete(hit);dir>0?run.push(hit):run.unshift(hit)}
+    if(!start.inner)for(const dir of [1,-1])for(;;){const e=dir>0?run.at(-1):run[0],q=dir>0?e.b:e.a;let hit=null;for(const c of left){const r=dir>0?c.a:c.b;if(!c.inner&&Math.hypot(r[0]-q[0],r[1]-q[1])<.3&&Math.abs(r[2]-q[2])<.4&&c.u[0]*e.u[0]+c.u[1]*e.u[1]>.997&&!!c.inner===!!e.inner&&Math.abs(c.base-e.base)<.5){hit=c;break}}if(!hit)break;left.delete(hit);dir>0?run.push(hit):run.unshift(hit)}
     const a=run[0].a,b=run.at(-1).b,L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,S=q=>((q[0]-a[0])*(b[0]-a[0])+(q[1]-a[1])*(b[1]-a[1]))/L,line=[];
     for(const r of run)for(const q of [r.a,r.b]){const s=Math.max(0,Math.min(L,S(q)));if(!line.length||s-line.at(-1)[0]>.05)line.push([s,q[2]]);else line.at(-1)[1]=Math.max(line.at(-1)[1],q[2])}
-    if(L<.15||line.length<2)continue;walls.push({a:[a[0],a[1]],b:[b[0],b[1]],l:L,base:Math.min(...run.map(r=>r.base)),inner:!!start.inner,line,eave:Math.min(...line.map(q=>q[1])),faces:run.map(r=>r.o)});
+    if(L<.15||line.length<2)continue;walls.push({a:[a[0],a[1]],b:[b[0],b[1]],l:L,base:Math.min(...run.map(r=>r.base)),inner:!!start.inner,low:start.low,line,eave:Math.min(...line.map(q=>q[1])),faces:run.map(r=>r.o)});
   }
   return {walls,faces:F.map(({p,flat,slope,f})=>({p,flat,slope,f})),top:Math.max(...F.flatMap(o=>o.p.map(q=>q[2])))};
 }
