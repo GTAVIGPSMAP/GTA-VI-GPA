@@ -1,13 +1,13 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=121';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=121';
-import {getJson} from './buildings/net.js?v=121';
-import {roofColours,roofKey} from './roofcolor.js?v=121';
-import {createRealTrees} from './realtrees.js?v=121';
-import {createRooftops} from './rooftops.js?v=121';
-import {createRegions,createPacks,packDb} from './regions.js?v=121';
-import {CONFIG} from './config.js?v=121';
+import {createCache} from './buildings/cache.js?v=122';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=122';
+import {getJson} from './buildings/net.js?v=122';
+import {roofColours,roofKey} from './roofcolor.js?v=122';
+import {createRealTrees} from './realtrees.js?v=122';
+import {createRooftops} from './rooftops.js?v=122';
+import {createRegions,createPacks,packDb} from './regions.js?v=122';
+import {CONFIG} from './config.js?v=122';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -26,7 +26,7 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
   const buildings=createBuildings({mode:sourceFromUrl(search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache,providers});
   const tops=rooftops===undefined?createRooftops({base:CONFIG.buildings.roofs&&new URL(CONFIG.buildings.roofs,import.meta.url).href,version:CONFIG.buildings.roofsVersion,cache,fetchJson:getJson}):rooftops;
   const wood=trees===undefined?createRealTrees({base:CONFIG.buildings.trees&&new URL(CONFIG.buildings.trees,import.meta.url).href,version:CONFIG.buildings.treesVersion,cache,fetchJson:getJson}):trees;
-  return async({origin,query,server=0,only=false,roofs=true})=>{
+  return async({origin,query,server=0,only=false,roofs=true,quick=false})=>{ // quick: szybka jazda, droga musi być na czas, a dodatki tylko z pamięci
     // kolejność: własne kafle (także z paczki bez internetu), a publiczny Overpass wyłącznie w wersji testowej
     let own=null;try{own=await regions?.area(origin)}catch(e){if(!overpass)throw e}
     let missing='';const old=k=>cache.get(`${k}/${origin[0].toFixed(3)}/${origin[1].toFixed(3)}`,async()=>{throw Error('brak')},1);
@@ -46,12 +46,12 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
     const elements=own||JSON.parse(data).elements||[],r=await buildings.load(origin,{elements,radius:600}),{near,far}=crop(r.buildings,origin);
     if(missing&&!elements.length&&!near.length)throw Error(missing);
     // kolory dachów z ortofotomapy; zdjęcie nie może opóźnić miasta, więc najwyżej chwilę czekamy, a wynik i tak trafia do cache
-    const woodJob=wood&&!only?Promise.race([wood(origin).catch(()=>null),new Promise(f=>setTimeout(()=>f(null),7000))]):null; // zmierzone drzewa
+    const woodJob=wood?Promise.race([wood(origin).catch(()=>null),new Promise(f=>setTimeout(()=>f(null),quick?900:7000))]):null; // zmierzone drzewa
     let note='brak',late=false,real=0;
-    if(tops&&roofs&&!only)real=await Promise.race([tops(origin,near).catch(()=>0),new Promise(f=>setTimeout(()=>f(0),6000))]); // kształty dachów z modeli GUGiK
+    if(tops&&roofs)real=await Promise.race([tops(origin,near).catch(()=>0),new Promise(f=>setTimeout(()=>f(0),quick?900:6000))]); // kształty dachów z modeli GUGiK
     if(photo&&roofs&&near.length){
       const job=cache.get(`dach1/${origin[0].toFixed(3)}/${origin[1].toFixed(3)}`,()=>photo(origin,near),90*864e5).then(x=>{for(const b of near)b.roof=x.data[roofKey(b)]||null;note=near.filter(b=>b.roof).length+''},e=>{note=e.message});
-      late=await Promise.race([job.then(()=>false),new Promise(f=>setTimeout(()=>f(true),only?15000:5000))]);if(late)note='doczytuję';
+      late=await Promise.race([job.then(()=>false),new Promise(f=>setTimeout(()=>f(true),quick?250:only?2500:5000))]);if(late)note='doczytuję';
     }
     if(only)return {fresh:from==='sieć'}; // samo zapełnienie cache
     return {elements:near.length?slimElements(elements):elements,prepared:{trees:await woodJob,buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,roadsMissing:missing,count:near.length,osmFrom:from,roofs:note,late,real,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};

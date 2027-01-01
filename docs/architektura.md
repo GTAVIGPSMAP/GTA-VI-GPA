@@ -534,3 +534,11 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Miejsce bramownicy jest umowne: 28 m od początku odcinka z danym opisem (mapa nie zna położenia konstrukcji). Tablica znika bliżej niż 22–32 m od kamery, żeby nie zasłonić auta.
 - Słupki prowadzące co 100 m po prawej stronie autostrady wynikają z przepisów, jak bariera w pasie dzielącym (`CONFIG.motorwayKit`).
 - Skarpy najazdów mają wspólny kierunek w każdym punkcie osi, więc na łuku nie ma szpar. Smołowane pęknięcia tylko na pasach węższych niż 3,55 m, czyli nie na autostradach.
+
+## v122: zjazdy i szybka jazda
+
+- Rozjazd: między krawędzią jezdni a łącznicą powstaje klin asfaltu z ukośnymi pasami (powierzchnia wyłączona z ruchu). Liczymy go z prawdziwej przerwy między drogami (0,3–5,5 m). Linie łącznicy znikają tam, gdzie łącznica leży jeszcze na innej jezdni, a bariery (`guarded`) są ucinane tam, gdzie stanęłyby na drodze o podobnej wysokości.
+- `grid`/`waysAt`: spis odcinków dróg w kratkach 40 m. Wszystkie pytania „co leży obok” idą przez niego, więc węzeł autostrad buduje się kilka razy szybciej.
+- Próg przesunięcia miasta (190 m) musi być mniejszy od oczka siatki `areaOf` (ok. 220 m). Przy 330 m co drugie pole było pomijane i droga kończyła się przed autem. Test: `core/test/szybka-jazda.test.mjs`.
+- Powyżej 80 km/h: wyprzedzenie do 340 m, pobieranie bez czekania na zdjęcie dachów (`quick`), większy udział klatki na budowanie, prefetch co 150 m trasy razem z dachami i drzewami. Budowa rusza zaraz po pobraniu.
+- `ROADBED`: droga Mapboxa pod spodem ma w 3D kolor asfaltu zamiast brązu.
