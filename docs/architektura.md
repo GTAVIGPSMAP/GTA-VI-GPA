@@ -569,3 +569,8 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `camSay` (`mapbox.html`): sygnał (`sound.chime`) i komunikat przed fotoradarem oraz na początku i końcu odcinkowego pomiaru. Dwa wyłączniki: `navCamVoice` (działa też przy wyłączonym lektorze) i `navCamBeep`. Dane: OpenStreetMap, 640 fotoradarów i 235 odcinków (osobno w każdą stronę), stan z kafli `polska-ulice`.
 - `glos.js`: komunikat składa się z nagrań (`phrases`, 197 sztuk, ok. 3150 znaków na głos). Nazwy ulic nie mają nagrań, więc są pomijane, a komunikat bez nagrania czyta syntezator telefonu. `narzedzia/glos.html` nagrywa je w ElevenLabs na koncie właściciela; klucz API nie jest nigdzie zapisywany. Pliki `glos-meski.bin` i `glos-damski.bin` trzeba dodać do `assets/glos/` i do `CONFIG.voiceFiles`.
 - Detale: rodzaj `fotoradar` (żółta skrzynka na słupie).
+
+## v127: szerokości jezdni w całej Polsce
+
+- Gałąź `polska-szerokosci` (8897 kafli z12, 26 MB): 3,4 mln odcinków BDOT10k z 380 powiatów dopasowane do 1,49 mln dróg OSM. Główne drogi 94–96%, osiedlowe 78%, środkowa różnica wobec `width` z OSM 0,5 m. `scripts/szerokosci.py` liczy Polskę pasami po 48 kolumn kafli (ok. 9 minut na 2 rdzeniach). `dane/szerokosci` usunięte z `main`.
+- Rozdzielenie jezdni: zewnętrzna krawędź idzie prosto z szerokości wspólnej jezdni do szerokości jednokierunkowej, z poprawką na odchodzącą oś.

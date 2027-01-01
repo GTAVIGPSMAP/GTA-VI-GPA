@@ -1,6 +1,6 @@
 # Szerokość i nawierzchnia jezdni z BDOT10k (klasa OT_SKJZ_L, GUGiK) dopasowane do dróg OSM → kafle dane/szerokosci/12/x/y.json
 # Kafel: {"id drogi OSM": szerokość w dm * 10 + nawierzchnia}; nawierzchnia: 0 nieznana, 1 asfalt, 2 kostka betonowa, 3 kostka kamienna i bruk, 4 beton, 5 płyty, 6 żwir i tłuczeń
-# użycie: szerokosci.py KATALOG_OSM KATALOG_WYJŚCIOWY plik.bin
+# użycie: szerokosci.py KATALOG_OSM KATALOG_WYJŚCIOWY plik.bin [plik.bin ...]; Polska liczy się pasami, żeby zmieścić się w 7 GB pamięci
 #   plik.bin (gzip): „SZE1”, długość JSON, JSON {mats}, liczby zmiennej długości: szerokość [dm], materiał, poziom, liczba punktów, różnice E i N [dm] w PUWG 1992
 import sys,os,json,math,struct,gzip,glob,collections
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -30,16 +30,28 @@ def one(d):
         for _ in range(k):A+=g();B+=g();P.append((A*unit,B*unit))
         yield w,surface(j['mats'][m]),l,P
 def xy(lon,lat):return lon*KX,lat*KY
-def index(path):
-    G=collections.defaultdict(list);n=0
+STEP=1/2**14*360*48 # szerokość pasa mapy liczonego naraz: 48 kolumn kafli z14
+def split(job): # paczki GUGiK → pliki tymczasowe, po jednym na pas
+    path,tmp=job;F={};n=0
     for w,m,l,P in read(path):
-        n+=1;Q=[xy(*wgs(*p)) for p in P]
-        for a,b in zip(Q,Q[1:]):
-            L=math.hypot(b[0]-a[0],b[1]-a[1])
-            if L<.05:continue
-            s=(a[0],a[1],(b[0]-a[0])/L,(b[1]-a[1])/L,L,w,m,l)
-            for c in {(int((a[0]+(b[0]-a[0])*t/k)//CELL),int((a[1]+(b[1]-a[1])*t/k)//CELL)) for k in (max(1,int(L/12)),) for t in range(k+1)}:G[c].append(s)
-    return G,n
+        n+=1;Q=[wgs(*p) for p in P];a,b=min(q[0] for q in Q),max(q[0] for q in Q)
+        for k in range(int((a-.01)/STEP),int((b+.01)/STEP)+1):
+            if k not in F:F[k]=open(f'{tmp}/{k}-{os.path.basename(path)}','wb')
+            F[k].write(struct.pack('<hbbH',w,m,l,len(Q))+struct.pack('<%dd'%(2*len(Q)),*[v for q in Q for v in q]))
+    for f in F.values():f.close()
+    return n
+def index(files):
+    G=collections.defaultdict(list)
+    for path in files:
+        d=open(path,'rb').read();o=0
+        while o<len(d):
+            w,m,l,k=struct.unpack_from('<hbbH',d,o);o+=6;v=struct.unpack_from('<%dd'%(2*k),d,o);o+=16*k;Q=[xy(v[i],v[i+1]) for i in range(0,2*k,2)]
+            for a,b in zip(Q,Q[1:]):
+                L=math.hypot(b[0]-a[0],b[1]-a[1])
+                if L<.05:continue
+                s=(a[0],a[1],(b[0]-a[0])/L,(b[1]-a[1])/L,L,w,m,l)
+                for c in {(int((a[0]+(b[0]-a[0])*t/k2)//CELL),int((a[1]+(b[1]-a[1])*t/k2)//CELL)) for k2 in (max(1,int(L/12)),) for t in range(k2+1)}:G[c].append(s)
+    return G
 def match(G,geo,level=0):
     """Środkowa szerokość wzdłuż drogi; None, gdy za mało drogi ma odpowiednik."""
     Q=[xy(*p) for p in geo];S=[];n=0
@@ -74,18 +86,23 @@ def work(f):
         R.append((e[1],h,near,r,diff,{tile(*p) for p in e[3]}))
     return R
 if __name__=='__main__':
-    import multiprocessing as mp
-    osm,out,src=sys.argv[1:4];G,n=index(src);print('odcinki BDOT10k',n,flush=True);T=collections.defaultdict(dict);C=collections.Counter();D=collections.defaultdict(list);seen=set()
-    with mp.get_context('fork').Pool() as pool: # droga na granicy kafli liczy się kilka razy, wynik jest ten sam
-        for part in pool.imap_unordered(work,glob.iglob(osm+'/okolica/14/*/*.json'),chunksize=8):
-            for i,h,near,r,diff,tiles in part:
-                if i not in seen:
-                    seen.add(i)
-                    if near:C[h,'razem']+=1;C[h,'dopasowane']+=bool(r)
-                    if r:D[h].append(r[0])
-                    if diff is not None:D['różnica do OSM [dm]'].append(diff)
-                if r:
-                    for t in tiles:T[t][i]=r[0]*10+r[1]
+    import multiprocessing as mp,tempfile,gc
+    osm,out,*src=sys.argv[1:];tmp=tempfile.mkdtemp();mp=mp.get_context('fork')
+    with mp.Pool() as pool:print('odcinki BDOT10k',sum(pool.imap_unordered(split,[(f,tmp) for f in src])),flush=True)
+    T=collections.defaultdict(dict);C=collections.Counter();D=collections.defaultdict(list);seen=set();X=sorted(int(x) for x in os.listdir(osm+'/okolica/14'))
+    for k in sorted({int((x/2**14*360-180)/STEP) for x in X}):
+        G=index(glob.glob(f'{tmp}/{k}-*'));L=[f for x in X if int((x/2**14*360-180)/STEP)==k for f in glob.glob(f'{osm}/okolica/14/{x}/*.json')]
+        with mp.Pool() as pool:
+            for part in pool.imap_unordered(work,L,chunksize=8):
+                for i,h,near,r,diff,tiles in part:
+                    if i not in seen:
+                        seen.add(i)
+                        if near:C[h,'razem']+=1;C[h,'dopasowane']+=bool(r)
+                        if r:D[h].append(r[0])
+                        if diff is not None:D['różnica do OSM [dm]'].append(diff)
+                    if r:
+                        for t in tiles:T[t][i]=r[0]*10+r[1]
+        print('pas',k,'kafle',len(L),'drogi',len(seen),flush=True);G=None;gc.collect()
     K=collections.defaultdict(list);B=0
     for (x,y),v in T.items():
         p=f'{out}/12/{x}';os.makedirs(p,exist_ok=True);s=json.dumps(v,separators=(',',':'));open(f'{p}/{y}.json','w').write(s);K[x].append(y);B+=len(s)

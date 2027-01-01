@@ -1,39 +1,39 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=126';
-import {offset as offsetOf} from './roadgeom.js?v=126';
-import {laneInfo} from './lanes.js?v=126';
-import {arrowShape,arrowSpots} from './arrows.js?v=126';
-import {parseSign,mountSign} from './signs.js?v=126';
-import {section,shifted,widths} from './highway.js?v=126';
-import {fitsRoad,barrierHeight} from './widths.js?v=126';
-import {drawDetails} from './details.js?v=126';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=126';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=126';
-import {CONFIG} from './config.js?v=126';
-import {verifyBuilding} from './buildings/verify.js?v=126';
-import {shapeRoof,eavesOf} from './rooftops.js?v=126';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=126';
-import {isTile,tileColour} from './roofcolor.js?v=126';
-import {pitchedRoof,inset} from './roofs.js?v=126';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=126';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=126';
-import {osmBuildings} from './buildings/providers/osm.js?v=126';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=127';
+import {offset as offsetOf} from './roadgeom.js?v=127';
+import {laneInfo} from './lanes.js?v=127';
+import {arrowShape,arrowSpots} from './arrows.js?v=127';
+import {parseSign,mountSign} from './signs.js?v=127';
+import {section,shifted,widths} from './highway.js?v=127';
+import {fitsRoad,barrierHeight} from './widths.js?v=127';
+import {drawDetails} from './details.js?v=127';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=127';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=127';
+import {CONFIG} from './config.js?v=127';
+import {verifyBuilding} from './buildings/verify.js?v=127';
+import {shapeRoof,eavesOf} from './rooftops.js?v=127';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=127';
+import {isTile,tileColour} from './roofcolor.js?v=127';
+import {pitchedRoof,inset} from './roofs.js?v=127';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=127';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=127';
+import {osmBuildings} from './buildings/providers/osm.js?v=127';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=126';
-import {splitMesh} from './sectors.js?v=126';
-import {thin,guessShape} from './realtrees.js?v=126';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=126';
-import {plant} from './woods.js?v=126';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=126';
-import {LIGHT} from './atmosphere.js?v=126';
-import {createClock} from './clock.js?v=126';
-import {districtSteps} from './districts.js?v=126';
-import * as lm from './landmarks.js?v=126';
-import {wallColourOf} from './wallcolors.js?v=126';
-import {churchPlan,isChurch,inscribed} from './church.js?v=126';
-import {brandOf,isShop} from './brands.js?v=126';
-import {makeCars} from './traffic.js?v=126';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=127';
+import {splitMesh} from './sectors.js?v=127';
+import {thin,guessShape} from './realtrees.js?v=127';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=127';
+import {plant} from './woods.js?v=127';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=127';
+import {LIGHT} from './atmosphere.js?v=127';
+import {createClock} from './clock.js?v=127';
+import {districtSteps} from './districts.js?v=127';
+import * as lm from './landmarks.js?v=127';
+import {wallColourOf} from './wallcolors.js?v=127';
+import {churchPlan,isChurch,inscribed} from './church.js?v=127';
+import {brandOf,isShop} from './brands.js?v=127';
+import {makeCars} from './traffic.js?v=127';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -1074,9 +1074,12 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
         const H=c.map(v=>{while(j<c0.length-1&&c0[j]<v)j++;const own=T.half[j-1]+(T.half[j]-T.half[j-1])*Math.max(0,Math.min(1,(v-c0[j-1])/(c0[j]-c0[j-1]||1))),t=Math.min(1,(end?total-v:v)/L);return own+(o.half-own)*(1-t*t*(3-2*t))});r.t2={pts:P,half:H,l:H,r:H,cut:T.cut};
       }
       if(r.s.oneway&&r.main&&r.t.oneway!=='-1')for(const end of [0,1]){ // za rozdzieleniem zewnętrzna krawędź schodzi łagodnie z szerokości całej jezdni
-        const cut=ahead(r,end?r.pts.at(-1):r.pts[0])?.split;if(!cut||cut.whole.half<=r.half+.2)continue;
+        const cut=ahead(r,end?r.pts.at(-1):r.pts[0])?.split;if(!cut)continue;
         const T=r.t2,c0=measure(T.pts),P=thick(T.pts,3),c=measure(P),total=c.at(-1),L=Math.min(30,total*.7),at=(A,v)=>{let i=1;while(i<c0.length-1&&c0[i]<v)i++;const t=Math.max(0,Math.min(1,(v-c0[i-1])/(c0[i]-c0[i-1]||1)));return A[i-1]+(A[i]-A[i-1])*t};
-        const l=c.map(v=>at(T.l,v)),q=c.map(v=>{const own=at(T.r,v),t=Math.min(1,(end?total-v:v)/L),e=1-t*t*(3-2*t);return Math.max(own,own+(cut.whole.half-own)*e)});r.t2={pts:P,l,r:q,half:l.map((v,i)=>Math.max(v,q[i])),cut:T.cut};
+        const l=c.map(v=>at(T.l,v)),
+          // dev: o ile oś już odeszła w bok od osi wspólnej jezdni; zewnętrzna krawędź przechodzi prosto z jednej szerokości w drugą
+          d0=away(cut.whole,end?r.pts.at(-1):r.pts[0]),n0=end?r.pts.at(-1):r.pts[0],dev=p=>Math.abs((p[0]-n0[0])*d0[1]-(p[1]-n0[1])*d0[0]),far=slice(P,end?total-L:L,end?total-L:L,c)[0],goal=dev(far)+at(T.r,end?total-L:L),
+          q=c.map((v,i)=>{const own=at(T.r,v),t=(end?total-v:v)/L;if(t>=1)return own;const e=t*t*(3-2*t);return Math.max(own*.45,cut.whole.half+(goal-cut.whole.half)*e-dev(P[i]))});r.t2={pts:P,l,r:q,half:l.map((v,i)=>Math.max(v,q[i])),cut:T.cut};
       }
       continue}
     const side=end=>{const o=(ends.get(nodeKey(end?r.pts.at(-1):r.pts[0]))||[]).filter(q=>q!==r&&q.t.highway===r.t.highway&&nodeKey(end?q.pts[0]:q.pts.at(-1))===nodeKey(end?r.pts.at(-1):r.pts[0]));if(o.length!==1)return null;const a=reachOf(r,end)[2],[l,q]=reachOf(o[0],1-end);return [l+a,q-a]};
