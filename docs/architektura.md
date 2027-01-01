@@ -603,3 +603,4 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `rideNow.ll` zastępuje położenie auta jako środek miasta, cieni i nieba; `rideLift` podnosi pojazd na wiaduktach.
 - Przycisk kamery zmienia widok: z tyłu, z boku, z przodu. Z bliska znikają etykieta pojazdu i linia kursu.
 - v132: budynek między kamerą a pojazdem unosi kamerę (to samo co przy aucie), a miasto buduje się 150 m przed pojazdem.
+- v133: czas na budowę miasta liczy się od odległości do śledzonego pojazdu, nie do auta.
