@@ -619,3 +619,10 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Jezdnia betonowa (`surface=concrete`) na autostradach, ekspresówkach i głównych drogach: jasne płyty ze szczelinami co 5 m. Shader rozpoznaje ją po szerokości pasa powiększonej o 100.
 - Sieć trakcyjna ciągnie się przez wiadukty kolejowe i tramwajowe.
 - Śledzony kurs: lista przystanków z przypomnieniem (`alightAt` w `bus.js`). Działa z pozycji pojazdu, tylko przy otwartej aplikacji.
+
+## v137: płynna jazda, zatoki i wiaty
+
+- `kursy.js`: pozycja pojazdu na żywo jest odtwarzana ok. 24 s po odczycie (`DELAY`), więc zawsze leży między dwoma znanymi punktami. `plan` układa gładką krzywą i wstawia postój, gdy odcinek z przystankiem trwał dłużej, niż wynika z jazdy. Odczyty pobieramy co 8 s. Przypomnienie o wysiadaniu używa najnowszego odczytu, nie odtwarzanego.
+- `GLOBE` w `mapbox.html` (i w `bus.js`): Mapbox liczy metry dla promienia 6371008,8 m, nasz kod dla 6378137 m. Bez poprawki obiekt 3 km od punktu zaczepienia był ponad 3 m obok. Pojazdy są teraz zaczepione w środku widoku.
+- Zatoki: tag `bus_bay` drogi w OSM oraz `dane/zatoczki.json` (przystanki Knurowa i tras 47, 194, M105, 58, 610, 694 rozpoznane ręcznie na ortofotomapie GUGiK 2027-01-02; tylko wyraźne). Wymiary zatoki są typowe (`BAY`): głębokość 3 m, część prosta 30 m, wjazd 20 m, wyjazd 14 m.
+- Wiaty: `shelter=yes` w OSM albo „Przystanek zadaszony” w rozkładzie GZM (`scripts/przystanki.py` → `dane/przystanki-gzm.json`). Kształt wiaty jest typowy.

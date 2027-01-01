@@ -153,8 +153,8 @@ body.riding #bottom,body.riding #hud{display:none}
 body.typing #bus{top:calc(62px + env(safe-area-inset-top));bottom:auto;max-height:48vh}
 #bus small{font-size:9px;opacity:.55}
 </style>
-<link rel="stylesheet" href="./ui.css?v=136">
-<link rel="stylesheet" href="./hub.css?v=136">
+<link rel="stylesheet" href="./ui.css?v=137">
+<link rel="stylesheet" href="./hub.css?v=137">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three-0.159.0.module.min.js"}}</script>
 </head>
@@ -242,91 +242,91 @@ addEventListener('error',e=>{if(e.target?.tagName==='IMG')return;const t=(e.mess
 try{window.navDebug=new URLSearchParams(location.search).has('debug')||localStorage.getItem('navDebug')==='1'}catch(e){window.navDebug=new URLSearchParams(location.search).has('debug')}
 if(window.navDebug){
   const box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;z-index:9;left:8px;right:60px;top:30%;white-space:pre-wrap;font:11px/1.4 monospace;background:#000d;color:#7f7;padding:6px;pointer-events:none';document.body.append(box);
-  const tick=()=>box.textContent='wersja 136\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
+  const tick=()=>box.textContent='wersja 137\n'+navState()+(navErrors.length?'\nbłędy: '+navErrors.slice(0,3).join(' | '):'');
   tick();setInterval(tick,500);
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {icon,turnIcon,paint,has} from './icons.js?v=136';
-import {CONFIG} from './config.js?v=136';
-import {radarMarker,paintRadar} from './radar.js?v=136';
-import {sunAt,sunVector} from './sun.js?v=136';
-import {checkedSource} from './ground.js?v=136';
-import {loadWallColours} from './wallcolors.js?v=136';
-loadWallColours('./dane/kolory.json?v=136');
-import {streetName} from './street.js?v=136';
-import * as ui from './drive-ui.js?v=136';
-import {createSound,decodeVoice} from './glos.js?v=136';
-import {cameraTarget,createSpring,blendView,aheadLimit} from './camera.js?v=136';
-import {nearTurn} from './hud.js?v=136';
-import * as ev from './events.js?v=136';
-import {createGuide,polishVoices} from './voice.js?v=136';
-import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=136';
-import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=136';
+import {icon,turnIcon,paint,has} from './icons.js?v=137';
+import {CONFIG} from './config.js?v=137';
+import {radarMarker,paintRadar} from './radar.js?v=137';
+import {sunAt,sunVector} from './sun.js?v=137';
+import {checkedSource} from './ground.js?v=137';
+import {loadWallColours} from './wallcolors.js?v=137';
+loadWallColours('./dane/kolory.json?v=137');
+import {streetName} from './street.js?v=137';
+import * as ui from './drive-ui.js?v=137';
+import {createSound,decodeVoice} from './glos.js?v=137';
+import {cameraTarget,createSpring,blendView,aheadLimit} from './camera.js?v=137';
+import {nearTurn} from './hud.js?v=137';
+import * as ev from './events.js?v=137';
+import {createGuide,polishVoices} from './voice.js?v=137';
+import {createReports,reportEvents,TYPES as REPORTS} from './reports.js?v=137';
+import {SLOTS,addRecent,quickPlaces,etaText,summaryText} from './saved.js?v=137';
 import {limitAt as limitOn} from './lib/drive/speed.js';
 import {worthSwitching} from './lib/routing/alternatives.js';
 import {createTripRecorder} from './lib/comfort/tripSummary.js';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=136';
-import {createCache} from './buildings/cache.js?v=136';
-import {getJson,guard} from './buildings/net.js?v=136';
-import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=136';
-import {lighting} from './atmosphere.js?v=136';
-import {makeRibbon} from './ribbon.js?v=136';
-import {makeTraffic} from './traffic.js?v=136';
-import {vague,coastFade,createGpsFilter,parallel} from './gps.js?v=136';
-import {roundaboutSvg} from './roadside.js?v=136';
-import {initBus,REGIONS,LIVE,regionAt,parseUpdates,departures} from './bus.js?v=136';
-import {createTransit} from './transit.js?v=136';
-import {makeCar,carEnv} from './car.js?v=136';
-import {makeLorry} from './lorry.js?v=136';
-import {makeRide} from './rides3d.js?v=136';
-import {createFirms,addOwn} from './firms.js?v=136';
-import {initAR} from './ar.js?v=136';
-import {makeSnow} from './snow.js?v=136';
-import {initGarage,pickRide,carSpec,lorrySpec,rideName} from './garage.js?v=136';
-import {makeOwn,makeStock,cabModel} from './mojeauto3d.js?v=136';
-import {carFromHash,isCarHash} from './autolink.js?v=136';
-import * as tr from './truck.js?v=136';
-import {createLive,linkOf} from './live.js?v=136';
-import * as dep from './depart.js?v=136';
-import {createTripStore,isOffline,along as alongLine,backText} from './offline.js?v=136';
-import * as jm from './jams.js?v=136';
-import {makeJamRoad} from './jamroad.js?v=136';
-import * as st from './stops.js?v=136';
-import * as cm from './commute.js?v=136';
-import * as en from './energy.js?v=136';
-import {createPhotos,photoDate} from './photos.js?v=136';
-import * as hl from './haulage.js?v=136';
-import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=136';
-import {runWelcome,stepsFor} from './welcome.js?v=136';
-import {createAreaClient} from './area-client.js?v=136';
-import {createQuality} from './quality.js?v=136';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=137';
+import {createCache} from './buildings/cache.js?v=137';
+import {getJson,guard} from './buildings/net.js?v=137';
+import {buildCityAsync,disposeCity,overpassQuery} from './city.js?v=137';
+import {lighting} from './atmosphere.js?v=137';
+import {makeRibbon} from './ribbon.js?v=137';
+import {makeTraffic} from './traffic.js?v=137';
+import {vague,coastFade,createGpsFilter,parallel} from './gps.js?v=137';
+import {roundaboutSvg} from './roadside.js?v=137';
+import {initBus,REGIONS,LIVE,regionAt,parseUpdates,departures} from './bus.js?v=137';
+import {createTransit} from './transit.js?v=137';
+import {makeCar,carEnv} from './car.js?v=137';
+import {makeLorry} from './lorry.js?v=137';
+import {makeRide} from './rides3d.js?v=137';
+import {createFirms,addOwn} from './firms.js?v=137';
+import {initAR} from './ar.js?v=137';
+import {makeSnow} from './snow.js?v=137';
+import {initGarage,pickRide,carSpec,lorrySpec,rideName} from './garage.js?v=137';
+import {makeOwn,makeStock,cabModel} from './mojeauto3d.js?v=137';
+import {carFromHash,isCarHash} from './autolink.js?v=137';
+import * as tr from './truck.js?v=137';
+import {createLive,linkOf} from './live.js?v=137';
+import * as dep from './depart.js?v=137';
+import {createTripStore,isOffline,along as alongLine,backText} from './offline.js?v=137';
+import * as jm from './jams.js?v=137';
+import {makeJamRoad} from './jamroad.js?v=137';
+import * as st from './stops.js?v=137';
+import * as cm from './commute.js?v=137';
+import * as en from './energy.js?v=137';
+import {createPhotos,photoDate} from './photos.js?v=137';
+import * as hl from './haulage.js?v=137';
+import {parkingQuery,parkingsFrom,parkingNote} from './parking.js?v=137';
+import {runWelcome,stepsFor} from './welcome.js?v=137';
+import {createAreaClient} from './area-client.js?v=137';
+import {createQuality} from './quality.js?v=137';
 import {matchBrand} from './lib/brands/registry.js';
-import {raiseCamera} from './bridges.js?v=136';
-import {describe as describeAudit,report,osmLink} from './audit.js?v=136';
-import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=136';
-import {makeSky} from './sky.js?v=136';
-import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=136';
-import {createRecorder,rideStore,trim as trimRide,label as rideLabel} from './blackbox.js?v=136';
-import {laneReach,laneChoice,thenStep,difficulty,junctionView} from './junction.js?v=136';
-import {chase} from './pursuit.js?v=136';
-import {testStep,buildShare} from './testride.js?v=136';
-import {drivePath,poseAt,gridFrom,covers as onPath,createYaw,speedCaps,capAt} from './drivepath.js?v=136';
-import {createOffRoute,createRejoin,movingParams,laneWidth} from './offroute.js?v=136';
-import {createGlide} from './motion.js?v=136';
-import {createSignal,makeSession,readSession,createTaps} from './lifecycle.js?v=136';
-import {friendly} from './guard.js?v=136';
-import {flagsFor,cityLook} from './features.js?v=136';
-import {createEntitlements} from './entitlements.js?v=136';
-import {createRegions,createPacks,packDb} from './regions.js?v=136';
-import {initPro} from './pro-ui.js?v=136';
-import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=136';
-import {createSearch} from './search.js?v=136';
-import {initPlaces,declutter,mark} from './places.js?v=136';
-import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=136';
-import {createTrail,createParkWatch} from './trail.js?v=136';
-import {initLimit,speedLimitsFromLegs} from './limit.js?v=136';
+import {raiseCamera} from './bridges.js?v=137';
+import {describe as describeAudit,report,osmLink} from './audit.js?v=137';
+import {createLaneFinder,laneOffset,wantAt,smoothShifts,shiftPath} from './lanes.js?v=137';
+import {makeSky} from './sky.js?v=137';
+import {weatherUrl,parseWeather,weathered,roadNote} from './weather.js?v=137';
+import {createRecorder,rideStore,trim as trimRide,label as rideLabel} from './blackbox.js?v=137';
+import {laneReach,laneChoice,thenStep,difficulty,junctionView} from './junction.js?v=137';
+import {chase} from './pursuit.js?v=137';
+import {testStep,buildShare} from './testride.js?v=137';
+import {drivePath,poseAt,gridFrom,covers as onPath,createYaw,speedCaps,capAt} from './drivepath.js?v=137';
+import {createOffRoute,createRejoin,movingParams,laneWidth} from './offroute.js?v=137';
+import {createGlide} from './motion.js?v=137';
+import {createSignal,makeSession,readSession,createTaps} from './lifecycle.js?v=137';
+import {friendly} from './guard.js?v=137';
+import {flagsFor,cityLook} from './features.js?v=137';
+import {createEntitlements} from './entitlements.js?v=137';
+import {createRegions,createPacks,packDb} from './regions.js?v=137';
+import {initPro} from './pro-ui.js?v=137';
+import {driveStart,driveStop,isNative,billingBridge} from './platform.js?v=137';
+import {createSearch} from './search.js?v=137';
+import {initPlaces,declutter,mark} from './places.js?v=137';
+import {createPrefetcher,leadPoint,areaOf} from './prefetch.js?v=137';
+import {createTrail,createParkWatch} from './trail.js?v=137';
+import {initLimit,speedLimitsFromLegs} from './limit.js?v=137';
 
 const $=id=>document.getElementById(id);
 const say=(t,keep)=>{$('status').textContent=t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>$('status').textContent='',5000)};
@@ -681,6 +681,8 @@ function makeRider(bike){
 }
 
 // prawdziwe położenie kamery w układzie warstwy: punkt, który macierz rzutuje w środek rzutu
+// Mapbox liczy metry dla promienia 6371008,8 m, a my dla 6378137 m (jak odwzorowanie mapy). Bez tej poprawki rzeczy odległe od punktu zaczepienia są o 0,1% nie na miejscu.
+const GLOBE=6371008.8/6378137;
 const eyeV=new THREE.Vector4(),invM=new THREE.Matrix4();
 function eyeOf(M,out){eyeV.set(0,0,1,0).applyMatrix4(invM.copy(M).invert());return out.set(eyeV.x/eyeV.w,eyeV.y/eyeV.w,eyeV.z/eyeV.w)}
 const cityEye=new THREE.Vector3(),cityView=new THREE.Matrix4();
@@ -705,7 +707,7 @@ const carLayer={id:'nav-car',type:'custom',renderingMode:'3d',slot:'top',
     return this.car;
   },
   render(gl,matrix){
-    const c=mapboxgl.MercatorCoordinate.fromLngLat(carAt,nearView()?carLift:0),s=c.meterInMercatorCoordinateUnits();
+    const c=mapboxgl.MercatorCoordinate.fromLngLat(carAt,nearView()?carLift:0),s=c.meterInMercatorCoordinateUnits()*GLOBE;
     // w 3D auto w prawie prawdziwej skali, w 2D stała wielkość na ekranie
     const size=(view3d?1.05:close2d?1.05*clamp(Math.pow(2,19.6-map.getZoom()),1,3):clamp(Math.pow(2,19-map.getZoom()),.6,40)*2.2)*(mode==='car'?1:1.15);
     this.car.visible=mode==='car';
@@ -746,7 +748,7 @@ const cityLayer={id:'nav-city',type:'custom',renderingMode:'3d',slot:'middle',
   render(gl,matrix){
     if(!city)return;
     city.setShadows(feat.shadows&&view3d&&quality.level<2);{const a=carLayer.auto,on=mode==='car'&&nearView()&&!rideNow,big=(a?.height||1.45)>2.4;city.setCarBox(on?(a?.length||4.6)/2*1.05:0,big?1.25:.93,(a?.height||1.45)*1.05,big?(a.height*1.05):.95)}
-    const c=mapboxgl.MercatorCoordinate.fromLngLat(cityOrigin,0),s=c.meterInMercatorCoordinateUnits();
+    const c=mapboxgl.MercatorCoordinate.fromLngLat(cityOrigin,0),s=c.meterInMercatorCoordinateUnits()*GLOBE;
     const model=new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
     this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(model);
     const local=ll=>[(ll[0]-cityOrigin[0])*Math.cos(cityOrigin[1]*D)*D*R,-(ll[1]-cityOrigin[1])*D*R];
@@ -769,7 +771,7 @@ const skyLayer={id:'nav-sky',type:'custom',renderingMode:'3d',slot:'middle',
   onAdd(m,gl){this.camera=new THREE.Camera();this.scene=new THREE.Scene();this.scene.add(sky.mesh);this.eye=new THREE.Vector3();renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});renderer.autoClear=false},
   render(gl,matrix){
     if(!view3d||busView||plain)return;
-    const c=mapboxgl.MercatorCoordinate.fromLngLat(rideNow?.ll||carAt,0),k=c.meterInMercatorCoordinateUnits();
+    const c=mapboxgl.MercatorCoordinate.fromLngLat(rideNow?.ll||carAt,0),k=c.meterInMercatorCoordinateUnits()*GLOBE;
     const M=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(k,-k,k)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));
     eyeOf(M,this.eye);sky.update(M,this.eye,performance.now()/1000,quality.level<2?1:0,[c.x/k/2600%64,c.y/k/2600%64]);
     renderer.resetState();renderer.render(this.scene,this.camera);renderer.resetState();
@@ -827,7 +829,7 @@ const ribbonLayer={id:'nav-ribbon',type:'custom',renderingMode:'3d',slot:'middle
     }
     const now=performance.now(),jam=ui.flowAt(route.flow,at+60);
     this.v=(this.v??6.5)+(ui.arrowSpeed(jam)-(this.v??6.5))*.05;ribbon.tick(Math.min(.1,(now-(this.t||now))/1000),still?0:this.v,pathNow&&onPath(pathNow,at)?poseAt(pathNow,at).run:at-this.from);this.t=now;
-    const c=mapboxgl.MercatorCoordinate.fromLngLat(this.origin,0),s=c.meterInMercatorCoordinateUnits();
+    const c=mapboxgl.MercatorCoordinate.fromLngLat(this.origin,0),s=c.meterInMercatorCoordinateUnits()*GLOBE;
     this.camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));
     renderer.resetState();renderer.render(this.scene,this.camera);renderer.resetState();
   }
@@ -1115,13 +1117,18 @@ function transitLane(p,heading,rail){
   return {side:rail?0:right(snapRoad(p,heading)),lift:0};
 }
 // śledzony pojazd w 3D jedzie przez nasze miasto; póki się nie zbuduje, zostaje szara mapa
+// zatoka przy przystanku po prawej stronie kierunku jazdy: głębokość w metrach albo 0
+function bayAt(p,heading){
+  if(!city?.bays||busView||!cityOrigin||hav(cityOrigin,p)>700)return null;
+  const b=city.bays.find(b=>hav(b.ll,p)<24&&Math.cos((b.heading-heading)*D)>.8);return b?b.depth:0;
+}
 function rideView(dt,now){
   rideNow=bus.followed();const own=!!(rideNow&&view3d&&city&&cityOrigin&&hav(cityOrigin,rideNow.ll)<(busView?420:620)),want=busOn&&!own;
   if(want!==busView){busView=want;applyMode();lookNow='';applyLook()}
 }
 const transit=createTransit({base:CONFIG.services.departures,getJson:u=>getJson(u,{timeout:20000}),getBytes:async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.arrayBuffer()},
   live:{data:CONFIG.services.buses,url:LIVE,regions:REGIONS,regionAt:p=>{const k=regionAt(p);return k==='pl'?null:k},parse:parseUpdates,departures}});
-const bus=initBus({transit,map,say,getPos:()=>pos,snap:snapRoad,lane:transitLane,view:v=>{busOn=busView=v;applyMode();lookNow='';applyLook()},
+const bus=initBus({transit,map,say,getPos:()=>pos,snap:snapRoad,lane:transitLane,bayAt,view:v=>{busOn=busView=v;applyMode();lookNow='';applyLook()},
   match:async pts=>{const j=await api(`https://api.mapbox.com/matching/v5/mapbox/driving/${pts.map(c=>c.join(',')).join(';')}?geometries=geojson&overview=full&tidy=true&radiuses=${pts.map(()=>30).join(';')}`);return (j.matchings||[]).flatMap(m=>m.geometry.coordinates)},
   getRenderer:(m,gl)=>renderer||=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true}),
   follow:()=>{follow=true},release:()=>{follow=true},light:()=>lightNow,alarm:t=>{const wait=sound.chime();setTimeout(()=>utter(t,true),(wait||0)*1000)},
@@ -1753,7 +1760,7 @@ for(const b of document.querySelectorAll('[data-tap]'))b.onclick=()=>{const to=b
 $('keyCopy').hidden=CONFIG.release;$('keyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(token);showMenu(false);say('Klucz skopiowany')}catch(e){say('Nie udało się skopiować klucza')}};
 $('menuOpen').onclick=()=>showMenu(true);$('menuClose').onclick=()=>showMenu(false);
 $('setHome').onclick=()=>{showMenu(false);askSlot('home')};$('setWork').onclick=()=>{showMenu(false);askSlot('work')};
-addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);$('photos').hidden=true}});$('ver').textContent=CONFIG.app.name+', wersja 136';
+addEventListener('keydown',e=>{if(e.key==='Escape'){showMenu(false);$('photos').hidden=true}});$('ver').textContent=CONFIG.app.name+', wersja 137';
 $('close').onclick=()=>{ownWanted='';document.body.classList.remove('searching');$('q').blur();$('results').textContent=''};
 $('go').onclick=()=>driving?stop():route?start(false):openSearch();
 $('clear').onclick=()=>{stop();walkOn=null;$('truckNote').hidden=true;truckAvoid=[];$('share').hidden=true;route=null;dest=null;showPin();follow=true;via=[];routeSeq++;options=[];$('picks').textContent='';drawRoute();$('go').textContent='Szukaj';$('test').disabled=$('clear').disabled=true;$('q').value='';$('destName').textContent=CONFIG.app.name;$('title').textContent=$('sub').textContent='';document.body.classList.remove('vehs');document.body.classList.remove('open')};
@@ -1775,7 +1782,7 @@ let rawFix=null; // ostatni odczyt bez przyciągania do trasy (dla AR)
 let lastFix=null,savedAt=0,weakShown=false;
 const gpsSignal=createSignal();
 /* przerwa w GPS w czasie jazdy: jedziemy dalej po trasie ostatnią prędkością i mówimy o tym wprost */
-const jx={next:null,hard:0,lastHard:0,at:-1e9},rides=rideStore(),rec=createRecorder({save:r=>rides.save(r),version:'wersja 136'});let recOn=kept('navRec',!CONFIG.release);
+const jx={next:null,hard:0,lastHard:0,at:-1e9},rides=rideStore(),rec=createRecorder({save:r=>rides.save(r),version:'wersja 137'});let recOn=kept('navRec',!CONFIG.release);
 const glide=createGlide(),away=createOffRoute(),rejoin=createRejoin();let navAt=0;
 const fadeOf=ms=>glide.along!==null?coastFade(ms,inTunnel):ms<2500?1:Math.max(0,1-(ms-2500)/2000); // po trasie prowadzi nas linia, bez niej nie zgadujemy długo
 function coast(){

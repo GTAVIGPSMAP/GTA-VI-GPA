@@ -1,11 +1,12 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
-import {icon} from './icons.js?v=136';
+import {icon} from './icons.js?v=137';
 const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=136';
-import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=136';
-import {sunVector} from './sun.js?v=136';
+import {CONFIG} from './config.js?v=137';
+import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=137';
+import {DELAY,addSample,plan,posAt,legShare,bayShare} from './kursy.js?v=137';
+import {sunVector} from './sun.js?v=137';
 const DATA=CONFIG.services.buses;
 export const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
@@ -65,7 +66,7 @@ export function ridePosition(r,t){
   const n=r.mins.length;let next=r.mins.findIndex(m=>m>t);
   let d;
   if(next===0)d=r.at[0];else if(next<0){next=n-1;d=r.at[n-1]}
-  else{const a=next-1,f=(t-r.mins[a])/(r.mins[next]-r.mins[a]||1);d=r.at[a]+(r.at[next]-r.at[a])*f}
+  else{const a=next-1,T=(r.mins[next]-r.mins[a])*60||60,f=(t-r.mins[a])*60/T;d=r.at[a]+(r.at[next]-r.at[a])*legShare(f,T)}
   return {...pointAt(r,d),d,next,waiting:t<r.mins[0],done:t>=r.mins[n-1]};
 }
 export function catchIt(msLeft,walkSeconds){
@@ -101,7 +102,7 @@ export function parseVehicles(buf,p=''){
     if(!e[4])continue;
     const v=fields(e[4][0]),at=sub(v,2),veh=sub(v,8);
     if(!at[1]||!at[2])continue;
-    out.push({id:p+'_'+(text(veh[1]?.[0])||text(e[1]?.[0])),trip:p+'_'+text(sub(v,1)[1]?.[0]),ll:[at[2][0],at[1][0]],bearing:at[3]?.[0],number:text(veh[2]?.[0])});
+    out.push({id:p+'_'+(text(veh[1]?.[0])||text(e[1]?.[0])),trip:p+'_'+text(sub(v,1)[1]?.[0]),ll:[at[2][0],at[1][0]],bearing:at[3]?.[0],time:v[5]?.[0],number:text(veh[2]?.[0])});
   }
   return out;
 }
@@ -145,7 +146,7 @@ export function departures(plan,days,updates,stop,now){
   return out.sort((a,b)=>a.at-b.at);
 }
 
-export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match,light,alarm=()=>{},lane=(p,h)=>({side:0,lift:0})}){
+export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match,light,alarm=()=>{},lane=(p,h)=>({side:0,lift:0}),bayAt=()=>0}){
   const $=id=>document.getElementById(id);
   let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),ride=null,following=false,lastAll=[],timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
   const buses=new Map();
@@ -232,40 +233,51 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   function keepLane(v,p){
     const now=performance.now();if(!(now-v.laneAt<250)){const q=lane(p.ll,p.heading,v.rail);v.goal={side:Math.max(-9,Math.min(9,q.side)),lift:q.lift};v.laneAt=now}
     if(v.side===undefined){v.side=v.goal.side;v.lift=v.goal.lift}else{const k=1-Math.exp(-Math.min(.2,(now-v.stepAt)/1000)*1.5);v.side+=(v.goal.side-v.side)*k;v.lift+=(v.goal.lift-v.lift)*k}
-    v.stepAt=now;return {...p,ll:right(p.ll,p.heading,v.side),side:v.side,lift:v.lift};
+    v.stepAt=now;const pull=p.path&&!v.rail?o=>v.side+bayPull(v,p,p.d+o):()=>v.side,side=pull(0);
+    return {...p,ll:right(p.ll,p.heading,side),side:pull,lift:v.lift};
   }
+  // wjazd do zatoki: tylko przy przystanku, na którym pojazd staje
+  function bayPull(v,p,d){
+    const path=p.path,i=path.at.findIndex(a=>d>a-46&&d<a+18);if(i<0||!willStop(v,path,i))return 0;
+    const now=performance.now(),c=(v.bays??=new Map()).get(i);let depth=c?.depth;
+    if(!c||c.depth===null&&now-c.at>1000){depth=bayAt(path.points?.[i]||pointAt(path,path.at[i]).ll,pointAt(path,path.at[i]).heading);v.bays.set(i,{depth,at:now})}
+    return (depth||0)*bayShare(d-path.at[i]);
+  }
+  // pojazd z rozkładu staje wszędzie; z GPS tylko tam, gdzie z odczytów wychodzi postój
+  // przód pojazdu staje przy słupku; pociąg środkiem peronu
+  const noseOf=len=>len>40?0:Math.max(0,len/2-1.5),haltOf=(path,i,len)=>path.at[i]-noseOf(len),haltsOf=(path,len)=>path.at.map((a,i)=>haltOf(path,i,len)).filter((h,i)=>!/^granica /i.test(path.names?.[i]||''));
+  const willStop=(v,path,i)=>{if(!v.knots)return v===ride;const h=haltOf(path,i,v.mesh.total);return v.knots.some(k=>k.halt&&Math.abs(k.d-h)<3)};
   // punkt na trasie w odległości off metrów od d; za końcem trasy jedziemy prosto
   function along(path,d,off,side=0){
     const to=d+off,end=path.cum.at(-1),q=Math.max(0,Math.min(end,to)),p=pointAt(path,q),rest=to-q;if(!rest)return right(p.ll,p.heading,side);
     return ahead(p.ll,p.heading,rest,side);
   }
   const atStop=(path,d)=>path.at.some(a=>Math.abs(a-d)<28);
-  const progress=(b,now)=>Math.min(1,(now-b.t0)/b.dur);
-  // pozycja pojazdu: wzdłuż trasy kursu, dociągnięta do prawego pasa ulicy
-  function pose(b,now){
-    const f=progress(b,now);let p;
-    if(b.d)p=pointAt(b.path,b.d[0]+(b.d[1]-b.d[0])*f);
-    else p={ll:[b.from[0]+(b.to[0]-b.from[0])*f,b.from[1]+(b.to[1]-b.from[1])*f],heading:b.heading};
-    return keepLane(b,{ll:p.ll,heading:p.heading,path:b.d?b.path:null,d:b.d?b.d[0]+(b.d[1]-b.d[0])*f:0});
+  /* czas odtwarzania: zegar danych (nie telefonu) minus opóźnienie */
+  let skew=null;const play=()=>Date.now()/1000+(skew||0)-DELAY;
+  const lastD=b=>b.samples?.length?b.samples.at(-1).d:null;
+  // pozycja pojazdu: wzdłuż trasy kursu, na pasie ulicy
+  function pose(b){
+    if(b.knots?.length){const q=posAt(b.knots,play()),p=pointAt(b.path,q.d);b.halt=q.halt;b.rest=!!q.end||q.halt;return keepLane(b,{ll:p.ll,heading:p.heading,path:b.path,d:q.d})}
+    return keepLane(b,{ll:b.to,heading:b.heading,path:null,d:0});
   }
   // nowy odczyt GPS
-  function move(b,ll,bearing,now){
-    if(b.seen&&dist(b.seen,ll)<4)return; // stoi w miejscu
-    const was=b.seen;b.seen=ll;
-    const dur=Math.max(8000,Math.min(30000,now-b.changed||15000));b.changed=now;
+  function move(b,ll,bearing,t){
     if(b.path){
-      const current=b.d?b.d[0]+(b.d[1]-b.d[0])*progress(b,now):null,hit=project(b.path,ll,current);
-      if(hit.off<60){
-        let to=hit.d;
-        const jump=current===null||to<current-120||to>current+1500;
-        if(!jump&&to<current)to=current; // GPS czasem cofa o kilka metrów, autobus nie
-        b.d=[jump?to:current,to];b.t0=now;b.dur=dur;return;
-      }
+      const hit=project(b.path,ll,lastD(b));
+      if(hit.off<60){b.samples=addSample(b.samples||[],t,hit.d);b.halts??=haltsOf(b.path,b.mesh.total);b.knots=plan(b.samples,b.halts);b.to=ll;return}
     }
-    // poza trasą (objazd) albo brak przebiegu: jedziemy po odczytach
-    const from=b.to||was||ll;b.d=null;
-    if(dist(from,ll)>4)b.heading=Math.atan2((ll[0]-from[0])*Math.cos(from[1]*D),ll[1]-from[1])/D;else b.heading=bearing||0;
-    b.from=ll;b.to=ll;b.t0=now;b.dur=1; // poza znaną trasą pojazd pojawia się w miejscu odczytu: prosta między odczytami szłaby przez budynki
+    // poza znaną trasą pojazd pojawia się w miejscu odczytu: prosta między odczytami szłaby przez budynki
+    b.samples=b.knots=null;const from=b.to||ll;
+    if(dist(from,ll)>4)b.heading=Math.atan2((ll[0]-from[0])*Math.cos(from[1]*D),ll[1]-from[1])/D;else b.heading??=bearing||0;
+    b.to=ll;b.rest=true;
+  }
+  // ostatnie odczyty wszystkich pojazdów: po wybraniu kursu ruch zaczyna się od razu
+  const past=new Map();
+  function remember(list){
+    let lead=-1e9;for(const x of list)if(x.time)lead=Math.max(lead,x.time-Date.now()/1000);if(lead>-1e9)skew=skew===null||lead>skew||skew-lead>60?lead:skew-(skew-lead)*.02;
+    const ids=new Set();for(const x of list){x.time||=Date.now()/1000;ids.add(x.id);const h=past.get(x.id);if(!h||h.trip!==x.trip)past.set(x.id,{trip:x.trip,list:[x]});else if(h.list.at(-1).time<x.time){h.list.push(x);if(h.list.length>5)h.list.shift()}}
+    for(const id of past.keys())if(!ids.has(id))past.delete(id);
   }
   function drop(id){const b=buses.get(id);if(b){forget(b.mesh);b.tag.remove();buses.delete(id)}}
   const xz=(p,o)=>[(p[0]-o[0])*D*R*Math.cos(o[1]*D),-(p[1]-o[1])*D*R];
@@ -273,7 +285,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   function place(mesh,marker,p,k,open,dt){
     const g=mesh.group,[x,z]=xz(p.ll,origin),h=p.heading*D,zoom=map.getZoom(),near=zoom>15.5&&Math.hypot(x-focus[0],z-focus[1])<260;
     const mine=following&&(ride?.mesh===mesh||marker===liveBus()?.tag);g.position.set(x,p.lift||0,z);g.visible=true;mesh.setNear(near);
-    mesh.pose(p.path&&k<3?o=>xz(along(p.path,p.d,o,p.side),p.ll):o=>[Math.sin(h)*o,-Math.cos(h)*o],k);
+    mesh.pose(p.path&&k<3?o=>xz(along(p.path,p.d,o,p.side(o)),p.ll):o=>[Math.sin(h)*o,-Math.cos(h)*o],k);
     const to=open?1:0,was=mesh.open,now=was+Math.max(-dt*.7,Math.min(dt*.7,to-was));mesh.setOpen(near?now:to);mesh.setBeam(near&&night&&zoom>17);
     marker.getElement().classList.toggle('close',mine&&near&&zoom>17.5);marker.setLngLat(p.ll);if(!marker.getElement().isConnected)marker.addTo(map);
     return mesh.open!==to;
@@ -291,21 +303,20 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
       if(ride&&!virtual){ride.mesh.group.visible=false;ride.tag.remove()}
       if(!on||(!buses.size&&!virtual))return;
       const spot=virtual?schedulePosition():null;
-      if(spot&&(!origin||dist(origin,spot.ll)>3000))origin=spot.ll.slice();
-      if(!origin)return;
+      {const q=map.getCenter();origin=[q.lng,q.lat]} // zaczepienie przy środku widoku: pojazdy na ekranie są dokładnie na miejscu
       daylight();
-      const c=mapboxgl.MercatorCoordinate.fromLngLat(origin,0),s=c.meterInMercatorCoordinateUnits(),now=performance.now();
+      const c=mapboxgl.MercatorCoordinate.fromLngLat(origin,0),s=c.meterInMercatorCoordinateUnits()*6371008.8/6378137,now=performance.now();
       const k=map.getZoom()<18.5?Math.min(12,2**(18.5-map.getZoom())):1;
       let moving=false;const dt=Math.min(.1,(now-drawn)/1000);drawn=now;{const q=map.getCenter();focus=xz([q.lng,q.lat],origin)}
       for(const b of buses.values()){
         if(!b.ready)continue;
-        const p=pose(b,now),still=now-b.t0>=b.dur||b.d&&b.d[1]-b.d[0]<3;
-        if(place(b.mesh,b.tag,p,k,still&&p.path&&atStop(p.path,p.d),dt))moving=true;
+        const p=pose(b);
+        if(place(b.mesh,b.tag,p,k,b.halt&&p.path&&atStop(p.path,p.d),dt))moving=true;
         b.tag.getElement().classList.toggle('mine',b.trip===ride?.trip);
-        if(now-b.t0<b.dur)moving=true;
+        if(!b.rest||b.knots)moving=true;
       }
       if(spot){
-        if(place(ride.mesh,ride.tag,keepLane(ride,{ll:spot.ll,heading:spot.heading,path:ride,d:spot.d}),k,spot.waiting||spot.done||ride.at.some(a=>Math.abs(a-spot.d)<4),dt))moving=true;
+        if(place(ride.mesh,ride.tag,keepLane(ride,{ll:spot.ll,heading:spot.heading,path:ride,d:spot.d}),k,spot.waiting||spot.done||spot.rest,dt))moving=true;
         if(!spot.waiting&&!spot.done)moving=true;
       }
       camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));
@@ -343,10 +354,9 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
       if(!got.length&&feeds.length)throw Error('brak danych na żywo');
       const fresh=new Map(),vehicles=[];
       for(const [p,v,u] of got){parseUpdates(u,p,fresh);vehicles.push(...parseVehicles(v,p))}
-      updates=fresh;
+      updates=fresh;remember(vehicles);
       lastAll=vehicles;
       const all=vehicles,mineTrip=ride?.trip,center=(following&&all.find(x=>x.trip===mineTrip)?.ll)||getPos(),now=performance.now(),seen=new Set();
-      if(!origin||dist(origin,center)>3000)origin=center.slice();
       for(const x of all){
         if(dist(center,x.ll)>2500&&x.trip!==mineTrip)continue;
         seen.add(x.id);
@@ -354,14 +364,12 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
         if(b&&b.trip!==x.trip){drop(x.id);b=null}
         if(!b){
           const line=info(x.trip).line,train=x.trip.startsWith('k_');
-          b={trip:x.trip,line,mesh:model(x.trip),rail:rail(x.trip),number:x.number,tag:tag(line,train,()=>showVehicle(x.trip)),t0:now,dur:1,heading:x.bearing||0,ready:false};
+          b={trip:x.trip,line,mesh:model(x.trip),rail:rail(x.trip),number:x.number,tag:tag(line,train,()=>showVehicle(x.trip)),heading:x.bearing||0,ready:false};
           buses.set(x.id,b);
-          const mine=b,first=x.ll;
-          loadPath(x.trip).then(r=>{mine.path=r;mine.seen=null;move(mine,mine.last||first,x.bearing,performance.now())}).catch(()=>move(mine,mine.last||first,x.bearing,performance.now()))
-            .finally(()=>{mine.ready=true;map.triggerRepaint()});
+          const mine=b,replay=()=>{for(const h of past.get(x.id)?.list||[x])move(mine,h.ll,h.bearing,h.time)};
+          loadPath(x.trip).then(r=>{mine.path=r;mine.to=null}).catch(()=>{}).finally(()=>{replay();mine.ready=true;map.triggerRepaint()});
         }
-        b.last=x.ll;
-        if(b.ready)move(b,x.ll,x.bearing,now);
+        if(b.ready&&b.at!==x.time){b.at=x.time;move(b,x.ll,x.bearing,x.time)}
       }
       for(const id of [...buses.keys()])if(!seen.has(id))drop(id);
       liveOk=true;
@@ -445,7 +453,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
     const u=list.find(s=>s.stop===ride.ids[i].slice(2))||list.filter(s=>s.seq<=seq).at(-1)||list[0];
     return u?.delay??ride.delay;
   };
-  const schedulePosition=()=>ridePosition(ride,(Date.now()-ride.base)/60000-(delayNow()||0)/60);
+  const schedulePosition=()=>{const s=ridePosition(ride,(Date.now()-ride.base)/60000-(delayNow()||0)/60),d=Math.max(0,s.d-noseOf(ride.mesh?.total||0));return {...s,...pointAt(ride,d),d,rest:ride.at.some(a=>Math.abs(a-s.d)<2)}};
   async function showRide(d){
     const mine=region;say('Szukam pojazdu…',true);
     try{
@@ -495,7 +503,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   }
   /* przypomnienie o wysiadaniu: wybierasz przystanek z listy */
   let leave=null;
-  const where2=()=>{const b=liveBus();return b?.d?b.d[0]+(b.d[1]-b.d[0])*progress(b,performance.now()):schedulePosition().d};
+  const where2=()=>{const b=liveBus();return lastD(b||{})??schedulePosition().d};
   function pickStops(){
     // lista na bieżąco gubi przystanki, które pojazd już minął (także gdy jedzie przed czasem)
     const s=$('rideStop'),d=where2(),first=ride.at.findIndex((a,i)=>i&&a>d+70);if(leave||document.activeElement===s||s.dataset.at===ride.trip+first)return;
@@ -542,7 +550,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   }
   function open(){
     on=true;document.body.classList.add('busing');document.body.classList.remove('searching','open');$('busCam').classList.add('on');
-    view(true);setRegion(where());clearInterval(timer);timer=setInterval(refresh,15000);start();
+    view(true);setRegion(where());clearInterval(timer);timer=setInterval(refresh,8000);start();
   }
   function off(){
     on=false;clearInterval(timer);close();$('busCam').classList.remove('on');
@@ -555,8 +563,8 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
     // pozycja i kierunek śledzonego pojazdu dla kamery
     followed:()=>{
       if(!following||!ride)return null;
-      const b=liveBus(),len=ride.mesh.total,cam={...VIEWS[side],zoom:len<9?20.7:len<13?20.4:len<20?20:len<35?19.4:18.6};if(b?.ready)return {...pose(b,performance.now()),...cam};
-      const s=schedulePosition();return {...keepLane(ride,{ll:s.ll,heading:s.heading}),...cam};
+      const b=liveBus(),len=ride.mesh.total,cam={...VIEWS[side],zoom:len<9?20.7:len<13?20.4:len<20?20:len<35?19.4:18.6};if(b?.ready)return {...pose(b),...cam};
+      const s=schedulePosition();return {...keepLane(ride,{ll:s.ll,heading:s.heading,path:ride,d:s.d}),...cam};
     }
   };
 }
