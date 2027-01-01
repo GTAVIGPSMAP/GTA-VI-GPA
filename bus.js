@@ -1,11 +1,11 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
-import {icon} from './icons.js?v=134';
+import {icon} from './icons.js?v=135';
 const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=134';
-import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=134';
-import {sunVector} from './sun.js?v=134';
+import {CONFIG} from './config.js?v=135';
+import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=135';
+import {sunVector} from './sun.js?v=135';
 const DATA=CONFIG.services.buses;
 export const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
@@ -117,6 +117,11 @@ export function parseUpdates(buf,p='',out=new Map()){
   return out;
 }
 
+/** Kiedy przypomnieć o wysiadaniu: 'ready' po minięciu poprzedniego przystanku (albo 350 m przed celem), 'now' tuż przed nim. */
+export function alightAt(at,i,d){
+  const left=at[i]-d;if(left<-60)return 'past';if(left<70)return 'now';
+  return left<350||i>0&&d>at[i-1]+25?'ready':null;
+}
 /* ---------- rozkład ---------- */
 const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 // plan: [minuta, service_id, trip_id, numer przystanku w kursie]; także nocne kursy z wczoraj (po 24:00)
@@ -140,7 +145,7 @@ export function departures(plan,days,updates,stop,now){
   return out.sort((a,b)=>a.at-b.at);
 }
 
-export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match,light,lane=(p,h)=>({side:0,lift:0})}){
+export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match,light,alarm=()=>{},lane=(p,h)=>({side:0,lift:0})}){
   const $=id=>document.getElementById(id);
   let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),ride=null,following=false,lastAll=[],timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
   const buses=new Map();
@@ -461,7 +466,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
       }
       ride={...r,trip:d.trip,line,head,base,delay:d.delay??null,seq0:d.seq===undefined||here<0?0:d.seq-here,here,mesh:model(d.trip),rail:rail(d.trip),tag:tag(line,train,()=>{following=true;follow();banner()})};
       ride.tag.getElement().classList.add('mine');
-      drawRide(r.points);following=true;follow();close();timers();banner();say('Trasa kursu '+line);
+      drawRide(r.points);pickStops();following=true;follow();close();timers();banner();say('Trasa kursu '+line);
       if(!liveBus())refresh();
     }catch(e){console.warn('[kurs]',e);say('Nie udało się pokazać tego kursu')}
   }
@@ -478,7 +483,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   const timers=()=>{clearInterval(ticker);ticker=setInterval(banner,1000)};
   function banner(){
     const box=$('ride');box.hidden=!ride;document.body.classList.toggle('riding',following&&!!ride);if(!ride)return;
-    const spot=schedulePosition(),delay=delayNow(),live=liveBus();
+    remind();const spot=schedulePosition(),delay=delayNow(),live=liveBus();
     const hhmm=m=>new Date(ride.base+m*60000+(delay||0)*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
     const late=delay===null?'wg rozkładu':Math.abs(delay)<60?'na czas':Math.round(Math.abs(delay)/60)+(delay>0?' min spóźnienia':' min przed czasem');
     const toMe=ride.here<0?-1:Math.round((ride.base+ride.mins[ride.here]*60000+(delay||0)*1000-Date.now())/60000);
@@ -488,7 +493,24 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
     $('rideNext').textContent=(spot.waiting&&!live?`Jeszcze nie wyjechał, rusza o ${hhmm(ride.mins[0])}`:spot.done&&!live?'Kurs zakończony':`Następny: ${ride.names[spot.next]} ${hhmm(ride.mins[spot.next])}`)
       +(toMe>=0?` · na Twoim przystanku za ${toMe} min`:'');
   }
+  /* przypomnienie o wysiadaniu: wybierasz przystanek z listy */
+  let leave=null;
+  const where2=()=>{const b=liveBus();return b?.d?b.d[0]+(b.d[1]-b.d[0])*progress(b,performance.now()):schedulePosition().d};
+  function pickStops(){
+    const s=$('rideStop'),d=schedulePosition().d;s.textContent='';leave=null;$('rideGet').classList.remove('on');
+    s.append(new Option('Bez przypomnienia',''));ride.names.forEach((n,i)=>{if(i&&ride.at[i]>d+70)s.append(new Option('Wysiadam: '+n,i))});s.value='';
+  }
+  $('rideStop').onchange=e=>{
+    const i=e.target.value===''?-1:+e.target.value;leave=i<0||!ride?null:{i,said:''};$('rideGet').classList.toggle('on',!!leave);
+    if(leave)alarm(`Przypomnę przed przystankiem ${ride.names[i]}`);say(leave?'Nie wyłączaj ekranu, bo przypomnienie działa tylko w otwartej aplikacji':'Przypomnienie wyłączone');
+  };
+  function remind(){
+    if(!leave||!ride)return;const w=alightAt(ride.at,leave.i,where2());if(!w||w===leave.said)return;leave.said=w;const n=ride.names[leave.i];
+    if(w==='ready'){alarm(`Następny przystanek: ${n}. Przygotuj się do wyjścia.`);say('Zaraz wysiadasz: '+n,true)}
+    else{if(w==='now'){alarm(`${n}. Wysiadasz tutaj.`);say('Wysiadasz tutaj: '+n)}leave=null;$('rideStop').value='';$('rideGet').classList.remove('on')}
+  }
   function endRide(){
+    leave=null;
     clearInterval(ticker);unfollow();
     if(ride){forget(ride.mesh);ride.tag.remove();ride=null}
     document.body.classList.remove('riding');

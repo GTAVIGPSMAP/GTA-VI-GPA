@@ -612,3 +612,10 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Próba 2027-01-01: 3146/3146 tras autobusów i trolejbusów, 415/415 tramwajów, 153/155 pociągów. Przed zmianą pociągi miały proste odcinki do 19 km.
 - `tory.js` rysuje szyny, podsypkę, podkłady, sieć i słupy. Przebieg, perony i zaznaczone słupy są z mapy; pozostałe słupy stoją w typowym odstępie (tramwaj 32 m, kolej 55 m). Tor w jezdni nie ma podsypki. Przy wiadukcie powstaje nasyp.
 - `transitLane` w `mapbox.html`: pojazd jedzie prawym pasem naszej jezdni i na wysokości wiaduktu lub szyn. Poza znaną trasą pojazd pojawia się w miejscu odczytu GPS, zamiast jechać na wprost.
+
+## v135: kolory według miejsca i przypomnienie o wysiadaniu
+
+- `barwy.js`: kolejność źródeł to tag `colour` z OpenStreetMap, standard miasta lub zarządcy, materiał. Standardy tylko z dokumentów: Poznań (ZDM: barierki RAL 7042, słupki RAL 7043), Wrocław (słupek RAL 7016), Warszawa (słupek współczesny, czarny), A4 Katowice–Kraków (stal ekranów RAL 5022). Dla pozostałych miast nie ma potwierdzonego koloru, więc zostaje szary ocynk.
+- Jezdnia betonowa (`surface=concrete`) na autostradach, ekspresówkach i głównych drogach: jasne płyty ze szczelinami co 5 m. Shader rozpoznaje ją po szerokości pasa powiększonej o 100.
+- Sieć trakcyjna ciągnie się przez wiadukty kolejowe i tramwajowe.
+- Śledzony kurs: lista przystanków z przypomnieniem (`alightAt` w `bus.js`). Działa z pozycji pojazdu, tylko przy otwartej aplikacji.

@@ -1,5 +1,6 @@
 // Pomniki, fontanny, place zabaw, ławki i inne małe obiekty z OpenStreetMap: kafle gałęzi polska-detale (scripts/detale.py).
 // Miejsce i rodzaj są z mapy. Kształt jest typowy dla rodzaju, bo mapa nie zna wyglądu konkretnego pomnika.
+import {colourOf} from './barwy.js?v=135';
 const TAU=Math.PI*2;
 // at: punkty obiektu, z których wystarczy jeden w pobliżu (te same kafle mają też tory, patrz tory.js)
 export function createDetails({base,fetchJson,cache=null,version='',name='detale',at=o=>[[o[1],o[2]]]}){
@@ -76,7 +77,7 @@ const inside=(p,r)=>{let n=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r
  * list: [[rodzaj, lon, lat, tagi, obrys?]...]. XZ: lon/lat → metry. big(x,z), small(x,z): siatki na duże i małe rzeczy, flat: podłoże, wet: woda, spray: strumienie (znikają zimą).
  * face(p): kierunek do najbliższej ulicy. blocked(p): punkt na jezdni albo w budynku.
  */
-export function drawDetails(list,{XZ,big,small,flat,wet,spray,face,blocked,plain=(r)=>r}){
+export function drawDetails(list,{XZ,big,small,flat,wet,spray,face,blocked,plain=(r)=>r,post=null}){
   const n={},toys=list.filter(o=>o[0]==='zabawka').map(o=>XZ(o[1],o[2])),add=k=>{n[k]=(n[k]||0)+1},shapes=(ring,y,col,m)=>plain(ring).forEach(t=>m.tri(...t.map(p=>[p[0],y,p[1]]),col));
   for(const [kind,lon,lat,t,geo] of list){
     const c=XZ(lon,lat),d=Math.hypot(...c),ring=geo?geo.slice(0,-1).map(p=>XZ(...p)):null,tiny=/^(lawka|kosz|rowery|slupek|hydrant|zabawka)$/.test(kind);if(d>(tiny?200:420))continue;
@@ -108,7 +109,7 @@ export function drawDetails(list,{XZ,big,small,flat,wet,spray,face,blocked,plain
     else if(kind==='zabawka')TOY[toyOf(t.playground)](k,c,u);
     else if(kind==='lawka'){const w=1.7;for(const s of [-.65,.65])k.box([c[0]+v[0]*s,c[1]+v[1]*s],u,.42,.07,0,.43,'#3d4043');k.box(c,u,.42,w,.43,.48,WOOD);if(t.backrest!=='no')k.box([c[0]-u[0]*.2,c[1]-u[1]*.2],u,.05,w,.55,.88,WOOD)}
     else if(kind==='kosz')k.tube(c,.2,.23,.08,.85,'#45494c',8);
-    else if(kind==='slupek')k.tube(c,.07,.07,0,.9,'#5a5e62',6);
+    else if(kind==='slupek')k.tube(c,.07,.07,0,.9,colourOf(t)||post||'#5a5e62',6);
     else if(kind==='hydrant'){k.tube(c,.1,.1,0,.85,'#c0332b',8);k.tube(c,.14,.03,.85,1,'#c0332b',8);k.box([c[0],c[1]],v,.36,.1,.58,.7,'#c0332b')}
     else if(kind==='rowery'){const m=Math.min(6,Math.max(2,Math.round((parseInt(t.capacity,10)||6)/2)));for(let i=0;i<m;i++){const p=[c[0]+v[0]*(i-(m-1)/2)*.8,c[1]+v[1]*(i-(m-1)/2)*.8],P=(f,y)=>[p[0]+u[0]*f,y,p[1]+u[1]*f];k.limb(P(-.35,0),P(-.35,.8),.025,.025,STEEL,5);k.limb(P(.35,0),P(.35,.8),.025,.025,STEEL,5);k.limb(P(-.35,.8),P(.35,.8),.025,.025,STEEL,5)}}
     else if(kind==='maszt'){const h=Math.max(5,Math.min(40,parseFloat(t.height)||8));k.tube(c,.07,.04,0,h,'#d5d8da',6);for(const [a,b,col] of [[h-.1,h-.65,'#eceff0'],[h-.65,h-1.2,'#c8102e']])k.quad([c[0],a,c[1]],[c[0]+v[0]*1.7,a,c[1]+v[1]*1.7],[c[0]+v[0]*1.7,b,c[1]+v[1]*1.7],[c[0],b,c[1]],col)}
