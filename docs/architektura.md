@@ -512,3 +512,10 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 
 - `aheadLimit` (`camera.js`): kamera patrzy przed auto najdalej tyle, żeby auto zostało powyżej 82% wysokości ekranu. Wcześniej widok skrzyżowania (niższe pochylenie i +12 m wyprzedzenia) wyrzucał auto pod dolną krawędź.
 - `isTile` (`roofcolor.js`): gdy ortofotomapa pokazuje czerwoną dachówkę, budynek w stylu z płaskim dachem dostaje dach spadzisty. `tileColour` przywraca dachówce głębszy kolor, bo zdjęcie jest prześwietlone.
+
+## v116: prawdziwe bryły budynków
+
+- Źródło: modele 3D budynków GUGiK LoD2 z 2017 r. (CC BY 4.0), nalot z ok. 2013 r. Dostępne dla 236 powiatów w 10 województwach. Serwer GUGiK nie wpuszcza chmury, więc paczkę powiatu pobiera właściciel, `narzedzia/dachy.html` wyjmuje z niej w przeglądarce same połacie (`dachy-KOD.bin`), a `scripts/dachy.py` robi kafle `dane/dachy/14/x/y.json` i `spis.json`. Przy dokładaniu powiatu trzeba podać skryptowi wszystkie pliki `.bin` i zmienić `CONFIG.buildings.roofsVersion`.
+- `rooftops.js`: `pickRoof` przypisuje połacie do budynku, gdy pokrywają 74–130% obrysu, a wysokość zgadza się z nowszym pomiarem (inaczej budynek uznajemy za przebudowany). `shapeRoof` rozbija je na ściany zewnętrzne i wewnętrzne, `eavesOf` dodaje okap 35 cm.
+- `city.js`, `realHouse`: każda ściana ma wysokość z modelu. Okna, kominy i balkony nadal są typowe dla rodzaju budynku. Budynki opisane w `landmarks.js` z koroną, barwami sieci albo znakiem zostają po staremu.
+- Strome połacie przy stylu `szpital`, `blok`, `plyta`, `nowe` albo `hala` oznaczają starą zabudowę, więc układ okien bierze się z `kamienica`.
