@@ -574,3 +574,10 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 
 - Gałąź `polska-szerokosci` (8897 kafli z12, 26 MB): 3,4 mln odcinków BDOT10k z 380 powiatów dopasowane do 1,49 mln dróg OSM. Główne drogi 94–96%, osiedlowe 78%, środkowa różnica wobec `width` z OSM 0,5 m. `scripts/szerokosci.py` liczy Polskę pasami po 48 kolumn kafli (ok. 9 minut na 2 rdzeniach). `dane/szerokosci` usunięte z `main`.
 - Rozdzielenie jezdni: zewnętrzna krawędź idzie prosto z szerokości wspólnej jezdni do szerokości jednokierunkowej, z poprawką na odchodzącą oś.
+
+## v128: autostrady
+
+- Pas zjazdowy i włączania: szerszy odcinek nie zwęża się przy łącznicy, a węższy poszerza się na długości, na której prawa krawędź łącznicy mieści się jeszcze w szerokości pasa (`r.grow`). Zamiast pasa awaryjnego jest tam opaska 1 m, chyba że mapa podaje `shoulder`.
+- Tablice F-14 (300, 200, 100 m) stoją licząc od początku pasa zjazdowego (`turn:lanes` z `right` na skrajnym pasie); niebieskie na A, zielone na S.
+- Łącznice autostrad i ekspresówek mają szerokość z BDOT10k; pas ruchu do 4,5 m, reszta to opaski (`rampEdge`).
+- Test: 25 losowych węzłów i 40 miast buduje się bez błędu.

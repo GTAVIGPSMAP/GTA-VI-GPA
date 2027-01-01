@@ -5,8 +5,7 @@ export function applyWidths(elements,table){
   let n=0;
   for(let i=0;i<elements.length;i++){const e=elements[i],v=e.type==='way'&&e.tags?.highway&&table[e.id];if(!v)continue;
     const w=Math.floor(v/10)/10,s=SURFACE[v%10],t={...e.tags};
-    // łącznica autostrady: pomiar obejmuje też pobocze, a pas i linie liczymy osobno, więc zostaje szerokość z przepisów
-    if(!/^(motorway|trunk)_link$/.test(t.highway)&&!(parseFloat(t.width)>0)&&w>=2&&w<=30){t.width=String(w);t['width:source']='BDOT10k';n++}
+    if(!(parseFloat(t.width)>0)&&w>=2&&w<=30){t.width=String(w);t['width:source']='BDOT10k';n++}
     if(!t.surface&&s)t.surface=s;elements[i]={...e,tags:t}}
   return n;
 }

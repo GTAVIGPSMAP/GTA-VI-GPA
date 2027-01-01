@@ -1,39 +1,39 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=127';
-import {offset as offsetOf} from './roadgeom.js?v=127';
-import {laneInfo} from './lanes.js?v=127';
-import {arrowShape,arrowSpots} from './arrows.js?v=127';
-import {parseSign,mountSign} from './signs.js?v=127';
-import {section,shifted,widths} from './highway.js?v=127';
-import {fitsRoad,barrierHeight} from './widths.js?v=127';
-import {drawDetails} from './details.js?v=127';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=127';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=127';
-import {CONFIG} from './config.js?v=127';
-import {verifyBuilding} from './buildings/verify.js?v=127';
-import {shapeRoof,eavesOf} from './rooftops.js?v=127';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=127';
-import {isTile,tileColour} from './roofcolor.js?v=127';
-import {pitchedRoof,inset} from './roofs.js?v=127';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=127';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=127';
-import {osmBuildings} from './buildings/providers/osm.js?v=127';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=128';
+import {offset as offsetOf} from './roadgeom.js?v=128';
+import {laneInfo} from './lanes.js?v=128';
+import {arrowShape,arrowSpots} from './arrows.js?v=128';
+import {parseSign,mountSign} from './signs.js?v=128';
+import {section,shifted,widths} from './highway.js?v=128';
+import {fitsRoad,barrierHeight} from './widths.js?v=128';
+import {drawDetails} from './details.js?v=128';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=128';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=128';
+import {CONFIG} from './config.js?v=128';
+import {verifyBuilding} from './buildings/verify.js?v=128';
+import {shapeRoof,eavesOf} from './rooftops.js?v=128';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=128';
+import {isTile,tileColour} from './roofcolor.js?v=128';
+import {pitchedRoof,inset} from './roofs.js?v=128';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=128';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=128';
+import {osmBuildings} from './buildings/providers/osm.js?v=128';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=127';
-import {splitMesh} from './sectors.js?v=127';
-import {thin,guessShape} from './realtrees.js?v=127';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=127';
-import {plant} from './woods.js?v=127';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=127';
-import {LIGHT} from './atmosphere.js?v=127';
-import {createClock} from './clock.js?v=127';
-import {districtSteps} from './districts.js?v=127';
-import * as lm from './landmarks.js?v=127';
-import {wallColourOf} from './wallcolors.js?v=127';
-import {churchPlan,isChurch,inscribed} from './church.js?v=127';
-import {brandOf,isShop} from './brands.js?v=127';
-import {makeCars} from './traffic.js?v=127';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=128';
+import {splitMesh} from './sectors.js?v=128';
+import {thin,guessShape} from './realtrees.js?v=128';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=128';
+import {plant} from './woods.js?v=128';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=128';
+import {LIGHT} from './atmosphere.js?v=128';
+import {createClock} from './clock.js?v=128';
+import {districtSteps} from './districts.js?v=128';
+import * as lm from './landmarks.js?v=128';
+import {wallColourOf} from './wallcolors.js?v=128';
+import {churchPlan,isChurch,inscribed} from './church.js?v=128';
+import {brandOf,isShop} from './brands.js?v=128';
+import {makeCars} from './traffic.js?v=128';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -1083,7 +1083,15 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       }
       continue}
     const side=end=>{const o=(ends.get(nodeKey(end?r.pts.at(-1):r.pts[0]))||[]).filter(q=>q!==r&&q.t.highway===r.t.highway&&nodeKey(end?q.pts[0]:q.pts.at(-1))===nodeKey(end?r.pts.at(-1):r.pts[0]));if(o.length!==1)return null;const a=reachOf(r,end)[2],[l,q]=reachOf(o[0],1-end);return [l+a,q-a]};
-    const P=thick(r.pts,8),W=widths(measure(P),r.half,r.half,[side(0),side(1)],r.sec.kit?80:24);r.t2={pts:P,l:W.l,r:W.r,half:W.l.map((v,i)=>Math.max(v,W.r[i])),cut:[0,0]};
+    // łącznica przechodzi prosto w pas zjazdowy albo włączania: szerszy odcinek nie zwęża się przy niej, a węższy poszerza się tam, gdzie obok jest jeszcze łącznica
+    const E=[side(0),side(1)],P=thick(r.pts,r.sec.kit?3:8),pc=measure(P),grow=[];
+    if(r.sec.kit)for(const end of [0,1]){const S=E[end];if(!S)continue;const node=end?r.pts.at(-1):r.pts[0],k=nodeKey(node),link=(ends.get(k)||[]).find(q=>/_link$/.test(q.t.highway)&&q.s.oneway);if(!link||Math.abs(S[1]-reachOf(r,end)[1])<1)continue;
+      const own=reachOf(r,end)[1];if(S[1]<own){S[1]=own+1;continue} // tu jesteśmy szerszym odcinkiem
+      const T=pc.at(-1),top=Math.min(160,T*.8);let last=0;
+      for(let n=0;n<P.length;n++){const i=end?P.length-1-n:n,v=end?T-pc[i]:pc[i];if(v>top)break;let g=1e9;for(let m=1;m<link.pts.length;m++)g=Math.min(g,segDist(P[i],link.pts[m-1],link.pts[m]).d);if(g+link.half>S[1]+.2)break;last=v}
+      if(last>5)grow.push({end,to:last,r:S[1],sr:(ends.get(k)||[]).find(q=>q!==r&&q.sec?.kit)?.sec.sr??r.sec.sr});
+    }
+    const W=widths(pc,r.half,r.half,E,r.sec.kit?80:24);for(const g of grow)pc.forEach((v,i)=>{if((g.end?pc.at(-1)-v:v)<=g.to)W.r[i]=Math.max(W.r[i],g.r)});r.grow=grow;r.t2={pts:P,l:W.l,r:W.r,half:W.l.map((v,i)=>Math.max(v,W.r[i])),cut:[0,0]};
   }
   // części podniesione mają własne siatki z zapisem głębi, więc droga pod mostem nie przebija przez płytę
   const asphaltUp=new RoadMesher(),paintUp=new Mesher(false),walkUp=new Mesher(false),UP=new Map([[asphalt,asphaltUp],[paint,paintUp],[walk,walkUp]]);
@@ -1160,22 +1168,24 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   const waysAt=grid(roadList,14);
   const by=(q,p,m)=>Math.min(q.a[0],q.b[0])-m<p[0]&&Math.max(q.a[0],q.b[0])+m>p[0]&&Math.min(q.a[1],q.b[1])-m<p[1]&&Math.max(q.a[1],q.b[1])+m>p[1]; // szybkie odsianie dalekich odcinków
   // farba nie wchodzi na sąsiednią jezdnię: przy zjeździe linia krawędziowa autostrady otwiera się, a linie łącznicy zaczynają się dopiero obok
-  const covered=(p,h,r,skip)=>waysAt(p).some(q=>{const o=q.road;if(o===r||skip?.has(o)||!(o.main||/_link$/.test(o.t.highway))||o.sec?.kit&&r.sec?.kit)return false;const m=o.half-(o.sec?.kit?-.1:/_link$/.test(o.t.highway)?.28:.45);if(!by(q,p,m))return false;const g=segDist(p,q.a,q.b);if(g.d>=m)return false;const l=Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1])||1;return Math.abs(q.ha+(q.hb-q.ha)*Math.hypot(g.q[0]-q.a[0],g.q[1]-q.a[1])/l-h)<1.2});
+  const rampEdge=(r,v)=>v-(/^(motorway|trunk)_link$/.test(r.t.highway)?Math.max(.3,Math.min(1.4,v-r.s.lanes*2.25)):.3); // gdzie na łącznicy leży linia krawędziowa
+  const covered=(p,h,r,skip)=>waysAt(p).some(q=>{const o=q.road;if(o===r||skip?.has(o)||!(o.main||/_link$/.test(o.t.highway))||o.sec?.kit&&r.sec?.kit)return false;let m=o.half-(o.sec?.kit?-.1:/_link$/.test(o.t.highway)?.28:.45);if(o.grow?.length)for(const g of o.grow){const e=g.end?o.pts.at(-1):o.pts[0];if(Math.hypot(p[0]-e[0],p[1]-e[1])<g.to)m=Math.max(m,g.r)}if(!by(q,p,m))return false;const g=segDist(p,q.a,q.b);if(g.d>=m)return false;const l=Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1])||1;return Math.abs(q.ha+(q.hb-q.ha)*Math.hypot(g.q[0]-q.a[0],g.q[1]-q.a[1])/l-h)<1.2});
   const line=(r,off,w,from=0,to=1e9)=>{ // linia o odsunięciu podanym w każdym punkcie, z przerwami na sąsiednich jezdniach
     const T=r.t2,c=measure(T.pts),A=offsetOf(T.pts,off.map(v=>v-w/2)),B=offsetOf(T.pts,off.map(v=>v+w/2));
-    for(let i=1;i<T.pts.length;i++){if(c[i]<from||c[i-1]>to)continue;const m=[(A[i-1][0]+B[i][0])/2,(A[i-1][1]+B[i][1])/2],h0=liftOn(r,c[i-1]),h1=liftOn(r,c[i]);if(Math.hypot(...m)>(r.sec?.kit?560:430)||covered(m,(h0+h1)/2,r))continue;(h0>.02||h1>.02?paintUp:paint).quad([A[i-1][0],.09+h0,A[i-1][1]],[A[i][0],.09+h1,A[i][1]],[B[i][0],.09+h1,B[i][1]],[B[i-1][0],.09+h0,B[i-1][1]],PAINT)}
+    for(let i=1;i<T.pts.length;i++){if(c[i]<from||c[i-1]>to||Math.abs(off[i]-off[i-1])>.8)continue;const m=[(A[i-1][0]+B[i][0])/2,(A[i-1][1]+B[i][1])/2],h0=liftOn(r,c[i-1]),h1=liftOn(r,c[i]);if(Math.hypot(...m)>(r.sec?.kit?560:430)||covered(m,(h0+h1)/2,r))continue;(h0>.02||h1>.02?paintUp:paint).quad([A[i-1][0],.09+h0,A[i-1][1]],[A[i][0],.09+h1,A[i][1]],[B[i][0],.09+h1,B[i][1]],[B[i-1][0],.09+h0,B[i-1][1]],PAINT)}
   };
   for(const r of drawn){
     if(r.sec){ // autostrada i odcinki z opisanym położeniem pasów
       const c=r.sec,T=r.t2,n=r.s.lanes,ew=c.kit?.24:.14;if(++step%4===0)yield;
-      line(r,T.l.map(v=>-(v-c.sl-(c.sl?0:.3))),ew);line(r,T.r.map(v=>v-c.sr-(c.sr?0:.3)),ew);
+      line(r,T.l.map(v=>-(v-c.sl-(c.sl?0:.3))),ew);{const gc=measure(T.pts),sr=i=>{for(const g of r.grow||[])if((g.end?gc.at(-1)-gc[i]:gc[i])<=g.to)return g.sr;return c.sr};line(r,T.r.map((v,i)=>v-sr(i)-(sr(i)?0:.3)),ew)}
       const cum=r.cum,tc=measure(T.pts);for(let i=1;i<n;i++){const off=c.lane-c.hl+i*c.lw,exit=c.aux&&i===n-c.aux,[dash,gap,w]=exit?[4,4,.24]:c.kit?[4,12,.14]:[3,6,.13];
         for(let a=2;a<cum.at(-1)-1;a+=dash+gap){let k=1;while(k<tc.length-1&&tc[k]<a)k++;if(off>T.r[k]-c.sr-1.2||off<-(T.l[k]-c.sl-1.2))continue;const [p]=slice(r.pts,a+dash/2,a+dash/2,cum);if(!p||Math.hypot(...p)>(c.kit?540:380)||!c.kit&&covered([p[0]+(T.pts[k][1]-T.pts[k-1][1])/(tc[k]-tc[k-1]||1)*-off,p[1]+(T.pts[k][0]-T.pts[k-1][0])/(tc[k]-tc[k-1]||1)*off],liftOn(r,a),r))continue;lay(r,paint,a,Math.min(cum.at(-1),a+dash),off,w,.09,PAINT)}}
+      for(const g of r.grow||[]){const L=cum.at(-1),a=g.end?L-g.to:0,b=g.end?L:g.to;for(let v=a;v<b-1;v+=8)lay(r,paint,v,Math.min(b,v+4),c.lane+c.hl,.24,.09,PAINT)} // gruba linia przerywana między pasem ruchu a łącznicą, która już jest pasem
       if(!r.info)r.info=laneInfo(r.t,r.s);
     }
     const {pts,t,s,half}=r,ramp=s.lanes===1&&s.main&&/_link$/.test(t.highway);if(s.service||r.sec||s.lanes<2&&!ramp)continue; // łącznica ma same linie krawędziowe
     if(/_link$/.test(t.highway)&&(s.oneway||/^(motorway|trunk)/.test(t.highway))){ // łącznice: linie krawędziowe giną tam, gdzie łącznica wchodzi na inną jezdnię
-      const T=r.t2;for(const d of [-1,1])line(r,T.half.map(v=>d*(v-.3)),.14);const lw=s.w/s.lanes;for(let i=1;i<s.lanes;i++)for(let a=2;a<r.cum.at(-1)-1;a+=9){const [p]=slice(pts,a+1.5,a+1.5,r.cum);if(!p||Math.hypot(...p)>380||covered([p[0],p[1]],liftOn(r,a),r))continue;lay(r,paint,a,Math.min(r.cum.at(-1),a+3),-half+i*lw,.13,.09,PAINT)}
+      const T=r.t2;for(const d of [-1,1])line(r,T.half.map(v=>d*rampEdge(r,v)),.14);const lw=s.w/s.lanes; // szeroka łącznica: pas 4,5 m, reszta to opaskifor(let i=1;i<s.lanes;i++)for(let a=2;a<r.cum.at(-1)-1;a+=9){const [p]=slice(pts,a+1.5,a+1.5,r.cum);if(!p||Math.hypot(...p)>380||covered([p[0],p[1]],liftOn(r,a),r))continue;lay(r,paint,a,Math.min(r.cum.at(-1),a+3),-half+i*lw,.13,.09,PAINT)}
       continue;
     }
     if(++step%8===0)yield;
@@ -1245,7 +1255,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
           let g=null,at=0,gi=1;for(let i=1;i<o.pts.length;i++){const q=segDist(p,o.pts[i-1],o.pts[i]);if(!g||q.d<g.d){g=q;gi=i}}
           if(u[0]*g.u[0]+u[1]*g.u[1]<.8)break;const R=[-g.u[1],g.u[0]],e=(p[0]-g.q[0])*R[0]+(p[1]-g.q[1])*R[1];if(Math.abs(g.d-Math.abs(e))>.6)break; // koniec tamtego odcinka
           if(Math.abs(e)>1)side=Math.sign(e);if(!side)continue;
-          const off=o.sec?o.sec.lane+side*o.sec.hl:side*(o.half-.3),Q=[p[0]+u[1]*side*(half-.3),p[1]-u[0]*side*(half-.3)],gap=((Q[0]-g.q[0])*R[0]+(Q[1]-g.q[1])*R[1]-off)*side;
+          const off=o.sec?o.sec.lane+side*o.sec.hl:side*rampEdge(o,o.half),Q=[p[0]+u[1]*side*rampEdge(r,half),p[1]-u[0]*side*rampEdge(r,half)],gap=((Q[0]-g.q[0])*R[0]+(Q[1]-g.q[1])*R[1]-off)*side;
           if(gap>5.5)break;if(gap<.3)continue;
           at=o.cum[gi-1]+Math.hypot(g.q[0]-o.pts[gi-1][0],g.q[1]-o.pts[gi-1][1]);const h0=liftOn(o,at),h1=liftOn(r,s*(r.cum.at(-1)/L));if(Math.abs(h0-h1)>.8)break;
           S.push({M:[g.q[0]+R[0]*off,g.q[1]+R[1]*off],Q,h0,h1,gap});
@@ -1425,6 +1435,21 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     const [p,q]=slice(r.pts,s-.5,s+.5,r.cum);if(!q||Math.hypot(...p)>320)continue;const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u=[(q[0]-p[0])/l,(q[1]-p[1])/l];let k=0;const tc=measure(r.t2.pts);while(k<tc.length-1&&tc[k]<s)k++;
     const o=r.t2.r[k]+.9,c=[p[0]-u[1]*o,p[1]+u[0]*o],h=riseAt(p);if(h>.3||waysAt(c).some(w=>w.road!==r&&by(w,c,w.w/2+.4)&&segDist(c,w.a,w.b).d<w.w/2+.4))continue;
     solid.box(c[0],c[1],u,.1,.13,0,.68,'#eceae4');solid.box(c[0],c[1],u,.105,.135,.68,.9,'#1c1e20');solid.box(c[0],c[1],u,.1,.13,.9,1.02,'#eceae4');if(look.retro)reflector(c,.74,'#e0301e');
+  }
+  /* tablice wskaźnikowe F-14: 300, 200 i 100 m przed początkiem pasa zjazdowego; odległości podają przepisy */
+  if(CONFIG.motorwayKit){
+    const prev=new Map();for(const r of drawn)if(r.sec?.kit)prev.set(nodeKey(r.pts.at(-1)),r);
+    const bars=(n,bg)=>{const k=n+bg;return bars[k]||=(()=>{const c=document.createElement('canvas');c.width=64;c.height=192;const x=c.getContext('2d');x.fillStyle='#f4f4f1';x.fillRect(0,0,64,192);x.fillStyle=bg;x.fillRect(4,4,56,184);x.strokeStyle='#f4f4f1';x.lineWidth=17;for(let i=0;i<n;i++){const y=150-i*46-(3-n)*23;x.beginPath();x.moveTo(0,y+18);x.lineTo(64,y-18);x.stroke()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.userData.board=true;return t})()};
+    const put=(tex,P)=>{const o=plates.get(tex)||{p:[],t:[]};plates.set(tex,o);for(const i of [0,1,2,0,2,3]){o.p.push(...P[i]);o.t.push(...[[0,0],[1,0],[1,1],[0,1]][i])}},done=new Set();
+    const leaving=r=>/(^|;)(slight_|sharp_)?right(;|$)/.test((r.t['turn:lanes']||'').split('|').at(-1));
+    for(const first of drawn)if(first.sec?.kit&&leaving(first)){ // początek pasa zjazdowego: poprzedni odcinek jeszcze go nie ma
+      let r=prev.get(nodeKey(first.pts[0]));if(!r||leaving(r)||done.has(first))continue;done.add(first);const ref=(first.t.ref||'').split(';')[0],bg=/^A/.test(ref)?'#0b4ea2':'#00713d';
+      for(let n=1,back=0;n<=3&&r;){const L=r.cum.at(-1),v=L-(n*100-back);if(v<1){back+=L;r=prev.get(nodeKey(r.pts[0]));continue}
+        const [p,q]=slice(r.pts,v-.5,v+.5,r.cum),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u=[(q[0]-p[0])/l,(q[1]-p[1])/l],N=[-u[1],u[0]],tc=measure(r.t2.pts);let i=0;while(i<tc.length-1&&tc[i]<v)i++;
+        const o=r.t2.r[i]+1.3,c=[p[0]+N[0]*o,p[1]+N[1]*o],h=liftOn(r,v);if(!r.bridge&&Math.hypot(...c)<380&&!waysAt(c).some(w=>w.road!==r&&by(w,c,w.w/2+.4)&&segDist(c,w.a,w.b).d<w.w/2+.4)){
+          solid.box(c[0],c[1],u,.07,.07,h,h+2.7,'#8b9095');const A=[c[0]-u[0]*.06-N[0]*.35,c[1]-u[1]*.06-N[1]*.35],B=[A[0]+N[0]*.7,A[1]+N[1]*.7];put(bars(n,bg),[[A[0],h+.9,A[1]],[B[0],h+.9,B[1]],[B[0],h+3,B[1]],[A[0],h+3,A[1]]]);audit.markers=(audit.markers||0)+1}
+        n++}
+    }
   }
   for(const e of elements){
     const t=e.tags||{};

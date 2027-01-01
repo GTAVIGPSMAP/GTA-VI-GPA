@@ -20,6 +20,7 @@ export function shoulders(t){
 /** Przekrój: mid0 i mid1 to przesunięcie środka pasów na początku i końcu odcinka, L i R sięgają od linii z mapy do krawędzi asfaltu. */
 export function section(t,spec,before=null,after=null){
   const lw=spec.w/spec.lanes,hl=spec.w/2,sh=shoulders(t),own=placementShift(t,spec.lanes,lw),mid0=own??before??0,mid1=own??after??own??before??0;
+  if(t.highway==='motorway'&&sh.right===2.5&&!/^(right|both|yes)$/.test(t.shoulder||'')&&!t['shoulder:right']&&auxLanes(t,spec.lanes))sh.right=1; // obok pasa zjazdowego i włączania zamiast pasa awaryjnego jest wąska opaska
   return {lw,hl,sl:sh.left,sr:sh.right,mid0,mid1,half:hl+(sh.left+sh.right)/2,lane:(sh.left-sh.right)/2,aux:t.highway==='motorway'?auxLanes(t,spec.lanes):0,kit:t.highway==='motorway'};
 }
 /** Przesuwa łamaną w prawo; punkty pamiętają klucz węzła z mapy, więc sieć dróg pozostaje połączona. */
