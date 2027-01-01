@@ -506,3 +506,4 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `facade.js`: atrybut `met` (metry na ścianie i połaci), okno 18 cm za licem ściany (paralaksa do 80 m), szyby odbijają niebo i zarys zabudowy, firanki w dzień, zacieki.
 - `city.js`: balkony narysowane na elewacji stoją teraz przed ścianą (`BALCONY`, do `lod.balconies` metrów, najwyżej 1600). Ich układ jest typowy dla rodzaju budynku, nie zmierzony.
 - `surface.js`: kruszywo ze zdjęcia, zalane smołą pęknięcia; bruk tylko przy `surface=sett|cobblestone`. Studzienek nie dodajemy, bo nie ma ich w danych.
+- v114: gładkie ściany biorą z atlasu czyste miejsce tynku (`v0`), a nie dolną krawędź z gzymsem, która dawała metaliczny połysk.

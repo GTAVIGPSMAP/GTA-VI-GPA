@@ -1,33 +1,33 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=113';
-import {offset as offsetOf} from './roadgeom.js?v=113';
-import {laneInfo} from './lanes.js?v=113';
-import {arrowShape,arrowSpots} from './arrows.js?v=113';
-import {parseSign,mountSign} from './signs.js?v=113';
-import {section,shifted,widths} from './highway.js?v=113';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=113';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=113';
-import {CONFIG} from './config.js?v=113';
-import {verifyBuilding} from './buildings/verify.js?v=113';
-import {pitchedRoof,inset} from './roofs.js?v=113';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=113';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=113';
-import {osmBuildings} from './buildings/providers/osm.js?v=113';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=114';
+import {offset as offsetOf} from './roadgeom.js?v=114';
+import {laneInfo} from './lanes.js?v=114';
+import {arrowShape,arrowSpots} from './arrows.js?v=114';
+import {parseSign,mountSign} from './signs.js?v=114';
+import {section,shifted,widths} from './highway.js?v=114';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=114';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=114';
+import {CONFIG} from './config.js?v=114';
+import {verifyBuilding} from './buildings/verify.js?v=114';
+import {pitchedRoof,inset} from './roofs.js?v=114';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=114';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=114';
+import {osmBuildings} from './buildings/providers/osm.js?v=114';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=113';
-import {splitMesh} from './sectors.js?v=113';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=113';
-import {plant} from './woods.js?v=113';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=113';
-import {LIGHT} from './atmosphere.js?v=113';
-import {createClock} from './clock.js?v=113';
-import {districtSteps} from './districts.js?v=113';
-import * as lm from './landmarks.js?v=113';
-import {wallColourOf} from './wallcolors.js?v=113';
-import {churchPlan,isChurch,inscribed} from './church.js?v=113';
-import {brandOf,isShop} from './brands.js?v=113';
-import {makeCars} from './traffic.js?v=113';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=114';
+import {splitMesh} from './sectors.js?v=114';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=114';
+import {plant} from './woods.js?v=114';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=114';
+import {LIGHT} from './atmosphere.js?v=114';
+import {createClock} from './clock.js?v=114';
+import {districtSteps} from './districts.js?v=114';
+import * as lm from './landmarks.js?v=114';
+import {wallColourOf} from './wallcolors.js?v=114';
+import {churchPlan,isChurch,inscribed} from './church.js?v=114';
+import {brandOf,isShop} from './brands.js?v=114';
+import {makeCars} from './traffic.js?v=114';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -738,11 +738,11 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       const a=ring[i],b=ring[(i+1)%ring.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.2)continue;
       if(blind){ // szczyt bloku z płyty: bez okien, z pionowym pasem w barwie osiedla
         const along=Math.abs(((b[0]-a[0])*blind.u[0]+(b[1]-a[1])*blind.u[1])/l);
-        if(along<.35&&l>blind.wid*.6){const m=(s,o=.06)=>{const n=[(b[1]-a[1])/l,-(b[0]-a[0])/l];return [a[0]+(b[0]-a[0])*s+n[0]*o,a[1]+(b[1]-a[1])*s+n[1]*o]};facades.quad(a,b,0,H,.002,.02,.02,layerOf(style,1),wallColour,trimColour,seed,0,1);facades.quad(m(.32),m(.68),.9,H-.4,.002,.02,.02,layerOf(style,1),trimColour,trimColour,seed,0,1);continue}
+        if(along<.35&&l>blind.wid*.6){const m=(s,o=.06)=>{const n=[(b[1]-a[1])/l,-(b[0]-a[0])/l];return [a[0]+(b[0]-a[0])*s+n[0]*o,a[1]+(b[1]-a[1])*s+n[1]*o]};facades.quad(a,b,0,H,.0105,.0120,.332,layerOf(style,1),wallColour,trimColour,seed,0,1,.328);facades.quad(m(.32),m(.68),.9,H-.4,.0105,.0120,.332,layerOf(style,1),trimColour,trimColour,seed,0,1,.328);continue}
       }
       const k=1,u0=run/4,n=Math.round(l/S.bay),u1=u0+Math.max(1,n)/4;run=(run+Math.max(1,n))%4;
       // bardzo krótka ściana (załamanie obrysu) dostaje sam tynk, nie ściśnięte okno
-      const shop=street&&Math.hypot((a[0]+b[0])/2-street.m[0],(a[1]+b[1])/2-street.m[1])<.2,plain=h.windows===false&&!shop||l<S.bay*.55,put=(y,yy,vv,layer,T=trimColour)=>plain?facades.quad(a,b,y,yy,.002,.02,.02,layerOf(style,1),wallColour,T,seed,0,k):facades.quad(a,b,y,yy,u0,u1,vv,layer,wallColour,T,seed+i%3,S.lit,k);
+      const shop=street&&Math.hypot((a[0]+b[0])/2-street.m[0],(a[1]+b[1])/2-street.m[1])<.2,plain=h.windows===false&&!shop||l<S.bay*.55,put=(y,yy,vv,layer,T=trimColour)=>plain?facades.quad(a,b,y,yy,.0105,.0120,.332,layerOf(style,1),wallColour,T,seed,0,k,.328):facades.quad(a,b,y,yy,u0,u1,vv,layer,wallColour,T,seed+i%3,S.lit,k);
       put(0,y1,1,shop?SHOP_LAYER:layerOf(style,0),shop?shopTrim:trimColour);
       if(part.floors)put(y1,y2,part.floors,layerOf(style,1));
       const B=BALCONY[style];
@@ -753,7 +753,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
             const s0=(j+B.x[0]/128)*w,s1=(j+B.x[1]/128)*w,yb=y1+(f+1-B.y[1]/128)*fh,yt=y1+(f+1-B.y[0]/128)*fh,P=(s,d)=>[a[0]+ux*s+nx*d,a[1]+uz*s+nz*d],U=x=>u0+(j+x/128)/4,V=y=>f+1-y/128,d=B.out;
             const [A0,A1,B0,B1]=[P(s0,.02),P(s0,d),P(s1,d),P(s1,.02)],q=(p,r,x0,x1)=>facades.panel(p,r,yb,yt,U(x0),U(x1),V(B.y[1]),V(B.y[0]),layer,wallColour,trimColour,seed+i%3,S.lit);
             q(A1,B0,...B.x);q(A0,A1,B.x[0],B.x[0]+14);q(B0,B1,B.x[1]-14,B.x[1]);
-            slab.copy(wallColour).multiplyScalar(.80);const at=y=>[A0,A1,B0,B1].map(p=>[p[0],y,p[1]]);facades.face(at(yb),Array(4).fill([.002,.02]),layer,slab,seed);facades.face(at(yb+.14),Array(4).fill([.002,.02]),layer,slab,seed,.8);
+            slab.copy(wallColour).multiplyScalar(.80);const at=y=>[A0,A1,B0,B1].map(p=>[p[0],y,p[1]]);facades.face(at(yb),Array(4).fill([.011,.33]),layer,slab,seed);facades.face(at(yb+.14),Array(4).fill([.011,.33]),layer,slab,seed,.8);
           }}
       }
       put(y2,H,1,layerOf(style,2));

@@ -2,8 +2,8 @@
 // Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie; do tego warstwy dachów i witryna.
 // Kanały: R jasność (albedo i zapieczone cienie), G maska ściany, B maska szyby, reszta = stolarka i detale,
 // A = emisja okna (firanki i światło w środku). Z masek shader bierze szorstkość: szyba gładka, tynk matowy.
-import {SUN} from './sun.js?v=113';
-import {MATS,MAT} from './materials.js?v=113';
+import {SUN} from './sun.js?v=114';
+import {MATS,MAT} from './materials.js?v=114';
 import * as THREE from 'three';
 const W=512,H=128,BAYS=4,PX=W/BAYS;      // układ rysowania
 const TW=768,TH=256;                     // rozmiar warstwy w pikselach
@@ -264,9 +264,9 @@ export function facadeMaterial(haze){
 export function facadeMesh(){
   const pos=[],uv=[],wall=[],trim=[],info=[],met=[];
   return {
-    quad(a,b,y0,y1,u0,u1,v1,layer,W_,T,seed,lit,shade){
+    quad(a,b,y0,y1,u0,u1,v1,layer,W_,T,seed,lit,shade,v0=0){
       const m0=(seed*7.3+Math.abs(a[0]*3.1+a[1]*1.7))%40,m1=m0+Math.hypot(b[0]-a[0],b[1]-a[1]);
-      for(const [p,y,s,t] of [[a,y0,u0,0],[b,y0,u1,0],[b,y1,u1,v1],[a,y0,u0,0],[b,y1,u1,v1],[a,y1,u0,v1]]){pos.push(p[0],y,p[1]);met.push(p===a?m0:m1,y);uv.push(s,t);wall.push(W_.r,W_.g,W_.b);trim.push(T.r,T.g,T.b);info.push(layer,seed,lit,shade)}
+      for(const [p,y,s,t] of [[a,y0,u0,v0],[b,y0,u1,v0],[b,y1,u1,v1],[a,y0,u0,v0],[b,y1,u1,v1],[a,y1,u0,v1]]){pos.push(p[0],y,p[1]);met.push(p===a?m0:m1,y);uv.push(s,t);wall.push(W_.r,W_.g,W_.b);trim.push(T.r,T.g,T.b);info.push(layer,seed,lit,shade)}
     },
     // wycinek rysunku elewacji wysunięty przed ścianę (balustrada balkonu)
     panel(a,b,y0,y1,u0,u1,v0,v1,layer,W_,T,seed,lit){
