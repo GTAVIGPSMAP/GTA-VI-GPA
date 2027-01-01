@@ -581,3 +581,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Tablice F-14 (300, 200, 100 m) stoją licząc od początku pasa zjazdowego (`turn:lanes` z `right` na skrajnym pasie); niebieskie na A, zielone na S.
 - Łącznice autostrad i ekspresówek mają szerokość z BDOT10k; pas ruchu do 4,5 m, reszta to opaski (`rampEdge`).
 - Test: 25 losowych węzłów i 40 miast buduje się bez błędu.
+
+## v129: płynność i rejestr CANARD
+
+- Pomiar: logika miasta kosztuje ok. 0,01 ms na klatkę, a dodatki z v124–v128 to ok. 9% trójkątów. Kosztują budowa okolicy (ok. 0,9 s na komputerze, rozłożona na klatki) i mapa cieni. Cienie odświeżają się co 14, 22 albo 34 m zależnie od prędkości.
+- `nearRoad` i `depth` szukają dróg w kratkach 60 m.
+- `dane/canard.json`: 32 fotoradary, 9 kamer na światłach i 4 odcinki, których nie ma w OpenStreetMap; z rejestru na nomando.pl (CC BY 4.0, trzeba podać źródło), tylko miejsca z naruszeniami w 2026 r. Odcinki znamy jako jeden punkt, więc jest samo ostrzeżenie, bez licznika średniej.

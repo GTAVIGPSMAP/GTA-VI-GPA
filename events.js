@@ -1,7 +1,7 @@
 // Zdarzenia na trasie w jednej liście: fotoradary, odcinkowe pomiary, wypadki, roboty, zamknięcia, przejazdy, progi, ostre zakręty, zgłoszenia.
 // Czysta logika: bez mapy i DOM. Każde zdarzenie: {id, kind, at, end, position, limit?, text?, source}
 import {project,distance} from './lib/geo.js';
-import {thin} from './drive-ui.js?v=128';
+import {thin} from './drive-ui.js?v=129';
 /** name: napis, say: lektor (null = bez głosu), lead: ile sekund wcześniej, min/max w metrach, bg/fg: kolory znacznika (ikona o tej samej nazwie jest w icons.js). */
 export const KINDS={
   ban:      {name:'Zakaz dla Twojego pojazdu',fg:'#fff',say:'Uwaga, zakaz dla Twojego pojazdu',lead:70,min:900,max:3000,bg:'#bb1e10',rank:10},
@@ -26,6 +26,11 @@ export const KINDS={
 export const eventQuery=line=>{const a=`(around:45,${thin(line).map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(',')})`;
   return `[out:json][timeout:20];(node${a}[highway=speed_camera];node${a}[railway=level_crossing];node${a}[barrier=toll_booth];node${a}[traffic_calming~"^(bump|hump|table|cushion|yes)$"];);out 500;relation${a}[type=enforcement];out geom 80;`};
 const node=(m,role)=>(m||[]).filter(x=>x.type==='node'&&x.role===role&&x.lon!==undefined).map(x=>[x.lon,x.lat]);
+/** Miejsca z rejestru CANARD, których nie ma w OpenStreetMap (dane/canard.json), w tej samej postaci co obiekty z mapy. */
+export function canardElements(j,coords){
+  if(!j||!coords?.length)return [];let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of coords){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}
+  return ['camera','redlight','section'].flatMap(k=>(j[k]||[]).filter(p=>p[0]>a-.01&&p[0]<c+.01&&p[1]>b-.01&&p[1]<d+.01).map(p=>({type:'node',id:'k'+p.join('/'),lon:p[0],lat:p[1],tags:{canard:k}})));
+}
 /** Obiekty stałe z OpenStreetMap, rzucone na trasę. */
 export function osmEvents(elements,coords,cum){
   const out=[],put=(e,gap)=>{if(!out.some(o=>o.kind===e.kind&&Math.abs(o.at-e.at)<gap))out.push({end:e.at,source:'osm',...e})},against=[];
@@ -40,11 +45,11 @@ export function osmEvents(elements,coords,cum){
   }
   for(const e of elements||[]){
     const t=e.tags||{};if(e.lon===undefined)continue;
-    const kind=t.highway==='speed_camera'?'camera':t.railway==='level_crossing'?'rail':t.barrier==='toll_booth'?'toll':t.traffic_calming?'bump':null;if(!kind)continue;
+    const kind=t.canard||(t.highway==='speed_camera'?'camera':t.railway==='level_crossing'?'rail':t.barrier==='toll_booth'?'toll':t.traffic_calming?'bump':null);if(!kind)continue;
     const p=[e.lon,e.lat],at=project(coords,cum,p);
-    if(at.off>(kind==='camera'?28:kind==='toll'?22:9))continue; // przejazd i próg leżą na naszej drodze, radar stoi obok niej
+    if(at.off>(kind==='camera'||t.canard?28:kind==='toll'?22:9))continue; // przejazd i próg leżą na naszej drodze, radar stoi obok niej
     if(kind==='camera'&&against.some(q=>distance(q,p)<30))continue;
-    put({id:e.id,kind,at:at.along,position:p,limit:kind==='camera'?parseInt(t.maxspeed,10)||null:null},kind==='bump'?25:kind==='toll'?200:120);
+    put({id:e.id,kind,at:at.along,position:p,limit:kind==='camera'?parseInt(t.maxspeed,10)||null:null},kind==='bump'?25:kind==='toll'?200:kind==='section'?1500:120);
   }
   return out.sort((a,b)=>a.at-b.at);
 }

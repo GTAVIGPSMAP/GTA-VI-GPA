@@ -1,39 +1,39 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=128';
-import {offset as offsetOf} from './roadgeom.js?v=128';
-import {laneInfo} from './lanes.js?v=128';
-import {arrowShape,arrowSpots} from './arrows.js?v=128';
-import {parseSign,mountSign} from './signs.js?v=128';
-import {section,shifted,widths} from './highway.js?v=128';
-import {fitsRoad,barrierHeight} from './widths.js?v=128';
-import {drawDetails} from './details.js?v=128';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=128';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=128';
-import {CONFIG} from './config.js?v=128';
-import {verifyBuilding} from './buildings/verify.js?v=128';
-import {shapeRoof,eavesOf} from './rooftops.js?v=128';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=128';
-import {isTile,tileColour} from './roofcolor.js?v=128';
-import {pitchedRoof,inset} from './roofs.js?v=128';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=128';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=128';
-import {osmBuildings} from './buildings/providers/osm.js?v=128';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=129';
+import {offset as offsetOf} from './roadgeom.js?v=129';
+import {laneInfo} from './lanes.js?v=129';
+import {arrowShape,arrowSpots} from './arrows.js?v=129';
+import {parseSign,mountSign} from './signs.js?v=129';
+import {section,shifted,widths} from './highway.js?v=129';
+import {fitsRoad,barrierHeight} from './widths.js?v=129';
+import {drawDetails} from './details.js?v=129';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=129';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=129';
+import {CONFIG} from './config.js?v=129';
+import {verifyBuilding} from './buildings/verify.js?v=129';
+import {shapeRoof,eavesOf} from './rooftops.js?v=129';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=129';
+import {isTile,tileColour} from './roofcolor.js?v=129';
+import {pitchedRoof,inset} from './roofs.js?v=129';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=129';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=129';
+import {osmBuildings} from './buildings/providers/osm.js?v=129';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=128';
-import {splitMesh} from './sectors.js?v=128';
-import {thin,guessShape} from './realtrees.js?v=128';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=128';
-import {plant} from './woods.js?v=128';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=128';
-import {LIGHT} from './atmosphere.js?v=128';
-import {createClock} from './clock.js?v=128';
-import {districtSteps} from './districts.js?v=128';
-import * as lm from './landmarks.js?v=128';
-import {wallColourOf} from './wallcolors.js?v=128';
-import {churchPlan,isChurch,inscribed} from './church.js?v=128';
-import {brandOf,isShop} from './brands.js?v=128';
-import {makeCars} from './traffic.js?v=128';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=129';
+import {splitMesh} from './sectors.js?v=129';
+import {thin,guessShape} from './realtrees.js?v=129';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=129';
+import {plant} from './woods.js?v=129';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=129';
+import {LIGHT} from './atmosphere.js?v=129';
+import {createClock} from './clock.js?v=129';
+import {districtSteps} from './districts.js?v=129';
+import * as lm from './landmarks.js?v=129';
+import {wallColourOf} from './wallcolors.js?v=129';
+import {churchPlan,isChurch,inscribed} from './church.js?v=129';
+import {brandOf,isShop} from './brands.js?v=129';
+import {makeCars} from './traffic.js?v=129';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -339,7 +339,12 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     for(const l of g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[])
       for(let i=1;i<l.length;i++){const a=XZ(...l[i-1]),b=XZ(...l[i]);if(Math.min(Math.hypot(...a),Math.hypot(...b))<420)segs.push({a,b,cls,bridge:f.properties.structure==='bridge',oneway:String(f.properties.oneway)==='true'})}
   }
-  const nearRoad=p=>{let best={d:1e9,q:p,u:[1,0]};for(const s of segs){const h=segDist(p,s.a,s.b);if(h.d<best.d)best=h}return best};
+  let segGrid=null; // kratki 60 m: najbliższa droga prawie zawsze leży w sąsiedniej
+  const nearRoad=p=>{
+    if(!segGrid||segGrid.n!==segs.length){segGrid={n:segs.length,m:new Map()};for(const s of segs){const x0=Math.floor(Math.min(s.a[0],s.b[0])/60),x1=Math.floor(Math.max(s.a[0],s.b[0])/60),z0=Math.floor(Math.min(s.a[1],s.b[1])/60),z1=Math.floor(Math.max(s.a[1],s.b[1])/60);for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=x*4096+z,l=segGrid.m.get(k);l?l.push(s):segGrid.m.set(k,[s])}}}
+    let best={d:1e9,q:p,u:[1,0]};const cx=Math.floor(p[0]/60),cz=Math.floor(p[1]/60);
+    for(let x=cx-1;x<=cx+1;x++)for(let z=cz-1;z<=cz+1;z++)for(const s of segGrid.m.get(x*4096+z)||[]){const h=segDist(p,s.a,s.b);if(h.d<best.d)best=h}
+    if(best.d<=60)return best;for(const s of segs){const h=segDist(p,s.a,s.b);if(h.d<best.d)best=h}return best};
   const houseAt=p=>houses.find(h=>inside(p[0],p[1],h.p));
   const used=new Set();
   // ulice (bez dróg serwisowych), żeby nic dużego nie stanęło na jezdni
@@ -376,7 +381,8 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   const lanesOnly=net.filter(w=>!w.walk&&!w.rail&&!w.bridge&&w.pts.length>1);
   for(const w of lanesOnly){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,z] of w.pts){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}w.box=[a-w.half,b-w.half,c+w.half,d+w.half]}
   // ile metrów w głąb jezdni leży punkt; ujemne = poza jezdnią
-  const depth=p=>{let m=-1e9;for(const w of lanesOnly){if(p[0]<w.box[0]||p[0]>w.box[2]||p[1]<w.box[1]||p[1]>w.box[3])continue;for(let i=1;i<w.pts.length;i++){const v=w.half-segDist(p,w.pts[i-1],w.pts[i]).d;if(v>m)m=v}}return m};
+  const laneGrid=new Map();for(const w of lanesOnly)for(let x=Math.floor(w.box[0]/60);x<=Math.floor(w.box[2]/60);x++)for(let z=Math.floor(w.box[1]/60);z<=Math.floor(w.box[3]/60);z++){const k=x*4096+z,l=laneGrid.get(k);l?l.push(w):laneGrid.set(k,[w])}
+  const depth=p=>{let m=-1e9;for(const w of laneGrid.get(Math.floor(p[0]/60)*4096+Math.floor(p[1]/60))||[]){if(p[0]<w.box[0]||p[0]>w.box[2]||p[1]<w.box[1]||p[1]>w.box[3])continue;for(let i=1;i<w.pts.length;i++){const v=w.half-segDist(p,w.pts[i-1],w.pts[i]).d;if(v>m)m=v}}return m};
   const blocks=(p,m=.15)=>{if(depth(p)<=m)return false;audit.onRoad.other++;return true};
   for(let i=houses.length;i--;){
     if(++step%20===0)yield;const h=houses[i];if(h.a>400)continue; // wielki budynek nad ulicą to przejazd bramny, a nie błąd
@@ -1690,7 +1696,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   /** Cienie włączone albo nie (słabszy telefon). */
   const setShadows=on=>{shadeOn=!!on;haze.sunK.value=shadeOn?sunBase:0};
   /** Mapa cieni; wołane przed rysowaniem klatki. Zwraca true, gdy powstała nowa. */
-  const castShadows=renderer=>!!sun&&haze.seenAt.value.w>.35&&sun.update(renderer,group,sunAtXZ,stamp+(haze.seenAt.value.w<1?'':'+'));
+  const castShadows=(renderer,speed=0)=>!!sun&&haze.seenAt.value.w>.35&&sun.update(renderer,group,sunAtXZ,speed>22?34:speed>12?22:14,stamp+(haze.seenAt.value.w<1?'':'+'));
   /** Bryła auta kierowcy: pół długości, pół szerokości, wysokość i wysokość maski; 0 = bez cienia. */
   const setCarBox=(l,w,h,hood=h)=>haze.carBox.value.set(l,w,h,hood);
   const setHaze=k=>{haze.hazeRange.value.z=hazeMax*k;haze.hazeMist.value=mist*k};

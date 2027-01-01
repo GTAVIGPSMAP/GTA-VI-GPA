@@ -50,9 +50,9 @@ export function makeSun(U,leafMap){
   const mat=k=>{if(!mats.has(k))mats.set(k,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{sunDirW:U.sunDirW,leafMap:{value:k==='leaf'?leafMap():null}},vertexShader:DEPTH[k],
     fragmentShader:k==='leaf'?'uniform sampler2D leafMap;varying vec3 vCard;void main(){if(vCard.z>.5&&texture2D(leafMap,vCard.xy).g<.42)discard;gl_FragColor=vec4(1.0);}':'void main(){gl_FragColor=vec4(1.0);}'}));return mats.get(k)};
   /** Rysuje mapę tylko po zmianie: auto odjechało, słońce się przesunęło albo zmieniły się obiekty (stamp). */
-  const update=(renderer,group,[x,z],stamp)=>{
+  const update=(renderer,group,[x,z],step,stamp)=>{ // step: co ile metrów jazdy; szybko rzadziej, bo cały przebieg kosztuje tyle, co druga klatka
     if(U.sunK.value<.02)return false;
-    const d=U.sunDirW.value,key=stamp+'|'+d.x.toFixed(3)+d.y.toFixed(3);if(last&&last.key===key&&Math.hypot(last.x-x,last.z-z)<14)return false;
+    const d=U.sunDirW.value,key=stamp+'|'+d.x.toFixed(3)+d.y.toFixed(3);if(last&&last.key===key&&Math.hypot(last.x-x,last.z-z)<step)return false;
     if(!target){target=new THREE.WebGLRenderTarget(MAP,MAP,{depthTexture:new THREE.DepthTexture(MAP,MAP,THREE.UnsignedIntType)});target.texture.generateMipmaps=false;U.sunMap.value=target.depthTexture}
     last={x,z,key};
     // środek przyczepiony do siatki pikseli: krawędzie cieni nie drżą podczas jazdy
