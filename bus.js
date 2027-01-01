@@ -1,11 +1,11 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
-import {icon} from './icons.js?v=130';
+import {icon} from './icons.js?v=131';
 const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=130';
-import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=130';
-import {sunVector} from './sun.js?v=130';
+import {CONFIG} from './config.js?v=131';
+import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=131';
+import {sunVector} from './sun.js?v=131';
 const DATA=CONFIG.services.buses;
 export const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
@@ -140,7 +140,7 @@ export function departures(plan,days,updates,stop,now){
   return out.sort((a,b)=>a.at-b.at);
 }
 
-export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match,light}){
+export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match,light,lift=()=>0}){
   const $=id=>document.getElementById(id);
   let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),ride=null,following=false,lastAll=[],timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
   const buses=new Map();
@@ -259,10 +259,10 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   // p: {ll po dociągnięciu do pasa, raw: punkt na trasie, path, d}; człony układają się wzdłuż trasy
   function place(mesh,marker,p,k,open,dt){
     const g=mesh.group,[x,z]=xz(p.ll,origin),h=p.heading*D,zoom=map.getZoom(),near=zoom>15.5&&Math.hypot(x-focus[0],z-focus[1])<260;
-    g.position.set(x,0,z);g.visible=true;mesh.setNear(near);
+    const mine=following&&(ride?.mesh===mesh||marker===liveBus()?.tag);g.position.set(x,mine?lift():0,z);g.visible=true;mesh.setNear(near);
     mesh.pose(p.path&&k<3?o=>xz(along(p.path,p.d,o),p.raw):o=>[Math.sin(h)*o,-Math.cos(h)*o],k);
     const to=open?1:0,was=mesh.open,now=was+Math.max(-dt*.7,Math.min(dt*.7,to-was));mesh.setOpen(near?now:to);mesh.setBeam(near&&night&&zoom>17);
-    marker.setLngLat(p.ll);if(!marker.getElement().isConnected)marker.addTo(map);
+    marker.getElement().classList.toggle('close',mine&&near&&zoom>17.5);marker.setLngLat(p.ll);if(!marker.getElement().isConnected)marker.addTo(map);
     return mesh.open!==to;
   }
   let focus=[0,0],night=false,drawn=0;
@@ -462,8 +462,8 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
     map.addSource('nav-ride',{type:'geojson',data:{type:'FeatureCollection',features:[
       {type:'Feature',properties:{},geometry:{type:'LineString',coordinates:ride.path}},
       ...points.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[p[0],p[1]]}}))]}});
-    map.addLayer({id:'nav-ride',type:'line',source:'nav-ride',slot:'middle',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffc93c','line-width':5,'line-opacity':.8,'line-emissive-strength':1}});
-    map.addLayer({id:'nav-ride-stops',type:'circle',source:'nav-ride',slot:'top',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':6,'circle-color':'#fff','circle-stroke-color':'#ffc93c','circle-stroke-width':3,'circle-emissive-strength':1}});
+    map.addLayer({id:'nav-ride',type:'line',source:'nav-ride',slot:'middle',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffc93c','line-width':5,'line-opacity':['interpolate',['linear'],['zoom'],17,.8,18.3,0],'line-emissive-strength':1}});
+    map.addLayer({id:'nav-ride-stops',type:'circle',source:'nav-ride',slot:'top',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':6,'circle-opacity':['interpolate',['linear'],['zoom'],17,1,18.3,0],'circle-stroke-opacity':['interpolate',['linear'],['zoom'],17,1,18.3,0],'circle-color':'#fff','circle-stroke-color':'#ffc93c','circle-stroke-width':3,'circle-emissive-strength':1}});
     if(!map.getLayer('nav-bus'))map.addLayer(layer);
   }
   let ticker=null;
@@ -523,7 +523,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
     // pozycja i kierunek śledzonego pojazdu dla kamery
     followed:()=>{
       if(!following||!ride)return null;
-      const b=liveBus(),len=ride.mesh.total,cam={...VIEWS[side],zoom:len<9?20:len<13?19.7:len<20?19.3:len<35?18.8:18};if(b?.ready)return {...pose(b,performance.now()),...cam};
+      const b=liveBus(),len=ride.mesh.total,cam={...VIEWS[side],zoom:len<9?20.7:len<13?20.4:len<20?20:len<35?19.4:18.6};if(b?.ready)return {...pose(b,performance.now()),...cam};
       const s=schedulePosition();return {ll:ride.rail?s.ll:snap(s.ll,s.heading),heading:s.heading,...cam};
     }
   };

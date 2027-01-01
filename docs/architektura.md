@@ -596,3 +596,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Człony układają się wzdłuż trasy (`pose` dostaje funkcję punktu na trasie), więc przegub i tramwaj skręcają. Tramwaje i pociągi nie są dociągane do jezdni.
 - Drzwi otwierają się, gdy pojazd stoi do 28 m od przystanku swojego kursu. To wniosek z pozycji, nie sygnał z pojazdu.
 - Z daleka (ponad 260 m od środka widoku albo zoom poniżej 15,5) znikają wnętrze i tablice.
+
+## v131: śledzony pojazd w naszym mieście
+
+- Przy śledzeniu kursu w 3D `rideView` wyłącza szary widok komunikacji i pokazuje nasze miasto wokół pojazdu (`wantCity` i tak budowało je w tym miejscu). Szara mapa zostaje, dopóki miasto się nie zbuduje, oraz w 2D i na liście odjazdów.
+- `rideNow.ll` zastępuje położenie auta jako środek miasta, cieni i nieba; `rideLift` podnosi pojazd na wiaduktach.
+- Przycisk kamery zmienia widok: z tyłu, z boku, z przodu. Z bliska znikają etykieta pojazdu i linia kursu.
