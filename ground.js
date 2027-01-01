@@ -24,7 +24,7 @@ export function createQueue({max=6,tries=4,get=(...a)=>fetch(...a),wait=ms=>new 
   const run=async j=>{for(let i=0;;i++){const r=await get(j.url,{signal:j.signal});if(!(r.status===429||r.status>=500)||i>=tries-1)return r;await wait(400*2**i+Math.random()*300);if(j.signal?.aborted)throw new DOMException('przerwane','AbortError')}};
   return (url,signal)=>new Promise((ok,no)=>{line.push({url,signal,ok,no});next()});
 }
-const queue=createQueue();
+const slow=createQueue(),quick=createQueue({max:12});
 /** Źródło dla Mapboxa z kontrolą kafli; o: zwykły opis źródła rastrowego. */
 export const checkedSource=(id,o)=>({id,type:'custom',dataType:'raster',tileSize:o.tileSize||512,minzoom:o.minzoom||0,maxzoom:o.maxzoom||22,...(o.bounds&&{bounds:o.bounds}),...(o.attribution&&{attribution:o.attribution}),
-  async loadTile({z,x,y},{signal}){const r=await queue(tileUrl(o.tiles[0],z,x,y),signal);if(r.status===404||r.status===204)return null;if(!r.ok)throw Error('kafel '+r.status);return cleanTile(await r.blob())}});
+  async loadTile({z,x,y},{signal}){const r=await (o.tileSize===256?quick:slow)(tileUrl(o.tiles[0],z,x,y),signal);if(r.status===404||r.status===204)return null;if(!r.ok)throw Error('kafel '+r.status);return cleanTile(await r.blob())}});

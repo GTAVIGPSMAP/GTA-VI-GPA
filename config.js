@@ -60,9 +60,12 @@ export const CONFIG={
     top:{portrait:.24,wide:.34,flat:.16}
   },
   // podłoże w widoku 3D: zdjęcie lotnicze zamiast płaskich kolorów. orto = ortofotomapa GUGiK, używana, gdy przeglądarka może ją pobrać
-  ground:{photo:true,orto:'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=Raster&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/jpeg',
+  ground:{photo:true,
+    // gotowe, mniej szczegółowe kafle: są w ułamku sekundy i leżą pod ostrym zdjęciem, zanim ono dojdzie
+    ortoFast:'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=EPSG:3857&TILEMATRIX=EPSG:3857:{z}&TILEROW={y}&TILECOL={x}',
+    orto:'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=Raster&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/jpeg',
     under:{day:'#8c9179',dusk:'#5d5a50',night:'#24282a'}, // kolor, zanim wczyta się zdjęcie: trawa z ziemią zamiast białej mapy
-    look:{day:{min:0,max:.92,sat:-.12,con:0},dusk:{min:.03,max:.68,sat:-.15,con:0},night:{min:.04,max:.46,sat:-.08,con:-.02}},
+    look:{day:{min:.10,max:1,sat:.20,con:.05},dusk:{min:.05,max:.72,sat:-.15,con:0},night:{min:.04,max:.46,sat:-.08,con:-.02}},
     // trawa, podwórka i place z danych mapy; w dzień na zdjęciu niepotrzebne
     areas:{day:{grass:'#8fb070',yard:'#cfc9b8',paved:'#b9b9b6',photo:0,plain:.55},dusk:{grass:'#4d5f3a',yard:'#6d655a',paved:'#66635f',photo:.25,plain:.6},night:{grass:'#2f4128',yard:'#37352e',paved:'#3b3c40',photo:.42,plain:.75}}},
   // zima włączana przyciskiem: podłoże, zieleń i kolory mapy

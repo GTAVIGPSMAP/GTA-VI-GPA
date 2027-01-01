@@ -491,3 +491,7 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Podgląd na żywo pokazał, że Mapbox odrzuca wszystkie zdjęcia satelitarne (429), a GUGiK część, gdy prosimy o wiele naraz. Biały teren był mapą pod spodem, nie pustym kaflem, jak zakładała v105.
 - Głównym zdjęciem jest ortofotomapa GUGiK od przybliżenia 12. Pobiera ją kolejka (`createQueue`: 6 naraz, do 4 prób). `ground-sat` z Mapboxa pojawia się tylko poza Polską albo gdy GUGiK nie działa, a po sześciu błędach znika.
 - Ziemia pod zdjęciem ma kolor trawy (`CONFIG.ground.under`).
+
+## v109: szybki podkład terenu
+
+- `ground-fast`: gotowe kafle WMTS GUGiK (przybliżenie 12–16, ok. 50 ms), pod spodem `ground-orto` z WMS (17–18, nawet 20 s). Zdjęcie w dzień jest jaśniejsze i żywsze.
