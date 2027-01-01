@@ -17,6 +17,14 @@ export async function cleanTile(blob){
   for(let i=0;i<p.length;i+=4)if(p[i]>=251&&p[i+1]>=251&&p[i+2]>=251)p[i+3]=0;
   x.putImageData(d,0,0);img.close?.();return createImageBitmap(c);
 }
+/** Kolejka pobierania: serwer GUGiK odrzuca zbyt wiele próśb naraz (429), więc idzie najwyżej `max`, a odrzucone ponawiamy po chwili. */
+export function createQueue({max=6,tries=4,get=(...a)=>fetch(...a),wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+  let busy=0;const line=[];
+  const next=()=>{while(busy<max&&line.length){const j=line.pop();if(j.signal?.aborted){j.no(new DOMException('przerwane','AbortError'));continue}busy++;run(j).then(j.ok,j.no).finally(()=>{busy--;next()})}}; // ostatnio poproszone najpierw: to kafle najbliżej auta
+  const run=async j=>{for(let i=0;;i++){const r=await get(j.url,{signal:j.signal});if(!(r.status===429||r.status>=500)||i>=tries-1)return r;await wait(400*2**i+Math.random()*300);if(j.signal?.aborted)throw new DOMException('przerwane','AbortError')}};
+  return (url,signal)=>new Promise((ok,no)=>{line.push({url,signal,ok,no});next()});
+}
+const queue=createQueue();
 /** Źródło dla Mapboxa z kontrolą kafli; o: zwykły opis źródła rastrowego. */
 export const checkedSource=(id,o)=>({id,type:'custom',dataType:'raster',tileSize:o.tileSize||512,minzoom:o.minzoom||0,maxzoom:o.maxzoom||22,...(o.bounds&&{bounds:o.bounds}),...(o.attribution&&{attribution:o.attribution}),
-  async loadTile({z,x,y},{signal}){const r=await fetch(tileUrl(o.tiles[0],z,x,y),{signal});if(r.status===404||r.status===204)return null;if(!r.ok)throw Error('kafel '+r.status);return cleanTile(await r.blob())}});
+  async loadTile({z,x,y},{signal}){const r=await queue(tileUrl(o.tiles[0],z,x,y),signal);if(r.status===404||r.status===204)return null;if(!r.ok)throw Error('kafel '+r.status);return cleanTile(await r.blob())}});

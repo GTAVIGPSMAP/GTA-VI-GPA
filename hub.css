@@ -130,7 +130,7 @@ body.typing #bus{border-radius:0 0 20px 20px;top:0;padding-top:calc(14px + env(s
 body.glass.nav:not(.peek):not(.open) #bottom{background:none;box-shadow:none}body.glass.nav:not(.peek):not(.open) #speed{border-radius:12px;padding:6px 12px}body.glass.nav:not(.peek):not(.open) #test{opacity:0}#glass[aria-pressed=true]{outline:0}
 /* ---------- poziomo i na dużych ekranach: panel z prawej, radar z lewej ---------- */
 @media (orientation:landscape){
-  #bottom,body.nav:not(.open) #bottom{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:12px;width:360px;margin:0;border-radius:18px;padding:0 14px 12px;max-height:calc(100vh - 24px);overflow:auto}
+  #bottom,body.nav:not(.open) #bottom{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:12px;width:360px;margin:0;border-radius:18px;padding:0 14px 12px;max-height:calc(100vh - 24px);overflow:hidden auto}
   #hud{bottom:12px!important}body.three.nav #nav{bottom:calc(12px + var(--radar-h))}
   #side,body.three #side{right:calc(384px + env(safe-area-inset-right));bottom:12px!important}#street{right:384px;bottom:12px}#credit{right:384px;bottom:1px}
   .mapboxgl-ctrl-bottom-left,body.nav.three .mapboxgl-ctrl-bottom-left{bottom:8px}body.nav.three .mapboxgl-ctrl-bottom-left{left:calc(var(--radar-w) + 24px)}.mapboxgl-ctrl-bottom-right,body:not(.nav) .mapboxgl-ctrl-bottom-right{right:384px;bottom:34px}

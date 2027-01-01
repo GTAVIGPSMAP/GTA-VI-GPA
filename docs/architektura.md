@@ -485,3 +485,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Sprawdzian: reguły dobrane na Katowicach, ocena na nieużywanym wcześniej Krakowie: ok. 50 z 58 trafnych (ocena wzrokowa).
 - `wallcolors.js` ładuje plik w tle. Pierwszeństwo: `landmarks.js`, potem `building:colour` z mapy, potem zdjęcia, na końcu zgadywanie z okolicy.
 - Liście bliżej niż 4,5–10 m od kamery i w korytarzu kamera–auto znikają (shader w `hazed`), więc korona drzewa nie zasłania drogi.
+
+## v108: teren
+
+- Podgląd na żywo pokazał, że Mapbox odrzuca wszystkie zdjęcia satelitarne (429), a GUGiK część, gdy prosimy o wiele naraz. Biały teren był mapą pod spodem, nie pustym kaflem, jak zakładała v105.
+- Głównym zdjęciem jest ortofotomapa GUGiK od przybliżenia 12. Pobiera ją kolejka (`createQueue`: 6 naraz, do 4 prób). `ground-sat` z Mapboxa pojawia się tylko poza Polską albo gdy GUGiK nie działa, a po sześciu błędach znika.
+- Ziemia pod zdjęciem ma kolor trawy (`CONFIG.ground.under`).
