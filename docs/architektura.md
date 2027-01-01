@@ -499,3 +499,10 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 ## v110: miasto nadąża za autem
 
 - `buildShare` (`testride.js`): czas budowania w klatce zależy od jej długości i od tego, jak daleko auto jest od środka gotowego miasta. Stałe 6 ms przy wolnych klatkach zostawiało miasto 590 m z tyłu.
+
+## v112: materiały ze zdjęć
+
+- `materials.js` + `assets/materialy.jpg` (ok. 1 MB, ambientCG, CC0): dziesięć faktur 512×512, po dwa kafle (jasność, wysokość). Przy wczytaniu z wysokości powstaje nachylenie powierzchni. Kolor ścian, dachów i dróg nadal pochodzi z danych. Plik pobiera się tylko przy włączonych elewacjach albo asfalcie (PRO); bez niego wygląd jest gładki.
+- `facade.js`: atrybut `met` (metry na ścianie i połaci), okno 18 cm za licem ściany (paralaksa do 80 m), szyby odbijają niebo i zarys zabudowy, firanki w dzień, zacieki.
+- `city.js`: balkony narysowane na elewacji stoją teraz przed ścianą (`BALCONY`, do `lod.balconies` metrów, najwyżej 1600). Ich układ jest typowy dla rodzaju budynku, nie zmierzony.
+- `surface.js`: kruszywo ze zdjęcia, zalane smołą pęknięcia; bruk tylko przy `surface=sett|cobblestone`. Studzienek nie dodajemy, bo nie ma ich w danych.

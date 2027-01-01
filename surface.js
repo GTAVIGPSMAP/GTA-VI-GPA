@@ -1,7 +1,8 @@
 // Nawierzchnia: atlas asfaltu i shadery jezdni, farby, znaków i odblasków. Bez świateł three.js i bez śledzenia promieni:
 // jeden wspólny zestaw uniformów, w asfalcie dwa odczyty tekstury na piksel.
 import * as THREE from 'three';
-import {HAZE,LAMPS} from './facade.js?v=111';
+import {HAZE,LAMPS} from './facade.js?v=112';
+import {MAT,MATS} from './materials.js?v=112';
 let shared=null;
 /** Kafel 256×256, bez widocznych krawędzi. R: ziarno kruszywa, G: spękania i łaty, B: plamy (zużycie, kałuże). */
 export function asphaltAtlas(){
@@ -33,7 +34,10 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
         float near=1.0-smoothstep(18.0,75.0,d);
         // drugie, drobniejsze ziarno przy aucie i smugi wzdłuż jazdy zamiast plam w poprzek
         float grit=texture2D(atlas,vP.xz*1.63+.21).r,close=1.0-smoothstep(7.0,30.0,d),streak=vR.y>.1?texture2D(atlas,vec2(vR.x*.31,vR.z*.0065)).b-.5:0.0;
-        vec3 c=vC*tint*(1.0+(fine.r-.45)*.62*near+(grit-.45)*.42*close+(wide.b-.5)*(vR.y>.1?.07:.16)+streak*.17);
+        // kruszywo ze zdjęcia, dwa obroty w różnej skali, żeby nie było widać powtórzeń; brukowane ulice mają ciepły odcień
+        bool sett=vC.r>vC.b*1.08&&vC.r<vC.b*1.5;vec2 w2=vec2(vP.x*.819-vP.z*.574,vP.x*.574+vP.z*.819);
+        vec4 m1=sett?mat(${MAT.bruk}.0,vP.xz,vec2(1.5)):mat(${MAT.asfalt}.0,vP.xz,vec2(1.35)),m2=mat(${MAT.asfalt2}.0,w2,vec2(7.3));
+        vec3 c=vC*tint*(1.0+(m1.z-1.0)*(sett?1.5:1.15)*(sett?1.0-smoothstep(40.0,110.0,d):near)+(m2.z-1.0)*.8)*(sett?vec3(1.0):vec3(1.13,1.10,1.04))*(1.0+(fine.r-.45)*mix(.62,.22,matsOn)*near+(grit-.45)*mix(.42,.10,matsOn)*close+(wide.b-.5)*(vR.y>.1?.07:.16)+streak*.17);
         c*=1.0-.32*fine.g*near*smoothstep(.52,.75,wide.b);              // spękania tylko w starszych łatach
         float graze=pow(1.0-clamp(V.y,0.0,1.0),9.0);
         #ifdef RICH
@@ -43,11 +47,14 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
             float e=min(f,1.0-f)*vR.y;seam=(1.0-smoothstep(.012,.05,e))*near;
             float k=floor(vR.z/43.0),h=fract(sin(k*91.7+floor(q)*37.3)*4375.5),edge=fract(vR.z/43.0)*43.0;
             if(h>.68){float in1=smoothstep(4.0,4.03,edge)*(1.0-smoothstep(4.0+h*22.0,4.03+h*22.0,edge));c*=1.0-.13*in1;} // łata po remoncie
+            // zalane smołą pęknięcia: wiją się wzdłuż pasa, tylko na części odcinków
+            float g=fract(sin(k*41.3+floor(q)*19.1)*9631.7);if(g>.45&&!sett){float way=.5+.30*(snowN(vec2(vR.z*.16,k*3.1+g*40.0))-.5)*2.0+.05*(snowN(vec2(vR.z*1.3,g*90.0))-.5),cr=abs(f-way)*vR.y,span=smoothstep(3.0,5.0,edge)*(1.0-smoothstep(18.0+g*20.0,20.0+g*20.0,edge));
+              c*=1.0-.40*span*(1.0-smoothstep(.018,.045+d*.0012,cr))*(1.0-smoothstep(35.0,80.0,d));}
           }
           c*=1.0+rut*(.055+.05*wide.b)-seam*.28;
           float pool=wet*(vR.y>.1?.42*smoothstep(.5,1.1,rut*.8+wide.b*.35):smoothstep(.40,.74,wide.b)),rough=clamp(mix(.88-.16*rut,.46,wet)-.2*pool+(fine.r-.5)*.12,.12,1.0);
           c*=1.0-.42*wet;
-          vec3 N=normalize(vec3((fine.r-.5)*.22*rough,1.0,(fine.b-.5)*.22*rough));
+          vec3 N=normalize(vec3((fine.r-.5)*.22*rough+m1.x*.30*near*(1.0-pool),1.0,(fine.b-.5)*.22*rough+m1.y*.30*near*(1.0-pool)));
           float F=.028+.972*pow(1.0-clamp(dot(N,V),0.0,1.0),5.0),gloss=(1.0-rough);
           c+=mix(sheen.rgb,vec3(.16,.18,.23),night)*F*gloss*gloss*(.25+1.5*wet);
           float cone=beam(vP,62.0)*power;c+=c*vec3(1.0,.93,.8)*cone*2.6;
@@ -56,7 +63,7 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
             c+=vec3(1.0,.74,.42)*exp(-t2/(m*m))*lamps[i].w*night*(.03+.13*wet)*gloss/(1.0+far*far*.006);
           }
         #endif
-        if(sunK>.02){float lit=min(sunlit(vP,.05),carShade(vP));vec3 Hs=normalize(V+sunDirW);float nh=max(0.0,Hs.y+(fine.r-.5)*.012*near);c+=sunTone*sunK*lit*(pow(nh,90.0)*(.07+.9*wet)+pow(nh,14.0)*.035)*(1.0+(fine.r-.45)*.7*near);} // słońce odbite w jezdni
+        if(sunK>.02){float lit=min(sunlit(vP,.05),carShade(vP));vec3 Hs=normalize(V+sunDirW);float nh=max(0.0,Hs.y+(fine.r-.5)*.012*near+dot(m1.xy,Hs.xz)*.10*close);if(!sett)c*=1.0+dot(m1.xy,sunDirW.xz)*.30*sunK*lit*close;else c*=1.0+dot(m1.xy,sunDirW.xz)*.55*sunK*lit*near;c+=sunTone*sunK*lit*(pow(nh,90.0)*(.07+.9*wet)+pow(nh,14.0)*.035)*(1.0+(fine.r-.45)*.7*near);} // słońce odbite w jezdni
         #ifdef RICH
         if(wet>.05&&night<.5&&vR.y>.1){vec3 Rv=reflect(-V,vec3(0.0,1.0,0.0));vec2 sk=Rv.xz/(abs(Rv.y)+.12);float cl=smoothstep(.45,.75,texture2D(atlas,sk*.021+.4).b),pd=wet*smoothstep(.50,.62,wide.b*.7+.3*(1.0-abs(fract(vR.x/vR.y)-.5)*2.0));c=mix(c,mix(sheen.rgb*.62,vec3(.92),cl*.55),pd*(.12+.88*pow(1.0-V.y,3.0)));} // kałuża odbija niebo
         #endif
@@ -84,12 +91,13 @@ function turfAtlas(){
 /** Faktura na zdjęciu terenu. Rysowana przed jezdnią (bez transparent, bo wtedy trafiłaby na wierzch). Zdjęcie ma najwyżej kilkadziesiąt centymetrów na piksel, więc z bliska jest rozmazane; ta warstwa dodaje drobne ziarno, ale nie zmienia tego, co na nim widać. */
 export function groundDetail(haze){
   const g=new THREE.CircleGeometry(95,40);g.rotateX(-Math.PI/2);
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.DstColorFactor,blendDst:THREE.SrcColorFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,uniforms:{atlas:{value:turfAtlas()},eye:{value:new THREE.Vector3(0,6,0)},snow:haze.snow},
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.DstColorFactor,blendDst:THREE.SrcColorFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,uniforms:{atlas:{value:turfAtlas()},eye:{value:new THREE.Vector3(0,6,0)},snow:haze.snow,mats:haze.mats,matsOn:haze.matsOn},
     vertexShader:'varying vec3 vP;void main(){vec4 p=modelMatrix*vec4(position,1.0);vP=p.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader:`uniform sampler2D atlas;uniform vec3 eye;uniform float snow;varying vec3 vP;
+    fragmentShader:MATS+`uniform sampler2D atlas;uniform vec3 eye;uniform float snow;varying vec3 vP;
       void main(){float d=distance(vP,eye),near=1.0-smoothstep(10.0,42.0,d),far=1.0-smoothstep(38.0,92.0,d);
         vec2 w=vec2(vP.x*.819-vP.z*.574,vP.x*.574+vP.z*.819);float a=(texture2D(atlas,vP.xz*.47).r+texture2D(atlas,w*.31+.13).r)*.62-.62,b=texture2D(atlas,w.yx*.097+.31).r-.5,c=texture2D(atlas,vP.xz*.029+.7).r-.5;
         float v=(a*.62*near+b*.40*far+c*.30*far)*(1.0-.55*snow);
+        vec4 g1=mat(${MAT.trawa}.0,vP.xz,vec2(1.7)),g2=mat(${MAT.trawa}.0,w,vec2(4.9));v=mix(v,(g1.z-1.0)*.42*near+(g2.z-1.0)*.30*far+b*.26*far+c*.30*far,matsOn*(1.0-.55*snow));
         gl_FragColor=vec4(vec3(.5)+v*vec3(.98,1.04,.9),1.0);}`}));
   m.frustumCulled=false;m.visible=false;return m;
 }

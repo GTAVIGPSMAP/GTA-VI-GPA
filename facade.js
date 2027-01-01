@@ -2,7 +2,8 @@
 // Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie; do tego warstwy dachów i witryna.
 // Kanały: R jasność (albedo i zapieczone cienie), G maska ściany, B maska szyby, reszta = stolarka i detale,
 // A = emisja okna (firanki i światło w środku). Z masek shader bierze szorstkość: szyba gładka, tynk matowy.
-import {SUN} from './sun.js?v=111';
+import {SUN} from './sun.js?v=112';
+import {MATS,MAT} from './materials.js?v=112';
 import * as THREE from 'three';
 const W=512,H=128,BAYS=4,PX=W/BAYS;      // układ rysowania
 const TW=768,TH=256;                     // rozmiar warstwy w pikselach
@@ -50,8 +51,7 @@ function draw(){
   function skin(name,part){
     em.fillStyle='#000';em.fillRect(0,0,W,H);
     R(WALL(),0,0,W,H);
-    for(let i=0;i<260;i++)R(WALL(.93+rnd()*.12),rnd()*W|0,rnd()*H|0,2+rnd()*10|0,1+rnd()*3|0); // nierówny tynk
-    if(name==='cegla'||name==='familok'&&part===0)for(let r=0;r<H;r+=8){R(WALL(1.16),0,r,W,1);for(let i=(r/8%2)*8;i<W;i+=16){R(WALL(1.14),i,r,1,8);if(rnd()<.4)R(WALL(.82+rnd()*.3),i+1,r+1,15,7)}}
+    for(let i=0;i<120;i++)R(WALL(.97+rnd()*.06),rnd()*W|0,rnd()*H|0,2+rnd()*10|0,1+rnd()*3|0); // nierówny tynk
     if(name==='hala')for(let i=0;i<W;i+=8)R(WALL(.88),i,0,2,H);
     if(name==='market'){for(let i=0;i<W;i+=PX/2)R(WALL(.8),i,0,2,H);R(WALL(.84),0,H/2,W,2)}
     if(name==='kamienica'&&part===0)for(let r=0;r<H;r+=21){R(WALL(.78),0,r,W,2);R(WALL(1.1),0,r+2,W,1)} // boniowanie
@@ -160,7 +160,7 @@ function draw(){
   return t;
 }
 // płynne wtopienie w kolor mgły: od hazeRange.x do .y metrów, najwyżej .z; dół znika szybciej niż dachy
-export const HAZE=SUN+`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;uniform float hazeMist;uniform float snow;uniform vec3 snowTint;
+export const HAZE=SUN+MATS+`uniform vec3 hazeEye;uniform vec3 hazeColor;uniform vec3 hazeRange;uniform float hazeMist;uniform float snow;uniform vec3 snowTint;
   float snowH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
   float snowN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(snowH(i),snowH(i+vec2(1,0)),f.x),mix(snowH(i+vec2(0,1)),snowH(i+vec2(1,1)),f.x),f.y);}
   // zima: śnieg leży na tym, co skierowane w górę; nisko przy ziemi (chodniki) jest wydeptany i odgarnięty płatami
@@ -188,28 +188,50 @@ export function facadeMaterial(haze){
     uniforms:{...haze,atlas:{value:shared},ambient:{value:new THREE.Color('#ffffff')},sunColor:{value:new THREE.Color('#ffffff')},sunDir:{value:new THREE.Vector3(-.45,.75,.48).normalize()},
       sky:{value:new THREE.Color('#a9c4dd')},night:{value:0},eye:{value:new THREE.Vector3(0,6,0)},
       lamps:{value:Array.from({length:LAMPS},()=>new THREE.Vector4(0,6.8,0,0))}},
-    vertexShader:GROW+`varying float vGrow;attribute vec3 wall;attribute vec3 trim;attribute vec4 info; // info: warstwa, ziarno, udział świateł, mnożnik
+    vertexShader:GROW+`varying float vGrow;attribute vec3 wall;attribute vec3 trim;attribute vec2 met;varying vec2 vMet;attribute vec4 info; // met: metry wzdłuż ściany i w górę; info: warstwa, ziarno, udział świateł, mnożnik
       varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
-      void main(){vUv=uv;vWall=wall;vTrim=trim;vInfo=info;vP=position;vGrow=grown(position.xz,1.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,position.y*risen(vGrow),position.z,1.0);}`,
+      void main(){vUv=uv;vWall=wall;vTrim=trim;vInfo=info;vMet=met;vP=position;vGrow=grown(position.xz,1.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,position.y*risen(vGrow),position.z,1.0);}`,
     fragmentShader:'precision highp float;varying float vGrow;'+HAZE+`
       uniform sampler2DArray atlas;uniform vec3 ambient;uniform vec3 sunColor;uniform vec3 sunDir;uniform vec3 sky;uniform float night;uniform vec3 eye;uniform vec4 lamps[${LAMPS}];
-      varying vec2 vUv;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
+      varying vec2 vUv;varying vec2 vMet;varying vec3 vWall;varying vec3 vTrim;varying vec4 vInfo;varying vec3 vP;
       float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
       float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
       void main(){
         float layer=floor(vInfo.x+.5);
+        vec3 view=normalize(eye-vP),n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,view)<0.0)n=-n;
+        float dist=distance(eye,vP),near=1.0-smoothstep(45.0,80.0,dist);
+        // kierunki „w prawo” i „w górę” na powierzchni, z pochodnych metrów
+        vec3 px=dFdx(vP),py=dFdy(vP);vec2 mx=dFdx(vMet),my=dFdy(vMet);float det=mx.x*my.y-my.x*mx.y,sg=det<0.0?-1.0:1.0;
+        vec3 T=(px*my.y-py*mx.y)*sg,B=(py*mx.x-px*my.x)*sg;T/=max(length(T),1e-6);B/=max(length(B),1e-6);
         vec4 t=texture(atlas,vec3(vUv,layer));
+        float reveal=0.0;
+        if(near>.01&&layer<${SHOP}.5&&t.g<.5){ // okno leży 18 cm za licem ściany: z boku widać glif
+          vec2 perM=vec2(length(vec2(dFdx(vUv.x),dFdy(vUv.x)))/max(length(vec2(mx.x,my.x)),1e-5),length(vec2(dFdx(vUv.y),dFdy(vUv.y)))/max(length(vec2(mx.y,my.y)),1e-5));
+          vec2 deep=vec2(dot(view,T),dot(view,B))/max(.28,dot(view,n))*.18*near*perM;
+          vec4 t2=textureGrad(atlas,vec3(vUv-deep,layer),dFdx(vUv),dFdy(vUv));reveal=smoothstep(.45,.75,t2.g);t=mix(t2,vec4(.60,1.0,0.0,0.0),reveal);
+        }
         float light=t.r*1.275;light*=light;
         float wall=t.g,glass=t.b,trim=clamp(1.0-wall-glass,0.0,1.0);
-        vec3 view=normalize(eye-vP),n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,view)<0.0)n=-n;
         // brud i przebarwienia tynku w skali świata
         vec2 q=vec2(vP.x+vP.z,vP.y);
-        float dirt=mix(1.0,.84+.24*noise(q*vec2(.55,.35))+.08*noise(q*3.0),wall);
+        float dirt=mix(1.0,.88+.17*noise(q*vec2(.55,.35))+.07*noise(q*vec2(2.6,.28))-.10*smoothstep(.45,.85,noise(vec2(q.x*1.9,q.y*.10)))-.12*(1.0-smoothstep(.2,1.6,vP.y+.7*noise(q*1.3))),wall);
+        // faktura materiału ze zdjęcia; kolor ściany zostaje z danych
+        float kind=floor(layer/3.0),sd=floor(vInfo.y+.5);bool roof=layer>${SHOP}.5&&layer<${SHOP+2}.5,tile=layer>${SHOP}.5&&layer<${SHOP+1}.5;
+        bool brick=kind<.5||layer>${SHOP+3}.5||(kind<1.5&&vWall.r>3.0*vWall.b&&vWall.r>1.9*vWall.g);
+        vec4 m;vec3 mortar=vec3(0.0);
+        if(tile){m=mat(${MAT.dach}.0,vMet,vec2(3.3,3.9));light=mix(light,.80*(.55+.62*m.w),matsOn);}
+        else if(roof)m=mat(${MAT.beton}.0,vMet,vec2(4.0,2.0));
+        else if(brick){m=mat(sd<500.0?${MAT.cegla}.0:${MAT.cegla2}.0,vMet,sd<500.0?vec2(1.25):vec2(1.85));mortar=vec3(1.0-smoothstep(.18,.42,m.w))*matsOn*wall;}
+        else if(kind==${NAMES.indexOf('plyta')}.0||kind==${NAMES.indexOf('hala')}.0||kind==${NAMES.indexOf('market')}.0)m=mat(${MAT.beton}.0,vMet,vec2(3.2,1.6));
+        else m=mat(mod(sd,3.0)<.5?${MAT.tynk2}.0:${MAT.tynk}.0,vMet,mod(sd,3.0)<.5?vec2(2.2):vec2(3.0,1.5));
+        float body=wall+trim*.45;vec2 tilt=m.xy*body*(1.0-smoothstep(25.0,90.0,dist)*.7)*(brick||tile?.9:.55);
+        vec3 N=normalize(n+T*tilt.x+B*tilt.y);light*=mix(1.0,m.z,body*(brick||tile?1.0:.62));
         // AO: styk z chodnikiem (ciasne i szerokie)
         float ao=(.5+.5*smoothstep(0.0,.9,vP.y))*(.8+.2*smoothstep(0.0,4.0,vP.y));
-        vec3 albedo=(vWall*wall+vTrim*trim)*light*dirt*vInfo.w;
-        vec3 lit=ambient*(.72+.28*n.y)*ao+sunColor*max(0.0,dot(n,sunDirW))*mix(1.0,min(sunlit(vP+n*.25,.35),1.0),sunK)*(1.0+.55*sunK)-ambient*.16*sunK;
+        vec3 base=brick?mix(vWall,vec3(dot(vWall,vec3(.3,.5,.2)))*vec3(1.12,1.0,.92),.20*matsOn):vWall;
+        vec3 albedo=(mix(base,vec3(dot(vWall,vec3(.4,.4,.2))*1.5+.06),mortar*.75)*wall+vTrim*trim)*light*dirt*vInfo.w;
+        vec3 lit=ambient*(.72+.28*n.y+.30*dot(N-n,vec3(.25,.9,.2)))*ao+sunColor*max(0.0,dot(N,sunDirW))*smoothstep(-.02,.06,dot(n,sunDirW))*mix(1.0,min(sunlit(vP+n*.25,.35),1.0),sunK)*(1.0+.55*sunK)-ambient*.16*sunK;
         // najbliższe latarnie: tylko nocą
         vec3 lampLight=vec3(0.0);
         if(night>.05)for(int i=0;i<${LAMPS};i++){vec3 d=lamps[i].xyz-vP;float r2=dot(d,d);lampLight+=lamps[i].w*(.25+.75*max(0.0,dot(n,d*inversesqrt(r2))))/(1.0+r2*.035);}
@@ -217,7 +239,12 @@ export function facadeMaterial(haze){
         vec3 c=albedo*lit*(layer>${SHOP}.5?1.0-.5*night:1.0); // dachy nocą prawie czarne
         // szyba: gładka, odbija niebo tym mocniej, im bardziej z boku patrzymy
         float fres=.06+.6*pow(1.0-max(0.0,dot(n,view)),4.0);
-        c+=glass*(vec3(.012,.018,.026)*lit+mix(sky,vec3(dot(sky,vec3(.33))),night*.7)*(fres+.12*light)*(1.0-.86*night));
+        vec2 pane=floor(vec2(vUv.x*8.0,vUv.y));vec3 gn=normalize(n+T*(h2(pane+sd)-.5)*.05+B*(h2(pane.yx+sd*1.7)-.5)*.035); // każda szyba wisi odrobinę inaczej
+        vec3 rv=reflect(-view,gn);float az=atan(rv.z,rv.x),hill=.07+.16*noise(vec2(az*9.0,3.0))+.07*noise(vec2(az*31.0,8.0)),up=smoothstep(hill-.015,hill+.02,rv.y);
+        vec3 over=mix(hazeColor,sky*.95,smoothstep(.05,.6,rv.y)),mirror=mix(over*.30,over,up);mirror=mix(mirror,vec3(dot(mirror,vec3(.33))),night*.7); // niebo, a niżej ciemny zarys zabudowy po drugiej stronie
+        vec3 inside=vec3(.014,.018,.022)+vec3(.30,.29,.27)*t.a*t.a*step(.35,h2(floor(vec2(vUv.x*4.0,vUv.y))+sd*.37))*.55; // firanki widoczne za dnia
+        c+=glass*(inside*lit*(1.0-fres)+mirror*(fres*1.3+.36*light)*(1.0-.86*night));
+        if(sunK>.02&&glass>.3)c+=glass*sunTone*pow(max(0.0,dot(rv,sunDirW)),420.0)*6.0*sunK*sunlit(vP+n*.25,.35);
         // każde okno każdego budynku losuje osobno, czy się świeci i jaką ma barwę
         vec2 cell=floor(vec2(vUv.x*4.0,vUv.y));
         float r=hash(vec3(cell,floor(vInfo.y+.5))),on=step(r,vInfo.z*night),hue=fract(r*57.0);
@@ -235,19 +262,28 @@ export function facadeMaterial(haze){
 }
 /** Zbiera ściany w jedną siatkę. */
 export function facadeMesh(){
-  const pos=[],uv=[],wall=[],trim=[],info=[];
+  const pos=[],uv=[],wall=[],trim=[],info=[],met=[];
   return {
     quad(a,b,y0,y1,u0,u1,v1,layer,W_,T,seed,lit,shade){
-      for(const [p,y,s,t] of [[a,y0,u0,0],[b,y0,u1,0],[b,y1,u1,v1],[a,y0,u0,0],[b,y1,u1,v1],[a,y1,u0,v1]]){pos.push(p[0],y,p[1]);uv.push(s,t);wall.push(W_.r,W_.g,W_.b);trim.push(T.r,T.g,T.b);info.push(layer,seed,lit,shade)}
+      const m0=(seed*7.3+Math.abs(a[0]*3.1+a[1]*1.7))%40,m1=m0+Math.hypot(b[0]-a[0],b[1]-a[1]);
+      for(const [p,y,s,t] of [[a,y0,u0,0],[b,y0,u1,0],[b,y1,u1,v1],[a,y0,u0,0],[b,y1,u1,v1],[a,y1,u0,v1]]){pos.push(p[0],y,p[1]);met.push(p===a?m0:m1,y);uv.push(s,t);wall.push(W_.r,W_.g,W_.b);trim.push(T.r,T.g,T.b);info.push(layer,seed,lit,shade)}
+    },
+    // wycinek rysunku elewacji wysunięty przed ścianę (balustrada balkonu)
+    panel(a,b,y0,y1,u0,u1,v0,v1,layer,W_,T,seed,lit){
+      const m=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      for(const [p,y,s,t,k] of [[a,y0,u0,v0,0],[b,y0,u1,v0,m],[b,y1,u1,v1,m],[a,y0,u0,v0,0],[b,y1,u1,v1,m],[a,y1,u0,v1,0]]){pos.push(p[0],y,p[1]);met.push(k,y);uv.push(s,t);wall.push(W_.r,W_.g,W_.b);trim.push(T.r,T.g,T.b);info.push(layer,seed,lit,1)}
     },
     // połać albo dowolny wielokąt wypukły: p [[x,y,z]...], uv w jednostkach tekstury
     face(p,st,layer,W_,seed=0,shade=1){
-      for(let i=1;i<p.length-1;i++)for(const j of [0,i,i+1]){pos.push(...p[j]);uv.push(...st[j]);wall.push(W_.r,W_.g,W_.b);trim.push(W_.r,W_.g,W_.b);info.push(layer,seed,0,shade)}
+      // metry na powierzchni: w prawo poziomo (wzdłuż okapu), w górę po spadku
+      let nx=0,ny=0,nz=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nz+=(a[0]-b[0])*(a[1]+b[1])}
+      const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;if(ny<0){nx=-nx;ny=-ny;nz=-nz}const hl=Math.hypot(nx,nz),tx=hl>.02?nz/hl:1,tz=hl>.02?-nx/hl:0,bx=ny*tz,by=nz*tx-nx*tz,bz=-ny*tx,k=by<0?-1:1;
+      for(let i=1;i<p.length-1;i++)for(const j of [0,i,i+1]){met.push(p[j][0]*tx+p[j][2]*tz,(p[j][0]*bx+p[j][1]*by+p[j][2]*bz)*k);pos.push(...p[j]);uv.push(...st[j]);wall.push(W_.r,W_.g,W_.b);trim.push(W_.r,W_.g,W_.b);info.push(layer,seed,0,shade)}
     },
     get count(){return pos.length/9},
     *meshSteps(haze){
       const g=new THREE.BufferGeometry();
-      for(const [n,d,s] of [['position',pos,3],['uv',uv,2],['wall',wall,3],['trim',trim,3],['info',info,4]]){g.setAttribute(n,new THREE.Float32BufferAttribute(d,s));yield}
+      for(const [n,d,s] of [['position',pos,3],['uv',uv,2],['wall',wall,3],['trim',trim,3],['info',info,4],['met',met,2]]){g.setAttribute(n,new THREE.Float32BufferAttribute(d,s));yield}
       const m=new THREE.Mesh(g,facadeMaterial(haze));m.frustumCulled=false;return m;
     }
   };

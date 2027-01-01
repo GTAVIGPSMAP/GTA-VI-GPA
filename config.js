@@ -40,6 +40,7 @@ export const CONFIG={
   lod:{
     cell:90,                 // rozmiar kawałka z detalami: kominy, lukarny, balkony, rynny
     detail:190,              // detale rysowane do tej odległości od auta
+    balconies:380,           // dalej balkon zostaje narysowany na ścianie
     roofs:400,               // dalej dach upraszczamy do jednej bryły
     lamps:75,                // z tylu metrów latarnie oświetlają ściany (najwyżej 6 naraz)
     // poziomy jakości: dpr = gęstość obrazu (iPhone ma 3), detail = zasięg detali; aplikacja sama schodzi niżej, gdy telefon nie nadąża
