@@ -36,7 +36,7 @@ export const CONFIG={
   // budynki: gotowe kafle z danych GUGiK (GitHub Pages albo dowolny adres z CORS, np. Cloudflare R2)
   buildings:{base:GH+'/polska-budynki',cacheMB:60,osmDays:14,
     overture:{url:'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/{wersja}/buildings.pmtiles',catalog:'https://stac.overturemaps.org/catalog.json',version:'2026-12-16.0'},
-    roofs:'./dane/dachy',roofsVersion:'1'}, // prawdziwe dachy z modeli 3D GUGiK (scripts/dachy.py); spis.json mówi, gdzie są
+    roofs:'./dane/dachy',roofsVersion:'1',trees:'./dane/drzewa',treesVersion:'1'}, // prawdziwe dachy z modeli 3D GUGiK (scripts/dachy.py); spis.json mówi, gdzie są
   // szczegółowość miasta (metry). detail maleje sam, gdy telefon nie nadąża (patrz levels)
   lod:{
     cell:90,                 // rozmiar kawałka z detalami: kominy, lukarny, balkony, rynny

@@ -39,3 +39,17 @@ export async function extractRoofs(file,onProgress=()=>{}){
   }
   return {list:out,objects,files:list.length,names,sample:sample.slice(0,12000)};
 }
+/** Usuwa punkty powtórzone i leżące na prostej (do 4 cm w 3D). Punkty w metrach. */
+export function simple(P){
+  let p=P.filter((q,i)=>{const o=P[(i+P.length-1)%P.length];return Math.max(Math.abs(q[0]-o[0]),Math.abs(q[1]-o[1]),Math.abs(q[2]-o[2]))>.03}),ch=true;
+  while(ch&&p.length>3){ch=false;for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],c=p[(i+1)%p.length],u=[0,1,2].map(k=>c[k]-a[k]),v=[0,1,2].map(k=>b[k]-a[k]),l=u[0]**2+u[1]**2+u[2]**2,t=l?(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/l:0;
+    if(!l||t>0&&t<1&&Math.hypot(v[0]-u[0]*t,v[1]-u[1]*t,v[2]-u[2]*t)<.04){p.splice(i,1);ch=true;break}}}
+  return p;
+}
+/** Ciasny zapis całego powiatu: „DAC2”, długość JSON, JSON, potem liczby zmiennej długości (różnice, decymetry): a, b, liczba połaci; połać: liczba punktów i punkty. */
+export function encodeTight(info,list){
+  let u=new Uint8Array(1<<20),o=0,n=0;const w=v=>{v=v<0?-2*v-1:2*v;if(o+6>u.length){const q=new Uint8Array(u.length*2);q.set(u);u=q}while(v>127){u[o++]=v%128+128;v=Math.floor(v/128)}u[o++]=v};let A=0,B=0;
+  for(const b of list){const R=b.roofs.map(simple).filter(p=>p.length>2);if(!R.length)continue;const a=Math.round(R[0][0][0]*10),c=Math.round(R[0][0][1]*10);w(a-A);w(c-B);A=a;B=c;w(R.length);n++;let q=[0,0,0];
+    for(const p of R){w(p.length);for(const t of p){const r=[Math.round(t[0]*10)-a,Math.round(t[1]*10)-c,Math.round((t[2]-b.ground)*10)];for(let k=0;k<3;k++)w(r[k]-q[k]);q=r}}}
+  const j=new TextEncoder().encode(JSON.stringify({...info,n})),out=new Uint8Array(8+j.length+o);out.set([68,65,67,50]);new DataView(out.buffer).setUint32(4,j.length,true);out.set(j,8);out.set(u.subarray(0,o),8+j.length);return out.buffer;
+}

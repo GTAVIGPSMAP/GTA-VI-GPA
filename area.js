@@ -1,12 +1,13 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=117';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=117';
-import {getJson} from './buildings/net.js?v=117';
-import {roofColours,roofKey} from './roofcolor.js?v=117';
-import {createRooftops} from './rooftops.js?v=117';
-import {createRegions,createPacks,packDb} from './regions.js?v=117';
-import {CONFIG} from './config.js?v=117';
+import {createCache} from './buildings/cache.js?v=118';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=118';
+import {getJson} from './buildings/net.js?v=118';
+import {roofColours,roofKey} from './roofcolor.js?v=118';
+import {createRealTrees} from './realtrees.js?v=118';
+import {createRooftops} from './rooftops.js?v=118';
+import {createRegions,createPacks,packDb} from './regions.js?v=118';
+import {CONFIG} from './config.js?v=118';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -21,9 +22,10 @@ export function crop(buildings,[lon,lat]){
 /** Zwykłe budynki są już na liście; z OSM zostaje to, co ma własną rolę (sklep, kościół, szkoła...). */
 const PLAIN=/^(building|addr|roof|source|height|ref|name|note|start_date|wall)(:|_|$)/;
 export const slimElements=els=>els.filter(e=>!e.tags?.building||/^(church|chapel|hospital|roof)$/.test(e.tags.building)||Object.keys(e.tags).some(k=>!PLAIN.test(k)));
-export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6}),fetchText=getJson,providers,overpass=!CONFIG.release,regions=createRegions({edge:overpass,base:CONFIG.services.regions,cache,packs:globalThis.indexedDB?createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}):null,fetchJson:getJson}),rooftops,photo=CONFIG.ground.orto&&typeof createImageBitmap==='function'?(o,list)=>roofColours(o,list,{url:CONFIG.ground.orto}):null}={}){
+export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6}),fetchText=getJson,providers,overpass=!CONFIG.release,regions=createRegions({edge:overpass,base:CONFIG.services.regions,cache,packs:globalThis.indexedDB?createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}):null,fetchJson:getJson}),rooftops,trees,photo=CONFIG.ground.orto&&typeof createImageBitmap==='function'?(o,list)=>roofColours(o,list,{url:CONFIG.ground.orto}):null}={}){
   const buildings=createBuildings({mode:sourceFromUrl(search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache,providers});
   const tops=rooftops===undefined?createRooftops({base:CONFIG.buildings.roofs&&new URL(CONFIG.buildings.roofs,import.meta.url).href,version:CONFIG.buildings.roofsVersion,cache,fetchJson:getJson}):rooftops;
+  const wood=trees===undefined?createRealTrees({base:CONFIG.buildings.trees&&new URL(CONFIG.buildings.trees,import.meta.url).href,version:CONFIG.buildings.treesVersion,cache,fetchJson:getJson}):trees;
   return async({origin,query,server=0,only=false,roofs=true})=>{
     // kolejność: własne kafle (także z paczki bez internetu), a publiczny Overpass wyłącznie w wersji testowej
     let own=null;try{own=await regions?.area(origin)}catch(e){if(!overpass)throw e}
@@ -44,6 +46,7 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
     const elements=own||JSON.parse(data).elements||[],r=await buildings.load(origin,{elements,radius:600}),{near,far}=crop(r.buildings,origin);
     if(missing&&!elements.length&&!near.length)throw Error(missing);
     // kolory dachów z ortofotomapy; zdjęcie nie może opóźnić miasta, więc najwyżej chwilę czekamy, a wynik i tak trafia do cache
+    const woodJob=wood&&!only?Promise.race([wood(origin).catch(()=>null),new Promise(f=>setTimeout(()=>f(null),7000))]):null; // zmierzone drzewa
     let note='brak',late=false,real=0;
     if(tops&&roofs&&!only)real=await Promise.race([tops(origin,near).catch(()=>0),new Promise(f=>setTimeout(()=>f(0),6000))]); // kształty dachów z modeli GUGiK
     if(photo&&roofs&&near.length){
@@ -51,6 +54,6 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
       late=await Promise.race([job.then(()=>false),new Promise(f=>setTimeout(()=>f(true),only?15000:5000))]);if(late)note='doczytuję';
     }
     if(only)return {fresh:from==='sieć'}; // samo zapełnienie cache
-    return {elements:near.length?slimElements(elements):elements,prepared:{buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,roadsMissing:missing,count:near.length,osmFrom:from,roofs:note,late,real,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
+    return {elements:near.length?slimElements(elements):elements,prepared:{trees:await woodJob,buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,roadsMissing:missing,count:near.length,osmFrom:from,roofs:note,late,real,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
   };
 }

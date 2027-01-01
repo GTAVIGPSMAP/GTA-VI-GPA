@@ -6,8 +6,30 @@ def wgs(E,N): # PUWG 1992 (EPSG:2180) → WGS84, szereg Krügera
     xi=x/A;et=y/A;b=(n/2-2/3*n*n+37/96*n**3,n*n/48+n**3/15,17/480*n**3);X=xi-sum(c*math.sin(2*(k+1)*xi)*math.cosh(2*(k+1)*et) for k,c in enumerate(b));Y=et-sum(c*math.cos(2*(k+1)*xi)*math.sinh(2*(k+1)*et) for k,c in enumerate(b))
     c=math.asin(math.sin(X)/math.cosh(Y));d=(2*n-2/3*n*n-2*n**3,7/3*n*n-8/5*n**3,56/15*n**3);la=c+sum(v*math.sin(2*(k+1)*c) for k,v in enumerate(d))
     return 19+math.degrees(math.atan2(math.sinh(Y),math.cos(X))),math.degrees(la)
+def tight(d): # DAC2: różnice w decymetrach, liczby zmiennej długości; zwraca jak read (połacie w cm)
+    n=struct.unpack_from('<I',d,4)[0];j=json.loads(d[8:8+n]);o=8+n
+    def g():
+        nonlocal o;v=s=0
+        while True:
+            c=d[o];o+=1;v|=(c&127)<<s;s+=7
+            if c<128:return -(v+1)//2 if v&1 else v//2
+    A=B=0
+    for _ in range(j['n']):
+        A+=g();B+=g();R=[];q=[0,0,0]
+        for _ in range(g()):
+            P=[]
+            for _ in range(g()):q=[q[0]+g(),q[1]+g(),q[2]+g()];P.append([v*10 for v in q])
+            R.append(P)
+        yield A/10,B/10,R
+def parts(p): # plik może zawierać kilka sklejonych paczek gzip, po jednej na powiat
+    import zlib
+    raw=open(p,'rb').read()
+    while raw:
+        z=zlib.decompressobj(31);yield z.decompress(raw);raw=z.unused_data
 def read(p):
-    d=gzip.open(p).read();assert d[:4]==b'DAC1';n=struct.unpack_from('<I',d,4)[0];j=json.loads(d[8:8+n]);o=8+n
+    for d in parts(p):yield from (tight(d) if d[:4]==b'DAC2' else loose(d))
+def loose(d):
+    assert d[:4]==b'DAC1';n=struct.unpack_from('<I',d,4)[0];j=json.loads(d[8:8+n]);o=8+n
     for _ in range(j['n']):
         a,b,g,k=struct.unpack_from('<iiiH',d,o);o+=14;R=[]
         for _ in range(k):

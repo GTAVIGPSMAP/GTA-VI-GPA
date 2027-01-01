@@ -519,3 +519,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `rooftops.js`: `pickRoof` przypisuje połacie do budynku, gdy pokrywają 74–130% obrysu, a wysokość zgadza się z nowszym pomiarem (inaczej budynek uznajemy za przebudowany). `shapeRoof` rozbija je na ściany zewnętrzne i wewnętrzne, `eavesOf` dodaje okap 35 cm.
 - `city.js`, `realHouse`: każda ściana ma wysokość z modelu. Okna, kominy i balkony nadal są typowe dla rodzaju budynku. Budynki opisane w `landmarks.js` z koroną, barwami sieci albo znakiem zostają po staremu.
 - Strome połacie przy stylu `szpital`, `blok`, `plyta`, `nowe` albo `hala` oznaczają starą zabudowę, więc układ okien bierze się z `kamienica`.
+
+## v118: zmierzone drzewa
+
+- Źródło: modele 3D drzew GUGiK (2023, drzewa od 4 m). Paczka powiatu gliwickiego ma 7 GB, więc arkusze wokół Knurowa czytamy zakresami HTTP w przeglądarce właściciela, na stronie opendata.geoportal.gov.pl (moduły z `narzedzia/`), i zapisujemy mały plik. `scripts/drzewa.py` robi z niego kafle `dane/drzewa/15`. `spis.json` podaje prostokąty (`pola`), w których dane są pełne.
+- `realtrees.js`: wewnątrz prostokąta stoją tylko zmierzone drzewa (wysokość i korona z pomiaru), z OpenStreetMap zostaje gatunek, a umowne są jedynie krzewy. Poza nim działa `woods.js`. Kształt korony bez znanego gatunku zależy od proporcji. W gęstym lesie dalsze drzewa są przerzedzane (`thin`).
+- `encodeTight` (`narzedzia/dachy.js`, „DAC2”): ciaśniejszy zapis dachów; `scripts/dachy.py` czyta oba, także kilka paczek sklejonych w jednym pliku.

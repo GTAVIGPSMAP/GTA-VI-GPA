@@ -1,35 +1,36 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=117';
-import {offset as offsetOf} from './roadgeom.js?v=117';
-import {laneInfo} from './lanes.js?v=117';
-import {arrowShape,arrowSpots} from './arrows.js?v=117';
-import {parseSign,mountSign} from './signs.js?v=117';
-import {section,shifted,widths} from './highway.js?v=117';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=117';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=117';
-import {CONFIG} from './config.js?v=117';
-import {verifyBuilding} from './buildings/verify.js?v=117';
-import {shapeRoof,eavesOf} from './rooftops.js?v=117';
-import {isTile,tileColour} from './roofcolor.js?v=117';
-import {pitchedRoof,inset} from './roofs.js?v=117';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=117';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=117';
-import {osmBuildings} from './buildings/providers/osm.js?v=117';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=118';
+import {offset as offsetOf} from './roadgeom.js?v=118';
+import {laneInfo} from './lanes.js?v=118';
+import {arrowShape,arrowSpots} from './arrows.js?v=118';
+import {parseSign,mountSign} from './signs.js?v=118';
+import {section,shifted,widths} from './highway.js?v=118';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=118';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=118';
+import {CONFIG} from './config.js?v=118';
+import {verifyBuilding} from './buildings/verify.js?v=118';
+import {shapeRoof,eavesOf} from './rooftops.js?v=118';
+import {isTile,tileColour} from './roofcolor.js?v=118';
+import {pitchedRoof,inset} from './roofs.js?v=118';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=118';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=118';
+import {osmBuildings} from './buildings/providers/osm.js?v=118';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=117';
-import {splitMesh} from './sectors.js?v=117';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=117';
-import {plant} from './woods.js?v=117';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=117';
-import {LIGHT} from './atmosphere.js?v=117';
-import {createClock} from './clock.js?v=117';
-import {districtSteps} from './districts.js?v=117';
-import * as lm from './landmarks.js?v=117';
-import {wallColourOf} from './wallcolors.js?v=117';
-import {churchPlan,isChurch,inscribed} from './church.js?v=117';
-import {brandOf,isShop} from './brands.js?v=117';
-import {makeCars} from './traffic.js?v=117';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=118';
+import {splitMesh} from './sectors.js?v=118';
+import {thin,guessShape} from './realtrees.js?v=118';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=118';
+import {plant} from './woods.js?v=118';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=118';
+import {LIGHT} from './atmosphere.js?v=118';
+import {createClock} from './clock.js?v=118';
+import {districtSteps} from './districts.js?v=118';
+import * as lm from './landmarks.js?v=118';
+import {wallColourOf} from './wallcolors.js?v=118';
+import {churchPlan,isChurch,inscribed} from './church.js?v=118';
+import {brandOf,isShop} from './brands.js?v=118';
+import {makeCars} from './traffic.js?v=118';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -1415,7 +1416,13 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   }
 
   /* drzewa: z OpenStreetMap oraz w parkach, lasach i na cmentarzach */
-  const found=[...osmTrees];
+  // tam, gdzie GUGiK zmierzył drzewa, stoją prawdziwe; z OpenStreetMap zostaje gatunek
+  const real=look.trees!==false&&prepared?.trees?thin(prepared.trees.map(t=>{const [x,z]=XZ(t.lon,t.lat),k=W(x,z).map(v=>Math.round(v*2));return {x,z,k,tall:t.h,wide:t.r,real:true,shape:guessShape(t.h,t.r,hash(k[0]+7,k[1]))}})):null;
+  if(real){
+    audit.realTrees=real.length;const G=new Map(),key=(x,z)=>Math.floor(x/4)+','+Math.floor(z/4);for(const t of real){const k=key(t.x,t.z);G.has(k)?G.get(k).push(t):G.set(k,[t])}
+    for(let i=osmTrees.length-1;i>=0;i--){const o=osmTrees[i];let best=null,d=4;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const t of G.get(key(o.x+a*4,o.z+b*4))||[]){const q=Math.hypot(t.x-o.x,t.z-o.z);if(q<d&&!t.named){d=q;best=t}}if(best){best.named=true;if(o.shape||o.needle){best.shape=o.shape;best.needle=o.needle}osmTrees.splice(i,1)}}
+  }
+  const found=[...osmTrees,...real||[]];
   const GAP={park:14,cemetery:13};
   for(const f of strict?[]:land){
     const gap=GAP[f.properties.class],g=f.geometry;if(!gap)continue;
@@ -1429,7 +1436,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       }
     }
   }
-  found.push(...yield* plant(land,XZ,anchor));
+  {const woods=yield* plant(land,XZ,anchor);found.push(...real?woods.filter(t=>t.shape==='bush'):woods)} // zmierzone są drzewa od 4 m, krzewy zostają umowne
   // w lesie zostaje wolne miejsce na drogi, ścieżki, tory i skarpy nasypów
   const ways=[];if(land.length)for(const f of roads){
     const g=f.geometry,cls=f.properties.class;if(f.properties.structure==='tunnel'||/ferry|aerialway|golf/.test(cls))continue;
@@ -1446,7 +1453,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     const q=[t.x,t.z],low=t.shape==='bush';if(low&&bushes>=700)continue;
     if(++step%25===0)yield;
     if(decks.length&&underDeck(q,3)){audit.under.trees++;continue}
-    if(Math.hypot(...q)>420||tight(t)||(t.wood?cleared(t):onAsphalt(q,1.6)||riseAt(q)>.3)||houses.some(h=>Math.abs(h.c[0]-t.x)<40&&Math.abs(h.c[1]-t.z)<40&&inside(t.x,t.z,grow(h.p,t.wood&&!low?3.5:1.5)))||exclude.some(r=>inside(t.x,t.z,r)))continue;
+    if(Math.hypot(...q)>420||(t.real?taken.get(plot(t.x,t.z))?.some(o=>Math.hypot(o.x-t.x,o.z-t.z)<1.6):tight(t))||(t.wood?cleared(t):onAsphalt(q,1.6)||riseAt(q)>.3)||houses.some(h=>Math.abs(h.c[0]-t.x)<40&&Math.abs(h.c[1]-t.z)<40&&inside(t.x,t.z,grow(h.p,t.wood&&!low?3.5:1.5)))||exclude.some(r=>inside(t.x,t.z,r)))continue;
     t.k||=W(t.x,t.z).map(v=>Math.round(v*2));treeList.push(t);{const c=plot(t.x,t.z);taken.has(c)?taken.get(c).push(t):taken.set(c,[t])}if(low)bushes++;
   }
   yield;

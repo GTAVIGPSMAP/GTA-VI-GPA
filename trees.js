@@ -1,6 +1,6 @@
 // Drzewa: liściaste i iglaste o nieregularnych koronach, tam gdzie są w OpenStreetMap, w parkach i lasach.
 import * as THREE from 'three';
-import {groupItems} from './grid.js?v=117';
+import {groupItems} from './grid.js?v=118';
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
 // Korona z kęp liści: małe karty zwrócone do kamery, rozłożone na powłokach brył. Brzeg jest postrzępiony, są prześwity,
 // a trójkątów jest kilka razy mniej niż w pełnej bryle. position = środek kępy, corner = przesunięcie rogu w metrach.
@@ -67,6 +67,7 @@ const SHAPES={
   bush:d=>crown([[0,.75,0,1.05,.95],[.95,.6,.3,.8,.9],[-.8,.55,.5,.85,.85],[.1,.6,-.9,.8,.9]],d),
   cone:spruce
 };
+const RADIUS={round:2.5,tall:1.9,broad:3.1,airy:1.6,column:1.1,pine:2,cone:1.9,bush:1.7}; // promień korony kształtu w skali 1
 const HIGH={round:6.4,tall:7,broad:6.6,airy:7.5,column:8.4,pine:7,cone:7,bush:1.8};
 const GENUS={Betula:'airy',Populus:'column',Quercus:'broad',Tilia:'broad',Acer:'round',Aesculus:'broad',Fagus:'broad',Fraxinus:'tall',Pinus:'pine',Larix:'cone',Picea:'cone',Abies:'cone'};
 /** Co dane mówią o drzewie: gatunek i wysokość. */
@@ -96,7 +97,7 @@ export function makeTrees(list,variety=true){
   const put=(geo,mat,items,palette)=>{
     const mesh=new THREE.InstancedMesh(geo,mat,items.length);
     items.forEach((t,i)=>{
-      const k=t.k||[t.x,t.z],a=hash(k[0],k[1]),b=hash(k[1],k[0]),s=t.tall?Math.min(2.6,Math.max(.35,t.tall/HIGH[t.look])):.72+b*.55,w=Math.min(s,1.9)*(.88+hash(k[0]+3,k[1]+5)*.26);
+      const k=t.k||[t.x,t.z],a=hash(k[0],k[1]),b=hash(k[1],k[0]),s=t.tall?Math.min(2.6,Math.max(.35,t.tall/HIGH[t.look])):.72+b*.55,w=t.wide?Math.min(2.9,Math.max(.45,t.wide/RADIUS[t.look])):Math.min(s,1.9)*(.88+hash(k[0]+3,k[1]+5)*.26); // zmierzona szerokość korony
       lean.set((b-.5)*.09,a*6.28,(a-.5)*.09);
       mesh.setMatrixAt(i,m.compose(new THREE.Vector3(t.x,0,t.z),q.setFromEuler(lean),new THREE.Vector3(w,s*(t.tall?1:.9+a*.25),w)));
       if(palette)mesh.setColorAt(i,new THREE.Color(palette[a*palette.length|0]));
