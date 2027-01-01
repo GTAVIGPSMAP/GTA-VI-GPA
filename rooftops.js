@@ -62,6 +62,12 @@ export function eavesOf({walls,faces},out=.35){
   const at=(q,e)=>{const near=E.filter(x=>x!==e&&(Math.hypot(x.a[0]-q[0],x.a[1]-q[1])<.3||Math.hypot(x.b[0]-q[0],x.b[1]-q[1])<.3)).map(x=>x.n).find(n=>n[0]*e.n[0]+n[1]*e.n[1]<.98);let v=e.n;if(near){const k=1+near[0]*e.n[0]+near[1]*e.n[1];if(k>.8)v=[(near[0]+e.n[0])/k,(near[1]+e.n[1])/k]}const x=q[0]+v[0]*out,y=q[1]+v[1]*out;return [x,y,Math.max(q[2]-.6,Math.min(q[2]+.45,zAt(e.f,x,y)))]};
   return E.map(e=>({p:[e.a,at(e.a,e),at(e.b,e),e.b],low:e.low}));
 }
+/** Kafel (scripts/dachy.py) → [[lon·1e6, lat·1e6, [[x,y,z,...] w dm od tego punktu, ...]], ...] */
+export function unpackRoofs({b}){
+  const s=atob(b),out=[];let o=0,A=0,B=0;const g=()=>{let v=0,m=1;for(;;){const c=s.charCodeAt(o++);v+=(c&127)*m;m*=128;if(c<128)return v%2?-(v+1)/2:v/2}};
+  while(o<s.length){A+=g();B+=g();const P=[];let x=0,y=0,z=0;for(let n=g();n>0;n--){const p=[];for(let k=g();k>0;k--)p.push(x+=g(),y+=g(),z+=g());P.push(p)}out.push([A,B,P])}
+  return out;
+}
 /** Kafle dachów wokół miejsca. spis: {z,k:{x:[y...]}} */
 export function createRooftops({base,fetchJson,cache=null,version=''}){
   let list=null,fail=0;
@@ -72,7 +78,7 @@ export function createRooftops({base,fetchJson,cache=null,version=''}){
     for(let x=X(origin[0]-r/kx);x<=X(origin[0]+r/kx);x++)for(let y=Y(origin[1]+r/ky);y<=Y(origin[1]-r/ky);y++)if(list.k[x]?.includes(y))want.push(`${list.z}/${x}/${y}`);
     if(!want.length)return 0;
     const get=p=>{const load=()=>fetchJson(`${base}/${p}.json?v=${version}`,{timeout:12000});return cache?cache.get(`dachy/${version}/${p}`,load,90*864e5).then(q=>q.data):load()};
-    const tiles=(await Promise.allSettled(want.map(get))).filter(q=>q.status==='fulfilled').flatMap(q=>q.value.d),G=new Map(),key=(x,y)=>Math.floor(x/60)+':'+Math.floor(y/60);
+    const tiles=(await Promise.allSettled(want.map(get))).filter(q=>q.status==='fulfilled').flatMap(q=>unpackRoofs(q.value)),G=new Map(),key=(x,y)=>Math.floor(x/60)+':'+Math.floor(y/60);
     for(const [lon,lat,P] of tiles){const x=(lon/1e6-origin[0])*kx,y=(lat/1e6-origin[1])*ky;if(Math.hypot(x,y)>radius+90)continue;
       const m={x,y,polys:P.map(f=>{const o=[];for(let i=0;i<f.length;i+=3)o.push([x+f[i]/10,y+f[i+1]/10,f[i+2]/10]);return o})},b=box(m.polys.flat());
       for(let i=Math.floor(b[0]/60);i<=Math.floor(b[2]/60);i++)for(let j=Math.floor(b[1]/60);j<=Math.floor(b[3]/60);j++){const k=i+':'+j;G.has(k)?G.get(k).push(m):G.set(k,[m])}}
