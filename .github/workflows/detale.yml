@@ -1,0 +1,26 @@
+# Uruchamiane ręcznie (Actions → Detale miast → Run workflow). Wynik: gałąź polska-detale, budowana od nowa.
+name: Detale miast
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: detale
+jobs:
+  detale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zbuduj
+        run: |
+          set -eu
+          pip install -q osmium; mkdir -p /tmp/d
+          for r in dolnoslaskie kujawsko-pomorskie lodzkie lubelskie lubuskie malopolskie mazowieckie opolskie podkarpackie podlaskie pomorskie slaskie swietokrzyskie warminsko-mazurskie wielkopolskie zachodniopomorskie; do
+            curl -fsSL --connect-timeout 25 --retry 8 --retry-delay 25 --retry-all-errors --max-time 2400 -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf"
+            python3 scripts/detale.py /tmp/r.osm.pbf --out /tmp/d; rm /tmp/r.osm.pbf
+          done
+          printf 'Dane: © OpenStreetMap contributors, licencja ODbL 1.0.\n' > /tmp/d/LICENCJA.txt; du -sh /tmp/d
+      - name: Wyślij na gałąź polska-detale
+        run: |
+          cd /tmp/d; git init -q -b polska-detale; git add -A
+          git -c user.name=mapa-bot -c user.email=mapa-bot@users.noreply.github.com commit -qm "Detale miast [skip ci]"; du -sh .git
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" polska-detale
