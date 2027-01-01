@@ -17,7 +17,7 @@ Only brightness and height were kept, scaled to 512 x 512; colours come from map
 
 # Building roofs
 
-`dane/dachy` is derived from GUGiK "Modele 3D budynków" LoD2 (2017), https://www.geoportal.gov.pl, licence **CC BY 4.0**. Changes: only roof surfaces kept, converted to WGS84, rounded to 10 cm, split into map tiles.
+The `polska-dachy` branch is derived from GUGiK "Modele 3D budynków" LoD2 (2017), https://www.geoportal.gov.pl, licence **CC BY 4.0**. Changes: only roof surfaces kept, converted to WGS84, rounded to 10 cm, split into map tiles.
 
 # Trees
 

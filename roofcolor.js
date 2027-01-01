@@ -24,8 +24,8 @@ export function isTile(hex){
 }
 /** Zdjęcie lotnicze jest prześwietlone słońcem: dachówka wychodzi różowa. Przywracamy jej głębszy kolor. */
 export function tileColour(hex){
-  const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),l=c[0]*.3+c[1]*.59+c[2]*.11,k=Math.min(1,104/l);
-  return '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,(l+(v-l)*1.28)*k))).toString(16).padStart(2,'0')).join('');
+  const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),l=c[0]*.3+c[1]*.59+c[2]*.11,k=Math.min(1,104/l),s=(Math.max(...c)-Math.min(...c))/(Math.max(...c)||1),q=Math.min(1.28,.62/(s||1)); // farba z opisu mapy bywa jaskrawa
+  return '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,(l+(v-l)*q)*k))).toString(16).padStart(2,'0')).join('');
 }
 /** Prostokąt okolicy w EPSG:3857: r metrów w terenie na każdą stronę. */
 export function frame(origin,r){const [x,y]=merc(origin),m=r/Math.cos(origin[1]*D);return [x-m,y-m,x+m,y+m]}
