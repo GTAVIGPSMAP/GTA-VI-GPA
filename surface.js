@@ -1,8 +1,8 @@
 // Nawierzchnia: atlas asfaltu i shadery jezdni, farby, znaków i odblasków. Bez świateł three.js i bez śledzenia promieni:
 // jeden wspólny zestaw uniformów, w asfalcie dwa odczyty tekstury na piksel.
 import * as THREE from 'three';
-import {HAZE,LAMPS} from './facade.js?v=120';
-import {MAT,MATS} from './materials.js?v=120';
+import {HAZE,LAMPS} from './facade.js?v=121';
+import {MAT,MATS} from './materials.js?v=121';
 let shared=null;
 /** Kafel 256×256, bez widocznych krawędzi. R: ziarno kruszywa, G: spękania i łaty, B: plamy (zużycie, kałuże). */
 export function asphaltAtlas(){
@@ -48,7 +48,8 @@ export function asphaltMaterial(rich,drive=driveUniforms()){
             float k=floor(vR.z/43.0),h=fract(sin(k*91.7+floor(q)*37.3)*4375.5),edge=fract(vR.z/43.0)*43.0;
             if(h>.68){float in1=smoothstep(4.0,4.03,edge)*(1.0-smoothstep(4.0+h*22.0,4.03+h*22.0,edge));c*=1.0-.13*in1;} // łata po remoncie
             // zalane smołą pęknięcia: wiją się wzdłuż pasa, tylko na części odcinków
-            float g=fract(sin(k*41.3+floor(q)*19.1)*9631.7);if(g>.45&&!sett){float way=.5+.30*(snowN(vec2(vR.z*.16,k*3.1+g*40.0))-.5)*2.0+.05*(snowN(vec2(vR.z*1.3,g*90.0))-.5),cr=abs(f-way)*vR.y,span=smoothstep(3.0,5.0,edge)*(1.0-smoothstep(18.0+g*20.0,20.0+g*20.0,edge));
+            float g=fract(sin(k*41.3+floor(q)*19.1)*9631.7);if(g>.45&&!sett&&vR.y<3.55){ // autostrady mają równą, jednolitą nawierzchnię
+              float way=.5+.30*(snowN(vec2(vR.z*.16,k*3.1+g*40.0))-.5)*2.0+.05*(snowN(vec2(vR.z*1.3,g*90.0))-.5),cr=abs(f-way)*vR.y,span=smoothstep(3.0,5.0,edge)*(1.0-smoothstep(18.0+g*20.0,20.0+g*20.0,edge));
               c*=1.0-.40*span*(1.0-smoothstep(.018,.045+d*.0012,cr))*(1.0-smoothstep(35.0,80.0,d));}
           }
           c*=1.0+rut*(.055+.05*wide.b)-seam*.28;
@@ -114,11 +115,14 @@ export function paintMaterial(from){
       }`});
 }
 /** Znak drogowy: nocą przygaszony, w snopie reflektorów świeci odblaskiem. retro=false: stała, czytelna jasność. */
-export function signMaterial(map,tint,drive,haze,retro){
-  return new THREE.ShaderMaterial({uniforms:{map:{value:map},tint,...drive,...haze},defines:retro?{RETRO:1}:{},
+export function signMaterial(map,tint,drive,haze,retro,board=false){
+  return new THREE.ShaderMaterial({uniforms:{map:{value:map},tint,...drive,...haze},defines:{...retro?{RETRO:1}:{},...board?{BOARD:1}:{}},
     vertexShader:'varying vec2 vU;varying vec3 vP;void main(){vU=uv;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader:HAZE+BEAM+`uniform sampler2D map;uniform vec3 tint;varying vec2 vU;varying vec3 vP;
+    fragmentShader:HAZE+BEAM+`uniform sampler2D map;uniform vec3 tint;uniform vec3 leafEye;varying vec2 vU;varying vec3 vP;
       void main(){vec4 t=texture2D(map,vU);if(t.a<.5)discard;
+        #ifdef BOARD
+          if(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(22.0,32.0,distance(vP,leafEye)))discard; // tablica nad drogą znika, zanim zasłoni auto
+        #endif
         #ifdef RETRO
           vec3 c=t.rgb*tint*.92+t.rgb*beam(vP,150.0)*power*1.7;
         #else

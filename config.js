@@ -69,7 +69,7 @@ export const CONFIG={
     under:{day:'#8c9179',dusk:'#5d5a50',night:'#24282a'}, // kolor, zanim wczyta się zdjęcie: trawa z ziemią zamiast białej mapy
     look:{day:{min:.10,max:1,sat:.20,con:.05},dusk:{min:.05,max:.72,sat:-.15,con:0},night:{min:.04,max:.46,sat:-.08,con:-.02}},
     // trawa, podwórka i place z danych mapy; w dzień na zdjęciu niepotrzebne
-    areas:{day:{grass:'#8fb070',yard:'#cfc9b8',paved:'#b9b9b6',photo:0,plain:.55},dusk:{grass:'#4d5f3a',yard:'#6d655a',paved:'#66635f',photo:.25,plain:.6},night:{grass:'#2f4128',yard:'#37352e',paved:'#3b3c40',photo:.42,plain:.75}}},
+    areas:{day:{grass:'#8b9a68',yard:'#cfc9b8',paved:'#b9b9b6',photo:0,plain:.55},dusk:{grass:'#4d5f3a',yard:'#6d655a',paved:'#66635f',photo:.25,plain:.6},night:{grass:'#2f4128',yard:'#37352e',paved:'#3b3c40',photo:.42,plain:.75}}},
   // zima włączana przyciskiem: podłoże, zieleń i kolory mapy
   winter:{look:{day:{min:.60,max:1,sat:-.86,con:-.18},dusk:{min:.34,max:.84,sat:-.7,con:-.1},night:{min:.15,max:.46,sat:-.75,con:-.12}},
     areas:{day:{grass:'#edf1f5',yard:'#dfe4e8',paved:'#cbd0d4',photo:.55,plain:.9},dusk:{grass:'#a99fa3',yard:'#988f92',paved:'#837d80',photo:.5,plain:.85},night:{grass:'#3f4656',yard:'#3a404d',paved:'#393d47',photo:.5,plain:.85}},

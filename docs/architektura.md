@@ -527,3 +527,10 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `encodeTight` (`narzedzia/dachy.js`, „DAC2”): ciaśniejszy zapis dachów; `scripts/dachy.py` czyta oba, także kilka paczek sklejonych w jednym pliku.
 - v119: drzewa Knurowa (`dane/drzewa`, 82 444 w prostokącie) i ciasne kafle dachów (`{b: base64}`, `unpackRoofs`, `roofsVersion` 2).
 - v120: dachy całego województwa śląskiego (1 135 417 budynków, 4623 kafle, 95 MB) leżą na osobnej gałęzi `polska-dachy`, nie w `main`. Powiaty czyta przeglądarka właściciela, pliki `dachy-slask-1..3.bin` to sklejone paczki DAC2. Nowe województwo: dołożyć pliki `.bin` do wywołania `scripts/dachy.py`, zbudować gałąź od nowa i podnieść `roofsVersion`.
+
+## v121: tablice nad autostradą
+
+- `gantry.js`: treść, kolory i podział na pasy z `destination:lanes`, `destination:ref:lanes`, `destination:colour(:back):lanes`, `destination:symbol:lanes` i `turn:lanes`. Tablica powstaje tylko wtedy, gdy opis zgadza się z liczbą pasów i są co najmniej dwa kierunki. Przy początku łącznicy stoi tablica z `destination`.
+- Miejsce bramownicy jest umowne: 28 m od początku odcinka z danym opisem (mapa nie zna położenia konstrukcji). Tablica znika bliżej niż 22–32 m od kamery, żeby nie zasłonić auta.
+- Słupki prowadzące co 100 m po prawej stronie autostrady wynikają z przepisów, jak bariera w pasie dzielącym (`CONFIG.motorwayKit`).
+- Skarpy najazdów mają wspólny kierunek w każdym punkcie osi, więc na łuku nie ma szpar. Smołowane pęknięcia tylko na pasach węższych niż 3,55 m, czyli nie na autostradach.

@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gantryOf,exitBoard,rows,shield} from '../../gantry.js';
+const A1={'destination:colour:lanes':'none;white|none;white|none;white|none;none;green;green|none;none;green;green','destination:lanes':'Łódź;Pyrzowice|Łódź;Pyrzowice|Łódź;Pyrzowice|Katowice;Wrocław;Gliwice;Tychy|Katowice;Wrocław;Gliwice;Tychy','destination:ref:lanes':'A1|A1|A1|A4;A4;44;44|A4;A4;44;44','turn:lanes':'through|through|through|slight_right|slight_right'};
+test('A1 przed węzłem: dwie tablice, prawdziwe kolory i numery',()=>{const g=gantryOf(A1,5);assert.equal(g.length,2);assert.deepEqual([g[0].from,g[0].to,g[0].arrow],[0,2,'through']);assert.deepEqual(g[1].rows.map(r=>[r.ref,r.bg,r.names.join()]),[['A4','blue','Katowice,Wrocław'],['44','green','Gliwice,Tychy']]);assert.equal(g[1].arrow,'right');assert.ok(g[0].rows.some(r=>r.bg==='white'&&r.air))});
+test('zły opis albo jeden kierunek: bez bramownicy',()=>{assert.equal(gantryOf(A1,4),null);assert.equal(gantryOf({'destination:lanes':'Łódź|Łódź'},2),null);assert.equal(gantryOf({},3),null)});
+test('zjazd i kolory tarcz',()=>{assert.deepEqual(exitBoard({destination:'Gierałtowice;Knurów','destination:colour':'green','destination:ref':'921'})[0].refs,['921']);assert.equal(exitBoard({}),null);assert.equal(shield('921')[0],'#f6c500');assert.equal(shield('44')[0],'#c8102e');assert.equal(rows('Łodź;none;Łodź','','','')[0].names.join(),'Łódź')});
