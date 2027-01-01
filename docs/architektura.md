@@ -563,3 +563,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `barrierHeight` (`widths.js`): wysokość płotu, muru i żywopłotu bez jednostki powyżej granicy to centymetry. Żywopłot przy Szpitalnej w Knurowie miał w mapie „80” i stał na 80 m.
 - Kamera unosi się także wtedy, gdy budynek zasłania miejsce 5 m obok auta.
 - `scripts/szerokosci.py` czyta plik złożony z paczek powiatów (`unit` w nagłówku).
+
+## v126: fotoradary z sygnałem i nagrane głosy
+
+- `camSay` (`mapbox.html`): sygnał (`sound.chime`) i komunikat przed fotoradarem oraz na początku i końcu odcinkowego pomiaru. Dwa wyłączniki: `navCamVoice` (działa też przy wyłączonym lektorze) i `navCamBeep`. Dane: OpenStreetMap, 640 fotoradarów i 235 odcinków (osobno w każdą stronę), stan z kafli `polska-ulice`.
+- `glos.js`: komunikat składa się z nagrań (`phrases`, 197 sztuk, ok. 3150 znaków na głos). Nazwy ulic nie mają nagrań, więc są pomijane, a komunikat bez nagrania czyta syntezator telefonu. `narzedzia/glos.html` nagrywa je w ElevenLabs na koncie właściciela; klucz API nie jest nigdzie zapisywany. Pliki `glos-meski.bin` i `glos-damski.bin` trzeba dodać do `assets/glos/` i do `CONFIG.voiceFiles`.
+- Detale: rodzaj `fotoradar` (żółta skrzynka na słupie).

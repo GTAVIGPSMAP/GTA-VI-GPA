@@ -1,7 +1,7 @@
 // Zdarzenia na trasie w jednej liście: fotoradary, odcinkowe pomiary, wypadki, roboty, zamknięcia, przejazdy, progi, ostre zakręty, zgłoszenia.
 // Czysta logika: bez mapy i DOM. Każde zdarzenie: {id, kind, at, end, position, limit?, text?, source}
 import {project,distance} from './lib/geo.js';
-import {thin} from './drive-ui.js?v=125';
+import {thin} from './drive-ui.js?v=126';
 /** name: napis, say: lektor (null = bez głosu), lead: ile sekund wcześniej, min/max w metrach, bg/fg: kolory znacznika (ikona o tej samej nazwie jest w icons.js). */
 export const KINDS={
   ban:      {name:'Zakaz dla Twojego pojazdu',fg:'#fff',say:'Uwaga, zakaz dla Twojego pojazdu',lead:70,min:900,max:3000,bg:'#bb1e10',rank:10},
@@ -119,6 +119,6 @@ export function createSection(){
     const limit=e.limit||limitAt(at)||null,sec=(now-s.now)/1000,done=at-s.at,left=e.end-at,avg=sec>3?done/sec*3.6:null;
     let keep=null;
     if(limit&&avg!==null&&avg>limit){const t=(done+left)/(limit/3.6)-sec;keep=t>1?Math.min(limit,Math.floor(left/t*3.6)):0}
-    return {limit,avg:avg===null?null:Math.round(avg),left,keep,partial:s.partial,over:!!limit&&avg!==null&&avg>limit+.5};
+    return {id:e.id,limit,avg:avg===null?null:Math.round(avg),left,keep,partial:s.partial,over:!!limit&&avg!==null&&avg>limit+.5};
   };
 }

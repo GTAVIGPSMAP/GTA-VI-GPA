@@ -80,7 +80,7 @@ export function drawDetails(list,{XZ,big,small,flat,wet,spray,face,blocked,plain
   for(const [kind,lon,lat,t,geo] of list){
     const c=XZ(lon,lat),d=Math.hypot(...c),ring=geo?geo.slice(0,-1).map(p=>XZ(...p)):null,tiny=/^(lawka|kosz|rowery|slupek|hydrant|zabawka)$/.test(kind);if(d>(tiny?200:420))continue;
     if(!ring&&blocked(c))continue;
-    const dir=parseFloat(t.direction),u=dir>=0?[Math.sin(dir*Math.PI/180),-Math.cos(dir*Math.PI/180)]:face(c),v=[-u[1],u[0]],k=kit(tiny?small(...c):big(...c)),size=ring?Math.sqrt(area(ring)):0;
+    const dir=parseFloat(t.direction),u=dir>=0?[Math.sin(dir*Math.PI/180),-Math.cos(dir*Math.PI/180)]:kind==='fotoradar'?(f=>[f[1],-f[0]])(face(c)):face(c),v=[-u[1],u[0]],k=kit(tiny?small(...c):big(...c)),size=ring?Math.sqrt(area(ring)):0;
     k.quad=(a,b,q,w,col)=>(tiny||kind==='plac'?small(...c):big(...c)).quad(a,b,q,w,col);
     if(kind==='pomnik'){if(t.building&&t.building!=='no'||size>40)continue;monument(k,c,u,t,size)}
     else if(kind==='tank')tank(k,c,u);
@@ -111,6 +111,7 @@ export function drawDetails(list,{XZ,big,small,flat,wet,spray,face,blocked,plain
     else if(kind==='hydrant'){k.tube(c,.1,.1,0,.85,'#c0332b',8);k.tube(c,.14,.03,.85,1,'#c0332b',8);k.box([c[0],c[1]],v,.36,.1,.58,.7,'#c0332b')}
     else if(kind==='rowery'){const m=Math.min(6,Math.max(2,Math.round((parseInt(t.capacity,10)||6)/2)));for(let i=0;i<m;i++){const p=[c[0]+v[0]*(i-(m-1)/2)*.8,c[1]+v[1]*(i-(m-1)/2)*.8],P=(f,y)=>[p[0]+u[0]*f,y,p[1]+u[1]*f];k.limb(P(-.35,0),P(-.35,.8),.025,.025,STEEL,5);k.limb(P(.35,0),P(.35,.8),.025,.025,STEEL,5);k.limb(P(-.35,.8),P(.35,.8),.025,.025,STEEL,5)}}
     else if(kind==='maszt'){const h=Math.max(5,Math.min(40,parseFloat(t.height)||8));k.tube(c,.07,.04,0,h,'#d5d8da',6);for(const [a,b,col] of [[h-.1,h-.65,'#eceff0'],[h-.65,h-1.2,'#c8102e']])k.quad([c[0],a,c[1]],[c[0]+v[0]*1.7,a,c[1]+v[1]*1.7],[c[0]+v[0]*1.7,b,c[1]+v[1]*1.7],[c[0],b,c[1]],col)}
+    else if(kind==='fotoradar'){k.tube(c,.11,.1,0,2.3,'#8b9095',8);k.box(c,u,.62,.68,2.3,3.5,'#f2c200');k.box([c[0]+u[0]*.32,c[1]+u[1]*.32],u,.03,.5,2.95,3.38,'#16181b');k.box([c[0]+u[0]*.32,c[1]+u[1]*.32],u,.03,.34,2.45,2.8,'#2a2e33')}
     else if(kind==='zegar'){k.tube(c,.09,.07,0,3.3,'#2f3336',8);k.box(c,u,.2,.75,3.3,4.05,'#2f3336');for(const s of [-.11,.11])k.box([c[0]+u[0]*s,c[1]+u[1]*s],u,.01,.6,3.38,3.97,'#eeeae0')}
     else if(kind==='paczkomat'){k.box(c,u,.65,3.4,.03,2.1,'#6b7075');for(let i=-4;i<5;i++)k.box([c[0]+u[0]*.33+v[0]*i*.37,c[1]+u[1]*.33+v[1]*i*.37],u,.02,.33,.2,2,i?'#d9dcde':'#33383c')}
     else if(kind==='slup_ogl'){k.tube(c,.65,.65,.03,3,'#d8d3c6',14);k.tube(c,.75,.1,3,3.5,'#4f5a4c',14)}

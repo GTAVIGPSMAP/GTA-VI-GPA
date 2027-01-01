@@ -7,10 +7,11 @@ Kafel: [[rodzaj, lon, lat, tagi, obrys?]...]; obrys [[lon,lat]...] tylko dla obi
 """
 import argparse,json,os,re,math,collections
 import osmium
-KEEP=re.compile(r'^(height|width|length|material|name|memorial|memorial:type|artwork_type|artwork_subject|direction|backrest|playground|surface|sport|religion|denomination|colour|natural|water|subject:\w+|seats|building|fountain|man_made|historic|shape|start_date)$')
+KEEP=re.compile(r'^(maxspeed|height|width|length|material|name|memorial|memorial:type|artwork_type|artwork_subject|direction|backrest|playground|surface|sport|religion|denomination|colour|natural|water|subject:\w+|seats|building|fountain|man_made|historic|shape|start_date)$')
 def kind(t,node):
     h,a,l,m,o=t.get('historic'),t.get('amenity'),t.get('leisure'),t.get('man_made'),t.get('tourism')
     if t.get('location')in('underground','indoor') or t.get('indoor')=='yes' or 'building' in t and t['building']!='no' and h not in('monument','memorial'):return None
+    if node and t.get('highway')=='speed_camera':return 'fotoradar'
     if a=='fountain':return 'fontanna'
     if l=='playground':return 'plac'
     if t.get('playground') and node:return 'zabawka'

@@ -21,7 +21,7 @@ export const CONFIG={
   services:{
     tiles:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', // mapa na stronie „Przejazd na żywo”; przy dużym ruchu własne kafle
     overpass:['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'],
-    details:GH+'/polska-detale',detailsVersion:'1', // pomniki, fontanny, place zabaw, ławki (scripts/detale.py)
+    details:GH+'/polska-detale',detailsVersion:'2', // pomniki, fontanny, place zabaw, ławki (scripts/detale.py)
     widths:'./dane/szerokosci',widthsVersion:'1', // szerokości jezdni z BDOT10k (scripts/szerokosci.py)
     regions:GH+'/polska-ulice', // własne kafle OSM (scripts/osm_kafle.py); w wydaniu własna domena, np. Cloudflare R2
     departures:GH+'/polska-rozklady', // odjazdy z całej Polski (scripts/rozklady.py)
@@ -31,6 +31,7 @@ export const CONFIG={
     weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact', // pusty = bez pogody
     reports:'https://zgloszenia.pwiciel98.workers.dev' // zgłoszenia kierowców: serwer z worker/zgloszenia; pusty = zgłoszenia tylko w tym telefonie
   },
+  voiceFiles:[], // nagrane głosy z narzedzia/glos.html: {id,name,url}; pusta lista = sam syntezator telefonu
   strictRealData:true,       // rysujemy tylko to, co jest w danych, zero losowych dodatków
   motorwayKit:true,          // autostrada: bariera w pasie dzielącym, gdy nie ma jej w danych (pas awaryjny i linie wynikają z przepisów)
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
