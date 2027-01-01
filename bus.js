@@ -1,12 +1,12 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
-import {icon} from './icons.js?v=137';
+import {icon} from './icons.js?v=138';
 const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=137';
-import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=137';
-import {DELAY,addSample,plan,posAt,legShare,bayShare} from './kursy.js?v=137';
-import {sunVector} from './sun.js?v=137';
+import {CONFIG} from './config.js?v=138';
+import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=138';
+import {DELAY,addSample,plan as planRun,posAt,legShare,bayShare} from './kursy.js?v=138';
+import {sunVector} from './sun.js?v=138';
 const DATA=CONFIG.services.buses;
 export const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
@@ -254,18 +254,21 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   }
   const atStop=(path,d)=>path.at.some(a=>Math.abs(a-d)<28);
   /* czas odtwarzania: zegar danych (nie telefonu) minus opóźnienie */
-  let skew=null;const play=()=>Date.now()/1000+(skew||0)-DELAY;
+  let skew=null,even=null,evenAt=0;
+  // poprawka zegara dochodzi najwyżej 0,04 s na sekundę, żeby pojazdy nie drgały przy każdym pobraniu
+  const play=()=>{const now=Date.now()/1000,dt=Math.min(1,now-evenAt);evenAt=now;if(even===null||Math.abs((skew||0)-even)>20)even=skew;else even+=Math.max(-.04*dt,Math.min(.04*dt,skew-even));return now+(even||0)-DELAY};
   const lastD=b=>b.samples?.length?b.samples.at(-1).d:null;
   // pozycja pojazdu: wzdłuż trasy kursu, na pasie ulicy
   function pose(b){
-    if(b.knots?.length){const q=posAt(b.knots,play()),p=pointAt(b.path,q.d);b.halt=q.halt;b.rest=!!q.end||q.halt;return keepLane(b,{ll:p.ll,heading:p.heading,path:b.path,d:q.d})}
+    if(b.knots?.length){// zanim uzbiera się historia, pojazd rusza wcześniej i w zwolnionym tempie dochodzi do zwykłego opóźnienia
+      const now=Date.now()/1000;if(b.samples.length>1)b.begin??={t:b.samples[0].t,at:now};const q=posAt(b.knots,Math.max(play(),b.begin?Math.min(b.samples.at(-1).t,b.begin.t+.6*(now-b.begin.at)):-1e9)),p=pointAt(b.path,q.d);b.halt=q.halt;b.rest=!!q.end||q.halt;return keepLane(b,{ll:p.ll,heading:p.heading,path:b.path,d:q.d})}
     return keepLane(b,{ll:b.to,heading:b.heading,path:null,d:0});
   }
   // nowy odczyt GPS
   function move(b,ll,bearing,t){
     if(b.path){
       const hit=project(b.path,ll,lastD(b));
-      if(hit.off<60){b.samples=addSample(b.samples||[],t,hit.d);b.halts??=haltsOf(b.path,b.mesh.total);b.knots=plan(b.samples,b.halts);b.to=ll;return}
+      if(hit.off<60){b.samples=addSample(b.samples||[],t,hit.d);b.halts??=haltsOf(b.path,b.mesh.total);b.knots=planRun(b.samples,b.halts);b.to=ll;return}
     }
     // poza znaną trasą pojazd pojawia się w miejscu odczytu: prosta między odczytami szłaby przez budynki
     b.samples=b.knots=null;const from=b.to||ll;
@@ -367,7 +370,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
           b={trip:x.trip,line,mesh:model(x.trip),rail:rail(x.trip),number:x.number,tag:tag(line,train,()=>showVehicle(x.trip)),heading:x.bearing||0,ready:false};
           buses.set(x.id,b);
           const mine=b,replay=()=>{for(const h of past.get(x.id)?.list||[x])move(mine,h.ll,h.bearing,h.time)};
-          loadPath(x.trip).then(r=>{mine.path=r;mine.to=null}).catch(()=>{}).finally(()=>{replay();mine.ready=true;map.triggerRepaint()});
+          loadPath(x.trip).then(r=>{mine.path=r;mine.to=null}).catch(()=>{}).finally(()=>{try{replay()}catch(e){console.warn('[pojazd]',e);mine.samples=mine.knots=null;mine.to=x.ll}mine.ready=true;map.triggerRepaint()});
         }
         if(b.ready&&b.at!==x.time){b.at=x.time;move(b,x.ll,x.bearing,x.time)}
       }

@@ -19,3 +19,7 @@ test('błąd GPS wstecz nie cofa, a skok zaczyna od nowa',()=>{
 });
 test('rozkład: rusza po postoju i dojeżdża do końca',()=>{let w=-1;for(let f=0;f<=1.001;f+=.01){const x=legShare(f,90);assert.ok(x>=w-1e-9);w=x}assert.equal(legShare(.05,90),0);assert.ok(Math.abs(legShare(1,90)-1)<1e-9)});
 test('zatoka: pełna głębokość przy słupku, zero poza nią',()=>{assert.equal(bayShare(0),1);assert.equal(bayShare(-10),1);assert.equal(bayShare(BAY.in0-1),0);assert.equal(bayShare(BAY.out1+1),0)});
+test('bus.js nie przesłania funkcji ruchu własnymi zmiennymi',async()=>{
+  const s=(await import('node:fs')).readFileSync(new URL('../../bus.js',import.meta.url),'utf8'),names=s.match(/import \{([^}]+)\} from '\.\/kursy/)[1].split(',').map(n=>n.trim().split(' as ').at(-1)),body=s.slice(s.indexOf('export function initBus'));
+  for(const n of names)assert.ok(!new RegExp('(?:let|const|var|,)\\s*'+n+'\\s*=(?!=)').test(body),n);
+});
