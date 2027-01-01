@@ -495,3 +495,7 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 ## v109: szybki podkład terenu
 
 - `ground-fast`: gotowe kafle WMTS GUGiK (przybliżenie 12–16, ok. 50 ms), pod spodem `ground-orto` z WMS (17–18, nawet 20 s). Zdjęcie w dzień jest jaśniejsze i żywsze.
+
+## v110: miasto nadąża za autem
+
+- `buildShare` (`testride.js`): czas budowania w klatce zależy od jej długości i od tego, jak daleko auto jest od środka gotowego miasta. Stałe 6 ms przy wolnych klatkach zostawiało miasto 590 m z tyłu.
