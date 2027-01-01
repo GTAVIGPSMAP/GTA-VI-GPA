@@ -549,3 +549,11 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `scripts/szerokosci.py` dopasowuje 349 tys. odcinków do dróg OSM: kierunek, odległość do 5 m, pokrycie co najmniej 60% długości, środkowa szerokość. Wynik: `dane/szerokosci/12/x/y.json` (`{id: dm*10+nawierzchnia}`). Dopasowane: 88% ulic osiedlowych, 96–97% dróg głównych; wobec `width` z OSM środkowa różnica 0,6 m.
 - `widths.js`: `applyWidths` dopisuje `width` i `surface` tylko tam, gdzie OSM ich nie ma. Łącznice autostrad zostają przy szerokości z przepisów. `fitsRoad` odrzuca wartość niezgodną z liczbą pasów.
 - `city.js`: uliczki z `paving_stones`/`sett` mają teksturę kostki (`cobbled`), a krążek asfaltu w węźle (`knot`) nie wystaje za krawędź węższej drogi.
+
+## v124: ciągłe linie, łączenia dróg, pomniki i place zabaw
+
+- `ahead(r,p)` (`city.js`): ciąg dalszy drogi za jej końcem albo rozdzielenie na dwie jednokierunkowe. Dzięki temu linie nie robią przerwy na styku odcinków mapy, wylot bocznej ulicy przerywa tylko krawędź po swojej stronie (`side`), a oś przesuwa się łagodnie przed dodatkowym pasem (`axis`, `bend`). `stroke` rysuje linię o zmiennym odsunięciu.
+- Szerokość: przy rozdzieleniu i za skrzyżowaniem jezdnia zwęża się płynnie. Jeden styk obsługuje albo `meet`, albo poszerzenie, nigdy oba naraz. Boczny wjazd o innej nawierzchni kończy się na krawędzi głównej jezdni (`edgeAt`, `trim`).
+- Detale: `scripts/detale.py` + workflow „Detale miast” → gałąź `polska-detale` (z14, ok. 1,2 mln obiektów z OpenStreetMap). `details.js` rysuje kształt typowy dla rodzaju (`monumentShape`, `toyOf`), miejsce jest z mapy. Gdy mapa nie zna urządzeń placu zabaw, stoi zwykły zestaw. W widoku zimowym fontanny są bez strumieni.
+- Kamera: `city.hides` sprawdza, czy budynek zasłania auto; kamera unosi się do 40° (`camClear`).
+- `guarded` nie przyjmuje odcinków krótszych niż 1 m: na Starym Mieście w Warszawie przerywało to budowę okolicy. Przed wydaniem warto budować 40 miejsc w Polsce, nie tylko Śląsk.
