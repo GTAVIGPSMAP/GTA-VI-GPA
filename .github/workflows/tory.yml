@@ -1,0 +1,30 @@
+# Ręcznie albo raz w miesiącu. Wynik: gałąź polska-tory, budowana od nowa.
+name: Tory i sieć tras
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 1 3 * *'
+permissions:
+  contents: write
+concurrency: tory
+jobs:
+  tory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zbuduj
+        run: |
+          set -eu
+          pip install -q osmium; mkdir -p /tmp/d
+          for r in dolnoslaskie kujawsko-pomorskie lodzkie lubelskie lubuskie malopolskie mazowieckie opolskie podkarpackie podlaskie pomorskie slaskie swietokrzyskie warminsko-mazurskie wielkopolskie zachodniopomorskie; do
+            curl -fsSL --connect-timeout 25 --retry 8 --retry-delay 25 --retry-all-errors --max-time 2400 -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf"
+            case $r in slaskie|malopolskie|opolskie|lodzkie|swietokrzyskie) s="--siec $r";; *) s="";; esac
+            python3 scripts/tory.py /tmp/r.osm.pbf --out /tmp/d $s; rm /tmp/r.osm.pbf
+          done
+          printf 'Dane: © OpenStreetMap contributors, licencja ODbL 1.0.\n' > /tmp/d/LICENCJA.txt; du -sh /tmp/d; ls -la /tmp/d/siec
+      - name: Wyślij na gałąź polska-tory
+        run: |
+          cd /tmp/d; git init -q -b polska-tory; git add -A
+          git -c user.name=mapa-bot -c user.email=mapa-bot@users.noreply.github.com commit -qm "Tory [skip ci]"; du -sh .git
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" polska-tory
