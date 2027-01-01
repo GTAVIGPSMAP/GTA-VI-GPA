@@ -626,3 +626,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `GLOBE` w `mapbox.html` (i w `bus.js`): Mapbox liczy metry dla promienia 6371008,8 m, nasz kod dla 6378137 m. Bez poprawki obiekt 3 km od punktu zaczepienia był ponad 3 m obok. Pojazdy są teraz zaczepione w środku widoku.
 - Zatoki: tag `bus_bay` drogi w OSM oraz `dane/zatoczki.json` (przystanki Knurowa i tras 47, 194, M105, 58, 610, 694 rozpoznane ręcznie na ortofotomapie GUGiK 2027-01-02; tylko wyraźne). Wymiary zatoki są typowe (`BAY`): głębokość 3 m, część prosta 30 m, wjazd 20 m, wyjazd 14 m.
 - Wiaty: `shelter=yes` w OSM albo „Przystanek zadaszony” w rozkładzie GZM (`scripts/przystanki.py` → `dane/przystanki-gzm.json`). Kształt wiaty jest typowy.
+
+## v138: poprawka ruchu na żywo
+
+W v137 zmienna `plan` w `initBus` przesłaniała funkcję z `kursy.js`, więc śledzony pojazd na żywo się nie pokazywał; pilnuje tego test w `kursy.test.mjs`.
+Zegar odtwarzania (`play`) dochodzi do nowej poprawki najwyżej 0,04 s na sekundę, żeby pojazd nie drgał przy każdym pobraniu. Pojazd świeżo wybrany rusza wolniej, aż zbierze zapas odczytów.
+Przystanek pod istniejącym zadaszeniem dworca nie dostaje drugiej wiaty.
