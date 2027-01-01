@@ -1,15 +1,16 @@
 // Pomniki, fontanny, place zabaw, ławki i inne małe obiekty z OpenStreetMap: kafle gałęzi polska-detale (scripts/detale.py).
 // Miejsce i rodzaj są z mapy. Kształt jest typowy dla rodzaju, bo mapa nie zna wyglądu konkretnego pomnika.
 const TAU=Math.PI*2;
-export function createDetails({base,fetchJson,cache=null,version=''}){
+// at: punkty obiektu, z których wystarczy jeden w pobliżu (te same kafle mają też tory, patrz tory.js)
+export function createDetails({base,fetchJson,cache=null,version='',name='detale',at=o=>[[o[1],o[2]]]}){
   let list=null,fail=0;
   return async(origin,radius=430)=>{
     if(!base||Date.now()<fail)return [];
     try{list||=await fetchJson(`${base}/spis.json?v=${version}`,{timeout:9000})}catch(e){fail=Date.now()+12e4;return []}
     const z=2**list.z,X=l=>Math.floor((l+180)/360*z),Y=l=>Math.floor((1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*z),kx=Math.cos(origin[1]*Math.PI/180)*111320,a=radius/kx,b=radius/110574,want=[];
     for(let x=X(origin[0]-a);x<=X(origin[0]+a);x++)for(let y=Y(origin[1]+b);y<=Y(origin[1]-b);y++)if(list.k[x]?.includes(y))want.push(`${list.z}/${x}/${y}`);
-    const get=p=>{const load=()=>fetchJson(`${base}/${p}.json?v=${version}`,{timeout:12000});return cache?cache.get(`detale/${version}/${p}`,load,90*864e5).then(q=>q.data):load()};
-    return (await Promise.allSettled(want.map(get))).filter(q=>q.status==='fulfilled').flatMap(q=>q.value).filter(o=>Math.hypot((o[1]-origin[0])*kx,(o[2]-origin[1])*110574)<radius);
+    const get=p=>{const load=()=>fetchJson(`${base}/${p}.json?v=${version}`,{timeout:12000});return cache?cache.get(`${name}/${version}/${p}`,load,90*864e5).then(q=>q.data):load()};
+    return (await Promise.allSettled(want.map(get))).filter(q=>q.status==='fulfilled').flatMap(q=>q.value).filter(o=>at(o).some(q=>Math.hypot((q[0]-origin[0])*kx,(q[1]-origin[1])*110574)<radius));
   };
 }
 /** Jaki kształt ma pomnik: z tagów memorial, artwork_type i nazwy. */

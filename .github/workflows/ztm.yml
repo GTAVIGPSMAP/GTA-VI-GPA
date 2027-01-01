@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/ztm.py', '.github/workflows/ztm.yml']
+    paths: ['scripts/ztm.py', 'scripts/trasy.py', '.github/workflows/ztm.yml']
 permissions:
   contents: write
 jobs:
@@ -15,7 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Pobierz i przerób rozkład
         run: |
-          python3 scripts/ztm.py /tmp/ztm
+          # sieć ulic i torów oraz pamięć już ułożonych tras; bez nich rozkład też powstanie, tylko z surowymi przebiegami
+          U="https://github.com/${{ github.repository }}.git"
+          git clone -q --depth 1 --filter=blob:none --sparse -b polska-tory "$U" /tmp/tory && git -C /tmp/tory sparse-checkout set siec || true
+          curl -fsSL -o /tmp/trasy.json.gz "https://raw.githubusercontent.com/${{ github.repository }}/ztm-data/trasy.json.gz" || true
+          python3 scripts/ztm.py /tmp/ztm /tmp/tory/siec /tmp/trasy.json.gz
       - name: Wyślij na gałąź ztm-data
         run: |
           cd /tmp/ztm

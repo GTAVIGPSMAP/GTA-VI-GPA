@@ -1,7 +1,10 @@
 """Przerabia rozkłady GTFS na małe pliki JSON, które telefon może pobrać.
 Każdy region ma osobny katalog, więc telefon pobiera tylko ten, w którym jesteś.
-Użycie: python3 ztm.py katalog_wyjsciowy"""
-import csv, datetime, io, json, os, re, sys, urllib.request, zipfile, zlib
+Użycie: python3 ztm.py katalog_wyjsciowy [katalog_z_siecią plik_pamięci]
+Sieć (gałąź polska-tory) pozwala ułożyć przebiegi na prawdziwych ulicach i torach, patrz trasy.py."""
+import csv, datetime, gzip, io, json, os, re, sys, urllib.request, zipfile, zlib
+
+import trasy
 
 GZM = 'https://github.com/TransportGZM-GTFS-mirror/TransportGZM-GTFS-extended-ver/releases/latest/download/TransportGZM-GTFS.zip'
 KRK = 'https://gtfs.ztp.krakow.pl/GTFS_KRK_%s.zip'
@@ -103,7 +106,8 @@ def add_feed(z, p, out):
 
     lines = {r['route_id']: (r.get('route_short_name') or r.get('route_long_name') or '?', r.get('route_long_name') or '')
              for r in rows(z, 'routes.txt')}
-    service, shape_of = {}, {}
+    mode_of = {r['route_id']: {'0': 't', '2': 'k'}.get(r.get('route_type'), 't' if p == 't' else 'k' if p == 'k' else 'd') for r in rows(z, 'routes.txt')}
+    service, shape_of, mode = {}, {}, {}
     vehicle = vehicle_codes(z)
     for r in rows(z, 'trips.txt'):
         if r['service_id'] not in used:
@@ -118,6 +122,7 @@ def add_feed(z, p, out):
         shard = zlib.crc32((shape or f"{p}_{r['route_id']}").encode()) % SHARDS
         out['trips'][f"{p}_{r['trip_id']}"] = [line, out['head_ids'][head], shard] + ([vehicle[r['trip_id']]] if r['trip_id'] in vehicle else [])
         shape_of[r['trip_id']] = shape
+        mode[shape] = mode_of.get(r['route_id'], 'd')
         service[r['trip_id']] = f"{p}_{r['service_id']}"
 
     last = {}
@@ -154,7 +159,15 @@ def add_feed(z, p, out):
         if shape in wanted:
             shapes.setdefault(shape, []).append(
                 (int(r['shape_pt_sequence']), round(float(r['shape_pt_lon']), 5), round(float(r['shape_pt_lat']), 5)))
-    shapes = {k: thin([[x, y] for _, x, y in sorted(v)]) for k, v in shapes.items()}
+    shapes = {k: [[x, y] for _, x, y in sorted(v)] for k, v in shapes.items()}
+    good = {}
+    if NETWORK:
+        try:
+            good = trasy.match_all({k: (mode[k], v) for k, v in shapes.items()}, NETWORK, CACHE, p)
+        except Exception as e:
+            print(f'::warning::{p}: trasy bez układania na ulicach ({e!r})')
+    out['matched'].update(good)
+    shapes = {k: good.get(k) or thin(v) for k, v in shapes.items()}
 
     for trip, visits in path.items():
         visits.sort()
@@ -163,6 +176,8 @@ def add_feed(z, p, out):
         shard['trips'][f'{p}_{trip}'] = [shape, [s for _, s, _ in visits], [t for _, _, t in visits]]
         if shape:
             shard['shapes'][shape] = shapes[shape]
+            if shape in out['matched']:
+                shard.setdefault('ok', {})[shape] = 1  # leży na ulicach, telefon nie musi dopasowywać
         for _, s, _ in visits:
             if s in coords:
                 shard['stops'][s] = coords[s]
@@ -173,8 +188,13 @@ def save(path, data):
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
 
 
+NETWORK = sys.argv[2] if len(sys.argv) > 2 and os.path.isdir(sys.argv[2]) else None
+CACHE = {}
+if NETWORK and os.path.exists(sys.argv[3]):
+    with gzip.open(sys.argv[3], 'rt') as f:
+        CACHE = json.load(f)
 for region, feeds in REGIONS.items():
-    out = {'days': {}, 'heads': [], 'head_ids': {}, 'trips': {}, 'board': {}, 'stops': [], 'shards': {}}
+    out = {'matched': {}, 'days': {}, 'heads': [], 'head_ids': {}, 'trips': {}, 'board': {}, 'stops': [], 'shards': {}}
     loaded = []
     for prefix, name, urls in feeds:
         try:
@@ -200,3 +220,6 @@ for region, feeds in REGIONS.items():
     dates = sorted(out['days'])
     print(f"::notice::{region}: {', '.join(loaded)}; {len(out['stops'])} przystanków, "
           f"{len(out['trips'])} kursów, dni {dates[0] if dates else '-'}-{dates[-1] if dates else '-'}")
+if NETWORK:
+    with gzip.open(f'{sys.argv[1]}/trasy.json.gz', 'wt') as f:
+        json.dump(CACHE, f, separators=(',', ':'))

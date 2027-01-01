@@ -604,3 +604,11 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Przycisk kamery zmienia widok: z tyłu, z boku, z przodu. Z bliska znikają etykieta pojazdu i linia kursu.
 - v132: budynek między kamerą a pojazdem unosi kamerę (to samo co przy aucie), a miasto buduje się 150 m przed pojazdem.
 - v133: czas na budowę miasta liczy się od odległości do śledzonego pojazdu, nie do auta.
+
+## v134: tory i prawdziwe trasy kursów
+
+- `scripts/tory.py` (zadanie „Tory i sieć tras”, raz w miesiącu) → gałąź `polska-tory`: kafle torów, słupów trakcyjnych i peronów dla całej Polski oraz `siec/*.json.gz` (ulice i tory) dla regionów z pozycjami na żywo.
+- `scripts/trasy.py` układa każdy przebieg z rozkładu na ulicach albo torach (Viterbi + najkrótsza droga, kierunki ulic, bez zawracania na rozjazdach). `scripts/ztm.py` wywołuje je przy budowie rozkładu; ułożone trasy są zapamiętane w `ztm-data/trasy.json.gz`, więc liczą się tylko nowe. Przebieg z luką powyżej 25% zostaje surowy. W kaflu rozkładu `ok[kształt]` mówi telefonowi, że nie musi dopasowywać trasy sam (mniej zapytań do Mapbox).
+- Próba 2027-01-01: 3146/3146 tras autobusów i trolejbusów, 415/415 tramwajów, 153/155 pociągów. Przed zmianą pociągi miały proste odcinki do 19 km.
+- `tory.js` rysuje szyny, podsypkę, podkłady, sieć i słupy. Przebieg, perony i zaznaczone słupy są z mapy; pozostałe słupy stoją w typowym odstępie (tramwaj 32 m, kolej 55 m). Tor w jezdni nie ma podsypki. Przy wiadukcie powstaje nasyp.
+- `transitLane` w `mapbox.html`: pojazd jedzie prawym pasem naszej jezdni i na wysokości wiaduktu lub szyn. Poza znaną trasą pojazd pojawia się w miejscu odczytu GPS, zamiast jechać na wprost.

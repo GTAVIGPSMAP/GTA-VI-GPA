@@ -1,11 +1,11 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
-import {icon} from './icons.js?v=133';
+import {icon} from './icons.js?v=134';
 const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=133';
-import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=133';
-import {sunVector} from './sun.js?v=133';
+import {CONFIG} from './config.js?v=134';
+import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=134';
+import {sunVector} from './sun.js?v=134';
 const DATA=CONFIG.services.buses;
 export const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
@@ -140,7 +140,7 @@ export function departures(plan,days,updates,stop,now){
   return out.sort((a,b)=>a.at-b.at);
 }
 
-export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match,light,lift=()=>0}){
+export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkTime,walkTo,snap,view,match,light,lane=(p,h)=>({side:0,lift:0})}){
   const $=id=>document.getElementById(id);
   let on=false,stops=null,meta=null,trips=null,stop=null,plan=[],updates=new Map(),ride=null,following=false,lastAll=[],timer=null,loading=null,liveOk=true,region=null,walk=null,stopsAt=null;
   const buses=new Map();
@@ -183,8 +183,8 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
         let r=makeRide(data.shapes[shape]||stopsOnly,points,mins);
         if(r.miss>150)r=makeRide(stopsOnly,points,mins);
         const full={...r,ids,points,names:points.map(p=>p[2])};
-        // pociągów i tramwajów nie dopasowujemy do ulic: jadą po swoich torach
-        return rail(trip)?full:onRoad(shape||ids.join(),r.path).then(path=>{
+        // trasy oznaczone „ok” ułożył już serwer na ulicach i torach (scripts/trasy.py); resztę dopasowuje telefon
+        return data.ok?.[shape]||rail(trip)?full:onRoad(shape||ids.join(),r.path).then(path=>{
           const road=makeRide(path,points,mins);return road.miss>150?full:{...full,...road};
         });
       }).catch(e=>{paths.delete(trip);throw e}));
@@ -221,10 +221,18 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   const rail=trip=>isRail(kindOf(trip).code);
   function model(trip){const i=info(trip),v=kindOf(trip),m=makeTransit({...v,line:i.line,head:i.head});m.group.visible=false;scene.add(m.group);return m}
   const forget=m=>{scene.remove(m.group);m.dispose()};
+  const ahead=(ll,heading,f,r)=>{const h=heading*D;return [ll[0]+(Math.sin(h)*f+Math.cos(h)*r)/(D*R*Math.cos(ll[1]*D)),ll[1]+(Math.cos(h)*f-Math.sin(h)*r)/(D*R)]};
+  const right=(ll,heading,r)=>r?ahead(ll,heading,0,r):ll;
+  // miejsce na jezdni (pas, wiadukt) liczymy 4 razy na sekundę, a pojazd przesuwa się do niego płynnie
+  function keepLane(v,p){
+    const now=performance.now();if(!(now-v.laneAt<250)){const q=lane(p.ll,p.heading,v.rail);v.goal={side:Math.max(-9,Math.min(9,q.side)),lift:q.lift};v.laneAt=now}
+    if(v.side===undefined){v.side=v.goal.side;v.lift=v.goal.lift}else{const k=1-Math.exp(-Math.min(.2,(now-v.stepAt)/1000)*1.5);v.side+=(v.goal.side-v.side)*k;v.lift+=(v.goal.lift-v.lift)*k}
+    v.stepAt=now;return {...p,ll:right(p.ll,p.heading,v.side),side:v.side,lift:v.lift};
+  }
   // punkt na trasie w odległości off metrów od d; za końcem trasy jedziemy prosto
-  function along(path,d,off){
-    const to=d+off,end=path.cum.at(-1),q=Math.max(0,Math.min(end,to)),p=pointAt(path,q),rest=to-q;if(!rest)return p.ll;
-    const h=p.heading*D;return [p.ll[0]+Math.sin(h)*rest/(D*R*Math.cos(p.ll[1]*D)),p.ll[1]+Math.cos(h)*rest/(D*R)];
+  function along(path,d,off,side=0){
+    const to=d+off,end=path.cum.at(-1),q=Math.max(0,Math.min(end,to)),p=pointAt(path,q),rest=to-q;if(!rest)return right(p.ll,p.heading,side);
+    return ahead(p.ll,p.heading,rest,side);
   }
   const atStop=(path,d)=>path.at.some(a=>Math.abs(a-d)<28);
   const progress=(b,now)=>Math.min(1,(now-b.t0)/b.dur);
@@ -233,7 +241,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
     const f=progress(b,now);let p;
     if(b.d)p=pointAt(b.path,b.d[0]+(b.d[1]-b.d[0])*f);
     else p={ll:[b.from[0]+(b.to[0]-b.from[0])*f,b.from[1]+(b.to[1]-b.from[1])*f],heading:b.heading};
-    return {ll:b.rail?p.ll:snap(p.ll,p.heading),raw:p.ll,heading:p.heading,path:b.d?b.path:null,d:b.d?b.d[0]+(b.d[1]-b.d[0])*f:0};
+    return keepLane(b,{ll:p.ll,heading:p.heading,path:b.d?b.path:null,d:b.d?b.d[0]+(b.d[1]-b.d[0])*f:0});
   }
   // nowy odczyt GPS
   function move(b,ll,bearing,now){
@@ -250,17 +258,17 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
       }
     }
     // poza trasą (objazd) albo brak przebiegu: jedziemy po odczytach
-    const from=b.to&&was?pose(b,now).ll:ll;b.d=null;
+    const from=b.to||was||ll;b.d=null;
     if(dist(from,ll)>4)b.heading=Math.atan2((ll[0]-from[0])*Math.cos(from[1]*D),ll[1]-from[1])/D;else b.heading=bearing||0;
-    b.from=dist(from,ll)>600?ll:from;b.to=ll;b.t0=now;b.dur=dur;
+    b.from=ll;b.to=ll;b.t0=now;b.dur=1; // poza znaną trasą pojazd pojawia się w miejscu odczytu: prosta między odczytami szłaby przez budynki
   }
   function drop(id){const b=buses.get(id);if(b){forget(b.mesh);b.tag.remove();buses.delete(id)}}
   const xz=(p,o)=>[(p[0]-o[0])*D*R*Math.cos(o[1]*D),-(p[1]-o[1])*D*R];
-  // p: {ll po dociągnięciu do pasa, raw: punkt na trasie, path, d}; człony układają się wzdłuż trasy
+  // p: {ll po dociągnięciu do pasa, path, d, side: metry w prawo od trasy, lift}; człony układają się wzdłuż trasy
   function place(mesh,marker,p,k,open,dt){
     const g=mesh.group,[x,z]=xz(p.ll,origin),h=p.heading*D,zoom=map.getZoom(),near=zoom>15.5&&Math.hypot(x-focus[0],z-focus[1])<260;
-    const mine=following&&(ride?.mesh===mesh||marker===liveBus()?.tag);g.position.set(x,mine?lift():0,z);g.visible=true;mesh.setNear(near);
-    mesh.pose(p.path&&k<3?o=>xz(along(p.path,p.d,o),p.raw):o=>[Math.sin(h)*o,-Math.cos(h)*o],k);
+    const mine=following&&(ride?.mesh===mesh||marker===liveBus()?.tag);g.position.set(x,p.lift||0,z);g.visible=true;mesh.setNear(near);
+    mesh.pose(p.path&&k<3?o=>xz(along(p.path,p.d,o,p.side),p.ll):o=>[Math.sin(h)*o,-Math.cos(h)*o],k);
     const to=open?1:0,was=mesh.open,now=was+Math.max(-dt*.7,Math.min(dt*.7,to-was));mesh.setOpen(near?now:to);mesh.setBeam(near&&night&&zoom>17);
     marker.getElement().classList.toggle('close',mine&&near&&zoom>17.5);marker.setLngLat(p.ll);if(!marker.getElement().isConnected)marker.addTo(map);
     return mesh.open!==to;
@@ -292,7 +300,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
         if(now-b.t0<b.dur)moving=true;
       }
       if(spot){
-        if(place(ride.mesh,ride.tag,{ll:ride.rail?spot.ll:snap(spot.ll,spot.heading),raw:spot.ll,heading:spot.heading,path:ride,d:spot.d},k,spot.waiting||spot.done||ride.at.some(a=>Math.abs(a-spot.d)<4),dt))moving=true;
+        if(place(ride.mesh,ride.tag,keepLane(ride,{ll:spot.ll,heading:spot.heading,path:ride,d:spot.d}),k,spot.waiting||spot.done||ride.at.some(a=>Math.abs(a-spot.d)<4),dt))moving=true;
         if(!spot.waiting&&!spot.done)moving=true;
       }
       camera.projectionMatrix=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)));
@@ -524,7 +532,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
     followed:()=>{
       if(!following||!ride)return null;
       const b=liveBus(),len=ride.mesh.total,cam={...VIEWS[side],zoom:len<9?20.7:len<13?20.4:len<20?20:len<35?19.4:18.6};if(b?.ready)return {...pose(b,performance.now()),...cam};
-      const s=schedulePosition();return {ll:ride.rail?s.ll:snap(s.ll,s.heading),heading:s.heading,...cam};
+      const s=schedulePosition();return {...keepLane(ride,{ll:s.ll,heading:s.heading}),...cam};
     }
   };
 }

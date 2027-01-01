@@ -1,15 +1,16 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=133';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=133';
-import {getJson} from './buildings/net.js?v=133';
-import {roofColours,roofKey} from './roofcolor.js?v=133';
-import {createRealTrees} from './realtrees.js?v=133';
-import {createRooftops} from './rooftops.js?v=133';
-import {createWidths} from './widths.js?v=133';
-import {createDetails} from './details.js?v=133';
-import {createRegions,createPacks,packDb} from './regions.js?v=133';
-import {CONFIG} from './config.js?v=133';
+import {createCache} from './buildings/cache.js?v=134';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=134';
+import {getJson} from './buildings/net.js?v=134';
+import {roofColours,roofKey} from './roofcolor.js?v=134';
+import {createRealTrees} from './realtrees.js?v=134';
+import {createRooftops} from './rooftops.js?v=134';
+import {createWidths} from './widths.js?v=134';
+import {createDetails} from './details.js?v=134';
+import {trackPoints} from './tory.js?v=134';
+import {createRegions,createPacks,packDb} from './regions.js?v=134';
+import {CONFIG} from './config.js?v=134';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -24,12 +25,13 @@ export function crop(buildings,[lon,lat]){
 /** Zwykłe budynki są już na liście; z OSM zostaje to, co ma własną rolę (sklep, kościół, szkoła...). */
 const PLAIN=/^(building|addr|roof|source|height|ref|name|note|start_date|wall)(:|_|$)/;
 export const slimElements=els=>els.filter(e=>!e.tags?.building||/^(church|chapel|hospital|roof)$/.test(e.tags.building)||Object.keys(e.tags).some(k=>!PLAIN.test(k)));
-export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6}),fetchText=getJson,providers,overpass=!CONFIG.release,regions=createRegions({edge:overpass,base:CONFIG.services.regions,cache,packs:globalThis.indexedDB?createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}):null,fetchJson:getJson}),rooftops,trees,widths,details,photo=CONFIG.ground.orto&&typeof createImageBitmap==='function'?(o,list)=>roofColours(o,list,{url:CONFIG.ground.orto}):null}={}){
+export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6}),fetchText=getJson,providers,overpass=!CONFIG.release,regions=createRegions({edge:overpass,base:CONFIG.services.regions,cache,packs:globalThis.indexedDB?createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}):null,fetchJson:getJson}),rooftops,trees,widths,details,tracks,photo=CONFIG.ground.orto&&typeof createImageBitmap==='function'?(o,list)=>roofColours(o,list,{url:CONFIG.ground.orto}):null}={}){
   const buildings=createBuildings({mode:sourceFromUrl(search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache,providers});
   const tops=rooftops===undefined?createRooftops({base:CONFIG.buildings.roofs&&new URL(CONFIG.buildings.roofs,import.meta.url).href,version:CONFIG.buildings.roofsVersion,cache,fetchJson:getJson}):rooftops;
   const wood=trees===undefined?createRealTrees({base:CONFIG.buildings.trees&&new URL(CONFIG.buildings.trees,import.meta.url).href,version:CONFIG.buildings.treesVersion,cache,fetchJson:getJson}):trees;
   const wide=widths===undefined?createWidths({base:CONFIG.services.widths&&new URL(CONFIG.services.widths,import.meta.url).href,version:CONFIG.services.widthsVersion,cache,fetchJson:getJson}):widths;
   const small=details===undefined?createDetails({base:CONFIG.services.details&&new URL(CONFIG.services.details,import.meta.url).href,version:CONFIG.services.detailsVersion,cache,fetchJson:getJson}):details;
+  const iron=tracks===undefined?createDetails({base:CONFIG.services.tracks&&new URL(CONFIG.services.tracks,import.meta.url).href,version:CONFIG.services.tracksVersion,cache,fetchJson:getJson,name:'tory',at:trackPoints}):tracks; // tory i słupy trakcyjne
   return async({origin,query,server=0,only=false,roofs=true,quick=false})=>{ // quick: szybka jazda, droga musi być na czas, a dodatki tylko z pamięci
     // kolejność: własne kafle (także z paczki bez internetu), a publiczny Overpass wyłącznie w wersji testowej
     let own=null;try{own=await regions?.area(origin)}catch(e){if(!overpass)throw e}
@@ -55,6 +57,7 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
     // kolory dachów z ortofotomapy; zdjęcie nie może opóźnić miasta, więc najwyżej chwilę czekamy, a wynik i tak trafia do cache
     const woodJob=wood?Promise.race([wood(origin).catch(()=>null),new Promise(f=>setTimeout(()=>f(null),quick?900:7000))]):null; // zmierzone drzewa
     const smallJob=small?Promise.race([small(origin).catch(()=>[]),new Promise(f=>setTimeout(()=>f([]),quick?700:4000))]):[]; // pomniki, fontanny, place zabaw
+    const ironJob=iron?Promise.race([iron(origin,600).catch(()=>[]),new Promise(f=>setTimeout(()=>f([]),quick?700:4000))]):[];
     let note='brak',late=false,real=0;
     if(tops&&roofs)real=await Promise.race([tops(origin,near).catch(()=>0),new Promise(f=>setTimeout(()=>f(0),quick?900:6000))]); // kształty dachów z modeli GUGiK
     if(photo&&roofs&&near.length){
@@ -62,6 +65,6 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
       late=await Promise.race([job.then(()=>false),new Promise(f=>setTimeout(()=>f(true),quick?250:only?2500:5000))]);if(late)note='doczytuję';
     }
     if(only)return {fresh:from==='sieć'}; // samo zapełnienie cache
-    return {elements:near.length?slimElements(elements):elements,prepared:{details:await smallJob,trees:await woodJob,buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,roadsMissing:missing,count:near.length,osmFrom:from,roofs:note,late,real,widths:wideN,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
+    return {elements:near.length?slimElements(elements):elements,prepared:{details:await smallJob,tracks:await ironJob,trees:await woodJob,buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,roadsMissing:missing,count:near.length,osmFrom:from,roofs:note,late,real,widths:wideN,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
   };
 }

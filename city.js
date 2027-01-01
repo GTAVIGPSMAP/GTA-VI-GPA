@@ -1,39 +1,40 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=133';
-import {offset as offsetOf} from './roadgeom.js?v=133';
-import {laneInfo} from './lanes.js?v=133';
-import {arrowShape,arrowSpots} from './arrows.js?v=133';
-import {parseSign,mountSign} from './signs.js?v=133';
-import {section,shifted,widths} from './highway.js?v=133';
-import {fitsRoad,barrierHeight} from './widths.js?v=133';
-import {drawDetails} from './details.js?v=133';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=133';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=133';
-import {CONFIG} from './config.js?v=133';
-import {verifyBuilding} from './buildings/verify.js?v=133';
-import {shapeRoof,eavesOf} from './rooftops.js?v=133';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=133';
-import {isTile,tileColour} from './roofcolor.js?v=133';
-import {pitchedRoof,inset} from './roofs.js?v=133';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=133';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=133';
-import {osmBuildings} from './buildings/providers/osm.js?v=133';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=134';
+import {offset as offsetOf} from './roadgeom.js?v=134';
+import {laneInfo} from './lanes.js?v=134';
+import {arrowShape,arrowSpots} from './arrows.js?v=134';
+import {parseSign,mountSign} from './signs.js?v=134';
+import {section,shifted,widths} from './highway.js?v=134';
+import {fitsRoad,barrierHeight} from './widths.js?v=134';
+import {drawDetails} from './details.js?v=134';
+import {drawTracks} from './tory.js?v=134';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=134';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=134';
+import {CONFIG} from './config.js?v=134';
+import {verifyBuilding} from './buildings/verify.js?v=134';
+import {shapeRoof,eavesOf} from './rooftops.js?v=134';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=134';
+import {isTile,tileColour} from './roofcolor.js?v=134';
+import {pitchedRoof,inset} from './roofs.js?v=134';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=134';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=134';
+import {osmBuildings} from './buildings/providers/osm.js?v=134';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=133';
-import {splitMesh} from './sectors.js?v=133';
-import {thin,guessShape} from './realtrees.js?v=133';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=133';
-import {plant} from './woods.js?v=133';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=133';
-import {LIGHT} from './atmosphere.js?v=133';
-import {createClock} from './clock.js?v=133';
-import {districtSteps} from './districts.js?v=133';
-import * as lm from './landmarks.js?v=133';
-import {wallColourOf} from './wallcolors.js?v=133';
-import {churchPlan,isChurch,inscribed} from './church.js?v=133';
-import {brandOf,isShop} from './brands.js?v=133';
-import {makeCars} from './traffic.js?v=133';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=134';
+import {splitMesh} from './sectors.js?v=134';
+import {thin,guessShape} from './realtrees.js?v=134';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=134';
+import {plant} from './woods.js?v=134';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=134';
+import {LIGHT} from './atmosphere.js?v=134';
+import {createClock} from './clock.js?v=134';
+import {districtSteps} from './districts.js?v=134';
+import * as lm from './landmarks.js?v=134';
+import {wallColourOf} from './wallcolors.js?v=134';
+import {churchPlan,isChurch,inscribed} from './church.js?v=134';
+import {brandOf,isShop} from './brands.js?v=134';
+import {makeCars} from './traffic.js?v=134';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -1589,6 +1590,16 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     yield;
   }
 
+  /* tory, sieć trakcyjna i perony */
+  const iron=new Mesher(false);let trackNear=null;
+  if(look.details!==false&&prepared?.tracks?.length){
+    const ends=decks.filter(w=>w.rail).flatMap(w=>[[w.pts[0],w.h[0]],[w.pts.at(-1),w.h.at(-1)]]);
+    try{const s=drawTracks(prepared.tracks,{XZ,big:iron,small:detail,ends,house:houseAt,street:p=>waysAt(p).some(q=>q.ha<.4&&q.hb<.4&&by(q,p,q.w/2)&&segDist(p,q.a,q.b).d<q.w/2+.2)});trackNear=s.near;delete s.near;audit.tracks=s}catch(e){console.warn('[tory]',e)}
+    yield;
+  }
+  // wysokość główki szyny w tym miejscu (wiadukt, nasyp, ziemia)
+  const trackAt=p=>{for(const w of decks)if(w.rail&&p[0]>w.box[0]-2&&p[0]<w.box[2]+2&&p[1]>w.box[1]-2&&p[1]<w.box[3]+2)for(let i=1;i<w.pts.length;i++){const g=segDist(p,w.pts[i-1],w.pts[i]);if(g.d<2)return {lift:w.h[i]+.14}}const q=trackNear?.(p);return q&&q.d<3.2?{lift:q.h+.12}:null};
+
   /* drzewa: z OpenStreetMap oraz w parkach, lasach i na cmentarzach */
   // tam, gdzie GUGiK zmierzył drzewa, stoją prawdziwe; z OpenStreetMap zostaje gatunek
   const real=look.trees!==false&&prepared?.trees?thin(prepared.trees.map(t=>{const [x,z]=XZ(t.lon,t.lat),k=W(x,z).map(v=>Math.round(v*2));return {x,z,k,tall:t.h,wide:t.r,real:true,shape:guessShape(t.h,t.r,hash(k[0]+7,k[1]))}})):null;
@@ -1673,7 +1684,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   const flat=[walk,asphalt,paint].map((m,i)=>{const mesh=m.mesh({depthWrite:false});if(m!==walk){mesh.material.dispose();mesh.material=m===asphalt?sheen:paintMat}else paved(mesh);mesh.renderOrder=i-3;group.add(mesh);return mesh});
   const soil=look.asphalt?groundDetail(haze):null;if(soil){soil.renderOrder=-9;group.add(soil)}
   const lotMesh=lot.p.length?lot.mesh({depthWrite:false}):null;if(lotMesh){lotMesh.renderOrder=-4;group.add(lotMesh)}
-  const yardMeshes=[[yard,{depthWrite:false},-4],[wet,{},0],[spray,{transparent:true,opacity:.34,depthWrite:false},3]].filter(([m])=>m.p.length).map(([m,o,k])=>{const q=m.mesh(o);q.renderOrder=k;q.userData.spray=m===spray;group.add(q);return q});
+  const yardMeshes=[[yard,{depthWrite:false},-4],[wet,{},0],[iron,{},0],[spray,{transparent:true,opacity:.34,depthWrite:false},3]].filter(([m])=>m.p.length).map(([m,o,k])=>{const q=m.mesh(o);q.renderOrder=k;q.userData.spray=m===spray;group.add(q);return q});
   const ground=look.shadows===false?null:groundShade(haze);if(ground){ground.renderOrder=-8;group.add(ground)}
   const setGround=photo=>{if(lotMesh)lotMesh.visible=!photo;if(soil)soil.visible=!!photo};
   const deckMesh=deckSolid.mesh(),upMeshes=[[walkUp,0,0],[asphaltUp,-1,-1],[paintUp,-2,-4]].filter(([m])=>m.p.length).map(([m,f,u])=>{
@@ -1773,7 +1784,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   /** Czy budynek zasłania b patrzącemu z punktu a ([x, wysokość, z]). */
   const hides=(a,b)=>{const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz),near=tall.filter(h=>{const t=Math.max(0,Math.min(1,((h.x-a[0])*dx+(h.z-a[2])*dz)/(l*l||1)));return Math.hypot(h.x-a[0]-dx*t,h.z-a[2]-dz*t)<h.r});if(!near.length)return false;
     for(let s=1;s<l;s+=1){const t=s/l,p=[a[0]+dx*t,a[2]+dz*t],y=a[1]+(b[1]-a[1])*t;if(near.some(h=>h.h>y&&inside(p[0],p[1],h.p)))return true}return near.some(h=>h.h>b[1]&&inside(b[0],b[2],h.p))};
-  return {hides,castShadows,setShadows,setCarBox,dropSun:()=>sun?.dispose(),clock,signMap,group,nearestBuilding,setCar,setGround,setWinter,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,laneW:s.laneW,mid:s.mid,lanes:s.lanes,oneway:s.oneway,service:s.service,ha:s.ha,hb:s.hb,bridge:s.bridge,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),audit,pick,stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
+  return {trackAt,hides,castShadows,setShadows,setCarBox,dropSun:()=>sun?.dispose(),clock,signMap,group,nearestBuilding,setCar,setGround,setWinter,setPhase,setLight,setEye,setDetail,setHaze,seen,tick,lampsNear,ways:driveWays,origin,complete,roads:roadList.map(s=>({a:ll(s.a),b:ll(s.b),w:s.w,laneW:s.laneW,mid:s.mid,lanes:s.lanes,oneway:s.oneway,service:s.service,ha:s.ha,hb:s.hb,bridge:s.bridge,fwd:s.fwd,back:s.back,turnF:s.turnF,turnB:s.turnB})),exclude:exclude.map(lngLat),audit,pick,stats:{kinds,shops:shops.length,lamps:placed.length,houses:houses.length,tris:(solid.p.length+glow.p.length)/9,walls:facades.count,chunks:chunks.length,details:[...cells.values()].reduce((s,c)=>s+c.m.p.length/9,0)}};
 }
 
 /** Miękkie wtopienie w horyzont i płynne wyrastanie nowych obiektów; wspólne uniformy, więc zmiana nie przebudowuje materiałów. */
