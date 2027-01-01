@@ -587,3 +587,12 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Pomiar: logika miasta kosztuje ok. 0,01 ms na klatkę, a dodatki z v124–v128 to ok. 9% trójkątów. Kosztują budowa okolicy (ok. 0,9 s na komputerze, rozłożona na klatki) i mapa cieni. Cienie odświeżają się co 14, 22 albo 34 m zależnie od prędkości.
 - `nearRoad` i `depth` szukają dróg w kratkach 60 m.
 - `dane/canard.json`: 32 fotoradary, 9 kamer na światłach i 4 odcinki, których nie ma w OpenStreetMap; z rejestru na nomando.pl (CC BY 4.0, trzeba podać źródło), tylko miejsca z naruszeniami w 2026 r. Odcinki znamy jako jeden punkt, więc jest samo ostrzeżenie, bez licznika średniej.
+
+## v130: pojazdy komunikacji
+
+- `transit3d.js`: bus 8 m, autobusy 11/12 m, przegubowiec 18 m, trolejbus, tramwaje (niskopodłogowy, wysokopodłogowy, dwa wagony) i pociąg. Własne bryły z tabeli wymiarów, bez znaków producentów. Karoseria, wnętrze, szyby, lampy i tablica to osobne siatki; geometria jest wspólna dla tego samego rodzaju i barw, osobna jest tylko tekstura tablicy.
+- Rodzaj pojazdu GZM pochodzi z rozkładu (`vehicles_ext.txt`, `trips_ext.txt`): `scripts/ztm.py` dopisuje kod jako czwarty element kursu. Dla Krakowa i pociągów rozkład tego nie podaje, więc stoi tam pojazd typowy, a panel nie wypisuje rodzaju.
+- Dane: pozycja, linia, kierunek, opóźnienie, rodzaj pojazdu GZM, numer pojazdu (gdy jest w GTFS-RT). Typowe: kształt, układ drzwi, siedzenia, kierowca. Pasażerów nie rysujemy, bo nie wiadomo, ilu ich jest.
+- Człony układają się wzdłuż trasy (`pose` dostaje funkcję punktu na trasie), więc przegub i tramwaj skręcają. Tramwaje i pociągi nie są dociągane do jezdni.
+- Drzwi otwierają się, gdy pojazd stoi do 28 m od przystanku swojego kursu. To wniosek z pozycji, nie sygnał z pojazdu.
+- Z daleka (ponad 260 m od środka widoku albo zoom poniżej 15,5) znikają wnętrze i tablice.

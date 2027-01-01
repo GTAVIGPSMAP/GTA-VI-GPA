@@ -1,7 +1,7 @@
 """Przerabia rozkłady GTFS na małe pliki JSON, które telefon może pobrać.
 Każdy region ma osobny katalog, więc telefon pobiera tylko ten, w którym jesteś.
 Użycie: python3 ztm.py katalog_wyjsciowy"""
-import csv, datetime, io, json, os, sys, urllib.request, zipfile, zlib
+import csv, datetime, io, json, os, re, sys, urllib.request, zipfile, zlib
 
 GZM = 'https://github.com/TransportGZM-GTFS-mirror/TransportGZM-GTFS-extended-ver/releases/latest/download/TransportGZM-GTFS.zip'
 KRK = 'https://gtfs.ztp.krakow.pl/GTFS_KRK_%s.zip'
@@ -12,6 +12,28 @@ REGIONS = {
     'malopolska': [('a', 'Kraków autobusy', [KRK % 'A']), ('t', 'Kraków tramwaje', [KRK % 'T']),
                    ('m', 'Kraków Mobilis', [KRK % 'M'])],
 }
+# rodzaj pojazdu z vehicles_ext (GZM): klasa taboru -> model w transit3d.js
+TRAM = {'105HF': 'h', '105Na': 'h', '105N': 'h', '2x105HF': 'hh', 'E1': 'h', 'PT-8': 'h', 'N': 'h'}
+
+
+def vehicle_codes(z):
+    codes = {}
+    for r in rows(z, 'vehicles_ext.txt'):
+        short, long_name = r['vehicle_short_name'].strip(), r['vehicle_long_name']
+        metres = re.search(r'ok\.? ?(\d+) metr|około (\d+) metr', long_name)
+        if 'trolejbus' in long_name:
+            code = 'r12'
+        elif metres:
+            m = int(metres.group(1) or metres.group(2))
+            code = 'b8' if m < 10 else 'b11' if m < 12 else 'b12' if m < 15 else 'b18'
+            if code == 'b12' and short.endswith(' e'):
+                code = 'e12'
+        else:
+            code = TRAM.get(short, 't')
+        codes[r['vehicle_class_id']] = code
+    return {r['trip_id']: codes[r['vehicle_class_id']] for r in rows(z, 'trips_ext.txt') if r.get('vehicle_class_id') in codes}
+
+
 SHARDS = 512  # przebiegi kursów dzielimy na pliki, telefon pobiera tylko potrzebny
 DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 TODAY = datetime.date.today()
@@ -82,6 +104,7 @@ def add_feed(z, p, out):
     lines = {r['route_id']: (r.get('route_short_name') or r.get('route_long_name') or '?', r.get('route_long_name') or '')
              for r in rows(z, 'routes.txt')}
     service, shape_of = {}, {}
+    vehicle = vehicle_codes(z)
     for r in rows(z, 'trips.txt'):
         if r['service_id'] not in used:
             continue  # kurs nie jedzie w najbliższych tygodniach
@@ -93,7 +116,7 @@ def add_feed(z, p, out):
         # kursy o tym samym kształcie trasy trafiają do jednego pliku
         shape = f"{p}_{r['shape_id']}" if r.get('shape_id') else ''
         shard = zlib.crc32((shape or f"{p}_{r['route_id']}").encode()) % SHARDS
-        out['trips'][f"{p}_{r['trip_id']}"] = [line, out['head_ids'][head], shard]
+        out['trips'][f"{p}_{r['trip_id']}"] = [line, out['head_ids'][head], shard] + ([vehicle[r['trip_id']]] if r['trip_id'] in vehicle else [])
         shape_of[r['trip_id']] = shape
         service[r['trip_id']] = f"{p}_{r['service_id']}"
 
