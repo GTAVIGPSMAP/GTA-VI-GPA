@@ -24,3 +24,8 @@ export function createWidths({base,fetchJson,cache=null,version=''}){
 }
 /** Czy zmierzona szerokość pasuje do drogi: na głównej musi zgadzać się z liczbą pasów, na osiedlowej wolno jej być wąską. */
 export const fitsRoad=(real,{main,lanes,tagged})=>main?real>=2.4*lanes&&real<=Math.max(8,lanes*(tagged?5.5:6)):real>=2&&real<=14;
+/** Wysokość płotu, muru albo żywopłotu w metrach. Wpis bez jednostki powyżej rozsądnej granicy to centymetry („80” = 0,8 m), a bzdury odpadają (0). */
+export function barrierHeight(text,max){
+  const v=parseFloat(String(text??'').replace(',','.')),m=/cm\s*$/i.test(text??'')?v/100:v>max&&v>=20?v/100:v;
+  return m>0&&m<=max?m:0;
+}

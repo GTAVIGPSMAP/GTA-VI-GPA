@@ -557,3 +557,9 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Detale: `scripts/detale.py` + workflow „Detale miast” → gałąź `polska-detale` (z14, ok. 1,2 mln obiektów z OpenStreetMap). `details.js` rysuje kształt typowy dla rodzaju (`monumentShape`, `toyOf`), miejsce jest z mapy. Gdy mapa nie zna urządzeń placu zabaw, stoi zwykły zestaw. W widoku zimowym fontanny są bez strumieni.
 - Kamera: `city.hides` sprawdza, czy budynek zasłania auto; kamera unosi się do 40° (`camClear`).
 - `guarded` nie przyjmuje odcinków krótszych niż 1 m: na Starym Mieście w Warszawie przerywało to budowę okolicy. Przed wydaniem warto budować 40 miejsc w Polsce, nie tylko Śląsk.
+
+## v125
+
+- `barrierHeight` (`widths.js`): wysokość płotu, muru i żywopłotu bez jednostki powyżej granicy to centymetry. Żywopłot przy Szpitalnej w Knurowie miał w mapie „80” i stał na 80 m.
+- Kamera unosi się także wtedy, gdy budynek zasłania miejsce 5 m obok auta.
+- `scripts/szerokosci.py` czyta plik złożony z paczek powiatów (`unit` w nagłówku).

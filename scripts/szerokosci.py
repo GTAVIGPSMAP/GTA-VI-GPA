@@ -10,8 +10,13 @@ SKIP={'footway','path','cycleway','steps','pedestrian','bridleway','corridor','c
 def surface(m):
     m=m.lower()
     return 1 if 'bitum' in m else 2 if 'prefabryk' in m else 3 if 'kamienna' in m or 'bruk' in m or 'klinkier' in m else 4 if m=='beton' else 5 if 'płyty' in m else 6 if 'żwir' in m or 'tłucze' in m else 0
-def read(path):
-    d=gzip.open(path).read();assert d[:4]==b'SZE1';n=struct.unpack_from('<I',d,4)[0];j=json.loads(d[8:8+n]);o=8+n;end=len(d)
+def read(path): # plik może być zlepkiem paczek gzip, po jednej na powiat; „unit” to jednostka współrzędnych w metrach
+    import zlib
+    raw=open(path,'rb').read()
+    while raw:
+        z=zlib.decompressobj(31);d=z.decompress(raw);raw=z.unused_data;yield from one(d)
+def one(d):
+    assert d[:4]==b'SZE1';n=struct.unpack_from('<I',d,4)[0];j=json.loads(d[8:8+n]);o=8+n;end=len(d);unit=j.get('unit',.1)
     def g():
         nonlocal o;v=s=0
         while True:
@@ -20,9 +25,9 @@ def read(path):
     A=B=0
     while o<end:
         w=g()
-        if not w:A+=g();B+=g();continue # koniec powiatu: powrót do zera
+        if not w:A+=g();B+=g();continue # koniec powiatu w starszym pliku: powrót do zera
         m,l,k=g(),g(),g();P=[]
-        for _ in range(k):A+=g();B+=g();P.append((A/10,B/10))
+        for _ in range(k):A+=g();B+=g();P.append((A*unit,B*unit))
         yield w,surface(j['mats'][m]),l,P
 def xy(lon,lat):return lon*KX,lat*KY
 def index(path):

@@ -1,39 +1,39 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=124';
-import {offset as offsetOf} from './roadgeom.js?v=124';
-import {laneInfo} from './lanes.js?v=124';
-import {arrowShape,arrowSpots} from './arrows.js?v=124';
-import {parseSign,mountSign} from './signs.js?v=124';
-import {section,shifted,widths} from './highway.js?v=124';
-import {fitsRoad} from './widths.js?v=124';
-import {drawDetails} from './details.js?v=124';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=124';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=124';
-import {CONFIG} from './config.js?v=124';
-import {verifyBuilding} from './buildings/verify.js?v=124';
-import {shapeRoof,eavesOf} from './rooftops.js?v=124';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=124';
-import {isTile,tileColour} from './roofcolor.js?v=124';
-import {pitchedRoof,inset} from './roofs.js?v=124';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=124';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=124';
-import {osmBuildings} from './buildings/providers/osm.js?v=124';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=125';
+import {offset as offsetOf} from './roadgeom.js?v=125';
+import {laneInfo} from './lanes.js?v=125';
+import {arrowShape,arrowSpots} from './arrows.js?v=125';
+import {parseSign,mountSign} from './signs.js?v=125';
+import {section,shifted,widths} from './highway.js?v=125';
+import {fitsRoad,barrierHeight} from './widths.js?v=125';
+import {drawDetails} from './details.js?v=125';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=125';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=125';
+import {CONFIG} from './config.js?v=125';
+import {verifyBuilding} from './buildings/verify.js?v=125';
+import {shapeRoof,eavesOf} from './rooftops.js?v=125';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=125';
+import {isTile,tileColour} from './roofcolor.js?v=125';
+import {pitchedRoof,inset} from './roofs.js?v=125';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=125';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=125';
+import {osmBuildings} from './buildings/providers/osm.js?v=125';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=124';
-import {splitMesh} from './sectors.js?v=124';
-import {thin,guessShape} from './realtrees.js?v=124';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=124';
-import {plant} from './woods.js?v=124';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=124';
-import {LIGHT} from './atmosphere.js?v=124';
-import {createClock} from './clock.js?v=124';
-import {districtSteps} from './districts.js?v=124';
-import * as lm from './landmarks.js?v=124';
-import {wallColourOf} from './wallcolors.js?v=124';
-import {churchPlan,isChurch,inscribed} from './church.js?v=124';
-import {brandOf,isShop} from './brands.js?v=124';
-import {makeCars} from './traffic.js?v=124';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=125';
+import {splitMesh} from './sectors.js?v=125';
+import {thin,guessShape} from './realtrees.js?v=125';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=125';
+import {plant} from './woods.js?v=125';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=125';
+import {LIGHT} from './atmosphere.js?v=125';
+import {createClock} from './clock.js?v=125';
+import {districtSteps} from './districts.js?v=125';
+import * as lm from './landmarks.js?v=125';
+import {wallColourOf} from './wallcolors.js?v=125';
+import {churchPlan,isChurch,inscribed} from './church.js?v=125';
+import {brandOf,isShop} from './brands.js?v=125';
+import {makeCars} from './traffic.js?v=125';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -1434,7 +1434,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       for(const d of [1,-1]){const du=[u[0]*d,u[1]*d];signAt([p[0]-du[0]*2,p[1]-du[1]*2],du,road.w/2,crossingTex(),'x'+d,25,.75)}
     }
     if(e.type==='way'&&(t.barrier==='noise_barrier'||t.wall==='noise_barrier')&&e.geometry){ // ekran akustyczny
-      const pts=e.geometry.map(q=>XZ(q.lon,q.lat)),H=clamp(parseFloat(t.height)||4,1.5,8);
+      const pts=e.geometry.map(q=>XZ(q.lon,q.lat)),H=clamp(barrierHeight(t.height,12)||4,1.5,8);
       for(let i=1;i<pts.length;i++){
         const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5||Math.min(Math.hypot(...a),Math.hypot(...b))>380)continue;
         const u=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=look.noise?Math.max(1,Math.round(l/4)):Math.max(1,Math.round(l/24));
@@ -1450,7 +1450,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
       continue;
     }
     if(e.type==='way'&&/^(kerb|hedge|wall|retaining_wall)$/.test(t.barrier)&&e.geometry){
-      const pts=e.geometry.map(q=>XZ(q.lon,q.lat)),real=parseFloat(t.height),[wide,high,col]=t.barrier==='kerb'?[.2,t.kerb==='flush'?.03:t.kerb==='lowered'?.05:.13,'#b9b6af']:t.barrier==='hedge'?[.8,real||1.2,'#4b5e38']:[.3,real||1.8,'#8f8b83'];
+      const pts=e.geometry.map(q=>XZ(q.lon,q.lat)),real=barrierHeight(t.height,t.barrier==='hedge'?6:12),[wide,high,col]=t.barrier==='kerb'?[.2,t.kerb==='flush'?.03:t.kerb==='lowered'?.05:.13,'#b9b6af']:t.barrier==='hedge'?[.8,real||1.2,'#4b5e38']:[.3,real||1.8,'#8f8b83'];
       for(let i=1;i<pts.length;i++){
         const a=pts[i-1],b=pts[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.15||Math.hypot(...a)>300||t.barrier!=='kerb'&&blocks([(a[0]+b[0])/2,(a[1]+b[1])/2])||t.barrier==='kerb'&&blocks([(a[0]+b[0])/2,(a[1]+b[1])/2],1))continue;if(++step%30===0)yield;
         solid.box((a[0]+b[0])/2,(a[1]+b[1])/2,[(b[0]-a[0])/l,(b[1]-a[1])/l],l+wide*.5,wide,0,high,col);
