@@ -13,3 +13,11 @@ export function blendView(from,to,t){
   const k=ease(t),turn=((to.bearing-from.bearing)%360+540)%360-180;
   return {center:[mix(from.center[0],to.center[0],k),mix(from.center[1],to.center[1],k)],zoom:mix(from.zoom,to.zoom,k),pitch:mix(from.pitch,to.pitch,k),bearing:from.bearing+turn*k};
 }
+/**
+ * Najdalej ile metrów przed auto może patrzeć kamera, żeby auto nie zjechało poniżej low (część wysokości ekranu).
+ * centre: gdzie na ekranie (0–1) leży środek kadru. Kąt widzenia Mapboxa: tg połowy = 1/3, więc kamera stoi 1,5 wysokości ekranu od środka.
+ */
+export function aheadLimit({zoom,pitch,height,lat,centre,low=.82}){
+  const D=height*1.5,p=pitch*Math.PI/180,Y=Math.max(0,low-centre)*height,px=Y*D/(D*Math.cos(p)+Y*Math.sin(p));
+  return px*40075016.686*Math.cos(lat*Math.PI/180)/(512*2**zoom);
+}

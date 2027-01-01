@@ -2,8 +2,8 @@
 // Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie; do tego warstwy dachów i witryna.
 // Kanały: R jasność (albedo i zapieczone cienie), G maska ściany, B maska szyby, reszta = stolarka i detale,
 // A = emisja okna (firanki i światło w środku). Z masek shader bierze szorstkość: szyba gładka, tynk matowy.
-import {SUN} from './sun.js?v=114';
-import {MATS,MAT} from './materials.js?v=114';
+import {SUN} from './sun.js?v=115';
+import {MATS,MAT} from './materials.js?v=115';
 import * as THREE from 'three';
 const W=512,H=128,BAYS=4,PX=W/BAYS;      // układ rysowania
 const TW=768,TH=256;                     // rozmiar warstwy w pikselach
@@ -220,7 +220,7 @@ export function facadeMaterial(haze){
         float kind=floor(layer/3.0),sd=floor(vInfo.y+.5);bool roof=layer>${SHOP}.5&&layer<${SHOP+2}.5,tile=layer>${SHOP}.5&&layer<${SHOP+1}.5;
         bool brick=kind<.5||layer>${SHOP+3}.5||(kind<1.5&&vWall.r>3.0*vWall.b&&vWall.r>1.9*vWall.g);
         vec4 m;vec3 mortar=vec3(0.0);
-        if(tile){m=mat(${MAT.dach}.0,vMet,vec2(3.3,3.9));light=mix(light,.80*(.55+.62*m.w),matsOn);}
+        if(tile){m=mat(${MAT.dach}.0,vMet,vec2(3.3,3.9));light=mix(light,.80*(.70+.36*m.w),matsOn);}
         else if(roof)m=mat(${MAT.beton}.0,vMet,vec2(4.0,2.0));
         else if(brick){m=mat(sd<500.0?${MAT.cegla}.0:${MAT.cegla2}.0,vMet,sd<500.0?vec2(1.25):vec2(1.85));mortar=vec3(1.0-smoothstep(.18,.42,m.w))*matsOn*wall;}
         else if(kind==${NAMES.indexOf('plyta')}.0||kind==${NAMES.indexOf('hala')}.0||kind==${NAMES.indexOf('market')}.0)m=mat(${MAT.beton}.0,vMet,vec2(3.2,1.6));

@@ -1,33 +1,34 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=114';
-import {offset as offsetOf} from './roadgeom.js?v=114';
-import {laneInfo} from './lanes.js?v=114';
-import {arrowShape,arrowSpots} from './arrows.js?v=114';
-import {parseSign,mountSign} from './signs.js?v=114';
-import {section,shifted,widths} from './highway.js?v=114';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=114';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=114';
-import {CONFIG} from './config.js?v=114';
-import {verifyBuilding} from './buildings/verify.js?v=114';
-import {pitchedRoof,inset} from './roofs.js?v=114';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=114';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=114';
-import {osmBuildings} from './buildings/providers/osm.js?v=114';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=115';
+import {offset as offsetOf} from './roadgeom.js?v=115';
+import {laneInfo} from './lanes.js?v=115';
+import {arrowShape,arrowSpots} from './arrows.js?v=115';
+import {parseSign,mountSign} from './signs.js?v=115';
+import {section,shifted,widths} from './highway.js?v=115';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=115';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=115';
+import {CONFIG} from './config.js?v=115';
+import {verifyBuilding} from './buildings/verify.js?v=115';
+import {isTile,tileColour} from './roofcolor.js?v=115';
+import {pitchedRoof,inset} from './roofs.js?v=115';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=115';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=115';
+import {osmBuildings} from './buildings/providers/osm.js?v=115';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=114';
-import {splitMesh} from './sectors.js?v=114';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=114';
-import {plant} from './woods.js?v=114';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=114';
-import {LIGHT} from './atmosphere.js?v=114';
-import {createClock} from './clock.js?v=114';
-import {districtSteps} from './districts.js?v=114';
-import * as lm from './landmarks.js?v=114';
-import {wallColourOf} from './wallcolors.js?v=114';
-import {churchPlan,isChurch,inscribed} from './church.js?v=114';
-import {brandOf,isShop} from './brands.js?v=114';
-import {makeCars} from './traffic.js?v=114';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=115';
+import {splitMesh} from './sectors.js?v=115';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=115';
+import {plant} from './woods.js?v=115';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=115';
+import {LIGHT} from './atmosphere.js?v=115';
+import {createClock} from './clock.js?v=115';
+import {districtSteps} from './districts.js?v=115';
+import * as lm from './landmarks.js?v=115';
+import {wallColourOf} from './wallcolors.js?v=115';
+import {churchPlan,isChurch,inscribed} from './church.js?v=115';
+import {brandOf,isShop} from './brands.js?v=115';
+import {makeCars} from './traffic.js?v=115';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -833,14 +834,15 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     if(!look.facades){ // FREE: czysta bryła we właściwej wysokości i neutralnym kolorze, bez tekstur
       solid.prism(h.p,0,h.h+.5,h.colour||PLAIN_WALL[style]||'#cbc6bc',look.roofs?h.roofColour||'#77716b':'#8b867f');continue;
     }
-    const S=STYLES[style],v=Math.floor(r*997)%S.walls.length,rough=h.h+.7,roof=h.roofColour||S.roofs[Math.floor(r*613)%S.roofs.length];
+    const S=STYLES[style],v=Math.floor(r*997)%S.walls.length,rough=h.h+.7,roof=h.roofColour?isTile(h.roofColour)&&!h.look?tileColour(h.roofColour):h.roofColour:S.roofs[Math.floor(r*613)%S.roofs.length];
     const o=h.o;
     // „kostka”: kwadratowy dom z płaskim dachem, częsty w polskich miastach
     const cube=h.look?.flat||!strict&&style==='domek'&&o&&o.len/o.wid<1.25&&h.a>=70&&!h.tags?.['roof:shape']&&r2<.2;
-    const shape=h.tags?.['roof:shape']||'',flat=cube||shape==='flat'&&style!=='kolonia'||!o||!/familok|cegla|domek|kamienica|kolonia/.test(style)&&!/gabled|hipped|pyramidal|half-hipped|gambrel|mansard/.test(shape)||h.a>2600;
+    const tiled=!h.look&&isTile(h.roofColour);
+    const shape=h.tags?.['roof:shape']||'',flat=cube||shape==='flat'&&style!=='kolonia'||!o||!/familok|cegla|domek|kamienica|kolonia/.test(style)&&!/gabled|hipped|pyramidal|half-hipped|gambrel|mansard/.test(shape)&&!(tiled&&!shape&&!h.livery)||h.a>2600;
     const far=Math.hypot(...h.c)>LOD.roofs;
     // bryłę dachu liczymy od zera, potem podnosimy na wysokość okapu
-    const slope={y:0,pitch:style==='kolonia'?.86:/familok|cegla/.test(style)?(rough<7.5?.92:.66):style==='kamienica'?.55:.74,hip:/hipped|pyramidal|mansard/.test(shape)||!shape&&style==='domek'&&(o.len/o.wid<1.35||r<.3)||style==='kamienica'&&r<.4,over:style==='kamienica'?.3:.45,simple:far},long=flat?null:edges(h.p).sort((a,b)=>b.l-a.l)[0],along=long&&[(long.b[0]-long.a[0])/long.l,(long.b[1]-long.a[1])/long.l]; // przy długich domach oś z najdłuższej ściany jest dokładniejsza niż z obrysu
+    const slope={y:0,pitch:style==='kolonia'?.86:/familok|cegla/.test(style)?(rough<7.5?.92:.66):style==='kamienica'?.55:tiled&&style!=='domek'?.6:.74,hip:tiled&&!/familok|cegla|domek|kamienica|kolonia/.test(style)||/hipped|pyramidal|mansard/.test(shape)||!shape&&style==='domek'&&(o.len/o.wid<1.35||r<.3)||style==='kamienica'&&r<.4,over:style==='kamienica'?.3:.45,simple:far},long=flat?null:edges(h.p).sort((a,b)=>b.l-a.l)[0],along=long&&[(long.b[0]-long.a[0])/long.l,(long.b[1]-long.a[1])/long.l]; // przy długich domach oś z najdłuższej ściany jest dokładniejsza niż z obrysu
     const most=()=>{const R=along&&inscribed(h.p,along);return R&&R.a>h.a*.78&&R.wide>=5&&R.wide<=17?pitchedRoof(orient(R.ring),along,slope):null};
     const roofing=flat?null:pitchedRoof(h.p,o.u,slope)||pitchedRoof(h.p,along,slope)||most()
       ||(!flat&&h.a/o.size>=.68&&o.wid<=18?pitchedRoof(boxOf(o),o.u,{y:0,pitch:.6,over:.4}):null);

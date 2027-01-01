@@ -507,3 +507,8 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - `city.js`: balkony narysowane na elewacji stoją teraz przed ścianą (`BALCONY`, do `lod.balconies` metrów, najwyżej 1600). Ich układ jest typowy dla rodzaju budynku, nie zmierzony.
 - `surface.js`: kruszywo ze zdjęcia, zalane smołą pęknięcia; bruk tylko przy `surface=sett|cobblestone`. Studzienek nie dodajemy, bo nie ma ich w danych.
 - v114: gładkie ściany biorą z atlasu czyste miejsce tynku (`v0`), a nie dolną krawędź z gzymsem, która dawała metaliczny połysk.
+
+## v115: kamera na rondzie i dachy z dachówki
+
+- `aheadLimit` (`camera.js`): kamera patrzy przed auto najdalej tyle, żeby auto zostało powyżej 82% wysokości ekranu. Wcześniej widok skrzyżowania (niższe pochylenie i +12 m wyprzedzenia) wyrzucał auto pod dolną krawędź.
+- `isTile` (`roofcolor.js`): gdy ortofotomapa pokazuje czerwoną dachówkę, budynek w stylu z płaskim dachem dostaje dach spadzisty. `tileColour` przywraca dachówce głębszy kolor, bo zdjęcie jest prześwietlone.

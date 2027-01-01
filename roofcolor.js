@@ -17,6 +17,16 @@ export function colourIn(data,w,h,ring){
   const c=[0,1,2].map(k=>mid.reduce((s,p)=>s+p[k],0)/mid.length),lum=c[0]*.3+c[1]*.59+c[2]*.11,k=Math.max(48,Math.min(222,lum*1.08))/(lum||1);
   return '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v*k))).toString(16).padStart(2,'0')).join('');
 }
+/** Czy kolor dachu na zdjęciu to czerwona dachówka. Takiego dachu nie ma na płaskim stropie, więc budynek dostaje spadzisty. */
+export function isTile(hex){
+  const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex||'');if(!m)return false;const [r,g,b]=m.slice(1).map(v=>parseInt(v,16));
+  return r>95&&r>g*1.32&&r>b*1.42&&g>=b*.86;
+}
+/** Zdjęcie lotnicze jest prześwietlone słońcem: dachówka wychodzi różowa. Przywracamy jej głębszy kolor. */
+export function tileColour(hex){
+  const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),l=c[0]*.3+c[1]*.59+c[2]*.11,k=Math.min(1,104/l);
+  return '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,(l+(v-l)*1.28)*k))).toString(16).padStart(2,'0')).join('');
+}
 /** Prostokąt okolicy w EPSG:3857: r metrów w terenie na każdą stronę. */
 export function frame(origin,r){const [x,y]=merc(origin),m=r/Math.cos(origin[1]*D);return [x-m,y-m,x+m,y+m]}
 export const toPixels=(ring,[x0,y0,x1,y1],size)=>ring.map(p=>{const [x,y]=merc(p);return [(x-x0)/(x1-x0)*size,(y1-y)/(y1-y0)*size]});
