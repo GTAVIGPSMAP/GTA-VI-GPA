@@ -1,15 +1,15 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=131';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=131';
-import {getJson} from './buildings/net.js?v=131';
-import {roofColours,roofKey} from './roofcolor.js?v=131';
-import {createRealTrees} from './realtrees.js?v=131';
-import {createRooftops} from './rooftops.js?v=131';
-import {createWidths} from './widths.js?v=131';
-import {createDetails} from './details.js?v=131';
-import {createRegions,createPacks,packDb} from './regions.js?v=131';
-import {CONFIG} from './config.js?v=131';
+import {createCache} from './buildings/cache.js?v=132';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=132';
+import {getJson} from './buildings/net.js?v=132';
+import {roofColours,roofKey} from './roofcolor.js?v=132';
+import {createRealTrees} from './realtrees.js?v=132';
+import {createRooftops} from './rooftops.js?v=132';
+import {createWidths} from './widths.js?v=132';
+import {createDetails} from './details.js?v=132';
+import {createRegions,createPacks,packDb} from './regions.js?v=132';
+import {CONFIG} from './config.js?v=132';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
