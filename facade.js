@@ -2,8 +2,8 @@
 // Każda ściana ma trzy sekcje: parter, piętra, zwieńczenie; do tego warstwy dachów i witryna.
 // Kanały: R jasność (albedo i zapieczone cienie), G maska ściany, B maska szyby, reszta = stolarka i detale,
 // A = emisja okna (firanki i światło w środku). Z masek shader bierze szorstkość: szyba gładka, tynk matowy.
-import {SUN} from './sun.js?v=112';
-import {MATS,MAT} from './materials.js?v=112';
+import {SUN} from './sun.js?v=113';
+import {MATS,MAT} from './materials.js?v=113';
 import * as THREE from 'three';
 const W=512,H=128,BAYS=4,PX=W/BAYS;      // układ rysowania
 const TW=768,TH=256;                     // rozmiar warstwy w pikselach
@@ -206,7 +206,7 @@ export function facadeMaterial(haze){
         vec3 T=(px*my.y-py*mx.y)*sg,B=(py*mx.x-px*my.x)*sg;T/=max(length(T),1e-6);B/=max(length(B),1e-6);
         vec4 t=texture(atlas,vec3(vUv,layer));
         float reveal=0.0;
-        if(near>.01&&layer<${SHOP}.5&&t.g<.5){ // okno leży 18 cm za licem ściany: z boku widać glif
+        if(near>.01&&layer<${SHOP}.5&&t.g<.5&&vInfo.w<1.0005){ // (balustrada balkonu, mnożnik 1,001, zostaje płaska) okno leży 18 cm za licem ściany: z boku widać glif
           vec2 perM=vec2(length(vec2(dFdx(vUv.x),dFdy(vUv.x)))/max(length(vec2(mx.x,my.x)),1e-5),length(vec2(dFdx(vUv.y),dFdy(vUv.y)))/max(length(vec2(mx.y,my.y)),1e-5));
           vec2 deep=vec2(dot(view,T),dot(view,B))/max(.28,dot(view,n))*.18*near*perM;
           vec4 t2=textureGrad(atlas,vec3(vUv-deep,layer),dFdx(vUv),dFdy(vUv));reveal=smoothstep(.45,.75,t2.g);t=mix(t2,vec4(.60,1.0,0.0,0.0),reveal);
@@ -240,7 +240,7 @@ export function facadeMaterial(haze){
         // szyba: gładka, odbija niebo tym mocniej, im bardziej z boku patrzymy
         float fres=.06+.6*pow(1.0-max(0.0,dot(n,view)),4.0);
         vec2 pane=floor(vec2(vUv.x*8.0,vUv.y));vec3 gn=normalize(n+T*(h2(pane+sd)-.5)*.05+B*(h2(pane.yx+sd*1.7)-.5)*.035); // każda szyba wisi odrobinę inaczej
-        vec3 rv=reflect(-view,gn);float az=atan(rv.z,rv.x),hill=.07+.16*noise(vec2(az*9.0,3.0))+.07*noise(vec2(az*31.0,8.0)),up=smoothstep(hill-.015,hill+.02,rv.y);
+        vec3 rv=reflect(-view,gn);float az=atan(rv.z,rv.x),hill=.07+.16*noise(vec2(az*9.0,3.0))+.07*noise(vec2(az*31.0,8.0)),up=smoothstep(hill-.05,hill+.06,rv.y);
         vec3 over=mix(hazeColor,sky*.95,smoothstep(.05,.6,rv.y)),mirror=mix(over*.30,over,up);mirror=mix(mirror,vec3(dot(mirror,vec3(.33))),night*.7); // niebo, a niżej ciemny zarys zabudowy po drugiej stronie
         vec3 inside=vec3(.014,.018,.022)+vec3(.30,.29,.27)*t.a*t.a*step(.35,h2(floor(vec2(vUv.x*4.0,vUv.y))+sd*.37))*.55; // firanki widoczne za dnia
         c+=glass*(inside*lit*(1.0-fres)+mirror*(fres*1.3+.36*light)*(1.0-.86*night));
@@ -271,7 +271,7 @@ export function facadeMesh(){
     // wycinek rysunku elewacji wysunięty przed ścianę (balustrada balkonu)
     panel(a,b,y0,y1,u0,u1,v0,v1,layer,W_,T,seed,lit){
       const m=Math.hypot(b[0]-a[0],b[1]-a[1]);
-      for(const [p,y,s,t,k] of [[a,y0,u0,v0,0],[b,y0,u1,v0,m],[b,y1,u1,v1,m],[a,y0,u0,v0,0],[b,y1,u1,v1,m],[a,y1,u0,v1,0]]){pos.push(p[0],y,p[1]);met.push(k,y);uv.push(s,t);wall.push(W_.r,W_.g,W_.b);trim.push(T.r,T.g,T.b);info.push(layer,seed,lit,1)}
+      for(const [p,y,s,t,k] of [[a,y0,u0,v0,0],[b,y0,u1,v0,m],[b,y1,u1,v1,m],[a,y0,u0,v0,0],[b,y1,u1,v1,m],[a,y1,u0,v1,0]]){pos.push(p[0],y,p[1]);met.push(k,y);uv.push(s,t);wall.push(W_.r,W_.g,W_.b);trim.push(T.r,T.g,T.b);info.push(layer,seed,lit,1.001)}
     },
     // połać albo dowolny wielokąt wypukły: p [[x,y,z]...], uv w jednostkach tekstury
     face(p,st,layer,W_,seed=0,shade=1){

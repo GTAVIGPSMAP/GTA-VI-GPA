@@ -1,33 +1,33 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=112';
-import {offset as offsetOf} from './roadgeom.js?v=112';
-import {laneInfo} from './lanes.js?v=112';
-import {arrowShape,arrowSpots} from './arrows.js?v=112';
-import {parseSign,mountSign} from './signs.js?v=112';
-import {section,shifted,widths} from './highway.js?v=112';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=112';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=112';
-import {CONFIG} from './config.js?v=112';
-import {verifyBuilding} from './buildings/verify.js?v=112';
-import {pitchedRoof,inset} from './roofs.js?v=112';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=112';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=112';
-import {osmBuildings} from './buildings/providers/osm.js?v=112';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=113';
+import {offset as offsetOf} from './roadgeom.js?v=113';
+import {laneInfo} from './lanes.js?v=113';
+import {arrowShape,arrowSpots} from './arrows.js?v=113';
+import {parseSign,mountSign} from './signs.js?v=113';
+import {section,shifted,widths} from './highway.js?v=113';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=113';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=113';
+import {CONFIG} from './config.js?v=113';
+import {verifyBuilding} from './buildings/verify.js?v=113';
+import {pitchedRoof,inset} from './roofs.js?v=113';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=113';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=113';
+import {osmBuildings} from './buildings/providers/osm.js?v=113';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=112';
-import {splitMesh} from './sectors.js?v=112';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=112';
-import {plant} from './woods.js?v=112';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=112';
-import {LIGHT} from './atmosphere.js?v=112';
-import {createClock} from './clock.js?v=112';
-import {districtSteps} from './districts.js?v=112';
-import * as lm from './landmarks.js?v=112';
-import {wallColourOf} from './wallcolors.js?v=112';
-import {churchPlan,isChurch,inscribed} from './church.js?v=112';
-import {brandOf,isShop} from './brands.js?v=112';
-import {makeCars} from './traffic.js?v=112';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=113';
+import {splitMesh} from './sectors.js?v=113';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=113';
+import {plant} from './woods.js?v=113';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=113';
+import {LIGHT} from './atmosphere.js?v=113';
+import {createClock} from './clock.js?v=113';
+import {districtSteps} from './districts.js?v=113';
+import * as lm from './landmarks.js?v=113';
+import {wallColourOf} from './wallcolors.js?v=113';
+import {churchPlan,isChurch,inscribed} from './church.js?v=113';
+import {brandOf,isShop} from './brands.js?v=113';
+import {makeCars} from './traffic.js?v=113';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -725,7 +725,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   /* budynki: elewacja i dach zależnie od rodzaju */
   const facades=facadeMesh(),wallColour=new THREE.Color(),trimColour=new THREE.Color(),shopTrim=new THREE.Color('#2f3338');
   // gdzie na rysunku piętra jest balustrada (piksele przęsła 128×128) i jak daleko wystaje w metrach
-  const BALCONY={nowe:{odd:0,x:[8,120],y:[76,121],out:1.15},plyta:{odd:1,x:[4,124],y:[84,120],out:.55},blok:{odd:1,x:[6,122],y:[86,120],out:.55}},slab=new THREE.Color();let balconies=0;
+  const BALCONY={nowe:{odd:0,x:[10.5,117.5],y:[77,120.5],out:1.15},plyta:{odd:1,x:[5,123],y:[84.5,119.5],out:.55},blok:{odd:1,x:[7,121],y:[86.5,119.5],out:.55}},slab=new THREE.Color();let balconies=0;
   function addWalls(h,style,H,v){
     const near2=Math.hypot(...h.c)<LOD.balconies&&h.windows!==false;
     const S=STYLES[style],ring=orient(h.p),seed=Math.round(spot(...h.c)*997),part=sections(H,style,style==='sport'?0:h.levels);
