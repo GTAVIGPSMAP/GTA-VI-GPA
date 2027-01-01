@@ -1,11 +1,11 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
-import {icon} from './icons.js?v=135';
+import {icon} from './icons.js?v=136';
 const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=135';
-import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=135';
-import {sunVector} from './sun.js?v=135';
+import {CONFIG} from './config.js?v=136';
+import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=136';
+import {sunVector} from './sun.js?v=136';
 const DATA=CONFIG.services.buses;
 export const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;
@@ -466,7 +466,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
       }
       ride={...r,trip:d.trip,line,head,base,delay:d.delay??null,seq0:d.seq===undefined||here<0?0:d.seq-here,here,mesh:model(d.trip),rail:rail(d.trip),tag:tag(line,train,()=>{following=true;follow();banner()})};
       ride.tag.getElement().classList.add('mine');
-      drawRide(r.points);pickStops();following=true;follow();close();timers();banner();say('Trasa kursu '+line);
+      drawRide(r.points);leave=null;pickStops();following=true;follow();close();timers();banner();say('Trasa kursu '+line);
       if(!liveBus())refresh();
     }catch(e){console.warn('[kurs]',e);say('Nie udało się pokazać tego kursu')}
   }
@@ -483,7 +483,7 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   const timers=()=>{clearInterval(ticker);ticker=setInterval(banner,1000)};
   function banner(){
     const box=$('ride');box.hidden=!ride;document.body.classList.toggle('riding',following&&!!ride);if(!ride)return;
-    remind();const spot=schedulePosition(),delay=delayNow(),live=liveBus();
+    remind();pickStops();const spot=schedulePosition(),delay=delayNow(),live=liveBus();
     const hhmm=m=>new Date(ride.base+m*60000+(delay||0)*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
     const late=delay===null?'wg rozkładu':Math.abs(delay)<60?'na czas':Math.round(Math.abs(delay)/60)+(delay>0?' min spóźnienia':' min przed czasem');
     const toMe=ride.here<0?-1:Math.round((ride.base+ride.mins[ride.here]*60000+(delay||0)*1000-Date.now())/60000);
@@ -497,17 +497,19 @@ export function initBus({transit,map,say,getPos,getRenderer,follow,release,walkT
   let leave=null;
   const where2=()=>{const b=liveBus();return b?.d?b.d[0]+(b.d[1]-b.d[0])*progress(b,performance.now()):schedulePosition().d};
   function pickStops(){
-    const s=$('rideStop'),d=schedulePosition().d;s.textContent='';leave=null;$('rideGet').classList.remove('on');
-    s.append(new Option('Bez przypomnienia',''));ride.names.forEach((n,i)=>{if(i&&ride.at[i]>d+70)s.append(new Option('Wysiadam: '+n,i))});s.value='';
+    // lista na bieżąco gubi przystanki, które pojazd już minął (także gdy jedzie przed czasem)
+    const s=$('rideStop'),d=where2(),first=ride.at.findIndex((a,i)=>i&&a>d+70);if(leave||document.activeElement===s||s.dataset.at===ride.trip+first)return;
+    s.dataset.at=ride.trip+first;s.textContent='';$('rideGet').classList.remove('on');
+    s.append(new Option('Bez przypomnienia',''));ride.names.forEach((n,i)=>{if(i&&ride.at[i]>d+70&&!/^granica /i.test(n))s.append(new Option('Wysiadam: '+n,i))});s.value='';
   }
   $('rideStop').onchange=e=>{
     const i=e.target.value===''?-1:+e.target.value;leave=i<0||!ride?null:{i,said:''};$('rideGet').classList.toggle('on',!!leave);
-    if(leave)alarm(`Przypomnę przed przystankiem ${ride.names[i]}`);say(leave?'Nie wyłączaj ekranu, bo przypomnienie działa tylko w otwartej aplikacji':'Przypomnienie wyłączone');
+    if(leave)alarm(`Przypomnę przed przystankiem ${ride.names[i]}`);e.target.blur();say(leave?'Nie wyłączaj ekranu, bo przypomnienie działa tylko w otwartej aplikacji':'Przypomnienie wyłączone');
   };
   function remind(){
-    if(!leave||!ride)return;const w=alightAt(ride.at,leave.i,where2());if(!w||w===leave.said)return;leave.said=w;const n=ride.names[leave.i];
+    if(!leave||!ride)return;const w=alightAt(ride.at,leave.i,where2());if(!w||w===leave.said)return;const was=leave.said;leave.said=w;const n=ride.names[leave.i];
     if(w==='ready'){alarm(`Następny przystanek: ${n}. Przygotuj się do wyjścia.`);say('Zaraz wysiadasz: '+n,true)}
-    else{if(w==='now'){alarm(`${n}. Wysiadasz tutaj.`);say('Wysiadasz tutaj: '+n)}leave=null;$('rideStop').value='';$('rideGet').classList.remove('on')}
+    else{if(w==='now'){alarm(`${n}. Wysiadasz tutaj.`);say('Wysiadasz tutaj: '+n)}else if(was!=='now'){alarm(`Minęliśmy przystanek ${n}.`);say('Minęliśmy przystanek: '+n)}leave=null;$('rideStop').value='';$('rideGet').classList.remove('on')}
   }
   function endRide(){
     leave=null;
