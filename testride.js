@@ -23,4 +23,4 @@ export function testStep(speed,dt,{at,limits=[],steps=[],total=1e9,cap=null,fixe
 }
 
 /** Ile milisekund klatki przeznaczyć na budowanie miasta. behind: odległość auta od środka gotowego miasta. */
-export const buildShare=({frame,behind,turning,ms,turnMs,speed=0})=>Math.min(90,Math.max(turning&&behind<420?turnMs:speed>22?ms*1.7:ms,(frame||16)*(behind>420?.6:behind>330?.4:speed>22?.3:.12))); // na trasie szybkiego ruchu więcej, bo miasto kończy się po kilku sekundach
+export const buildShare=({frame,behind,turning,ms,turnMs,speed=0})=>Math.min(90,Math.max(turning&&behind<420?turnMs:speed>22?ms*1.7:ms,(frame||16)*(behind>420?.6:behind>330?.4:speed>22?.3:frame>60?.22:.12))); // na trasie szybkiego ruchu więcej, bo miasto kończy się po kilku sekundach

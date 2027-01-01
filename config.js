@@ -21,6 +21,7 @@ export const CONFIG={
   services:{
     tiles:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', // mapa na stronie „Przejazd na żywo”; przy dużym ruchu własne kafle
     overpass:['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'],
+    widths:'./dane/szerokosci',widthsVersion:'1', // szerokości jezdni z BDOT10k (scripts/szerokosci.py)
     regions:GH+'/polska-ulice', // własne kafle OSM (scripts/osm_kafle.py); w wydaniu własna domena, np. Cloudflare R2
     departures:GH+'/polska-rozklady', // odjazdy z całej Polski (scripts/rozklady.py)
     buses:GH+'/ztm-data/',

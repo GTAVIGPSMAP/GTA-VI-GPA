@@ -542,3 +542,10 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 - Próg przesunięcia miasta (190 m) musi być mniejszy od oczka siatki `areaOf` (ok. 220 m). Przy 330 m co drugie pole było pomijane i droga kończyła się przed autem. Test: `core/test/szybka-jazda.test.mjs`.
 - Powyżej 80 km/h: wyprzedzenie do 340 m, pobieranie bez czekania na zdjęcie dachów (`quick`), większy udział klatki na budowanie, prefetch co 150 m trasy razem z dachami i drzewami. Budowa rusza zaraz po pobraniu.
 - `ROADBED`: droga Mapboxa pod spodem ma w 3D kolor asfaltu zamiast brązu.
+
+## v123: prawdziwe szerokości i nawierzchnie jezdni
+
+- Źródło: BDOT10k (GUGiK), klasa `OT_SKJZ_L`: linie jezdni z szerokością i materiałem. Z paczek SHP 36 powiatów Śląska przeglądarka właściciela czyta zakresami HTTP tylko tę klasę (na karcie z domeny opendata.geoportal.gov.pl) i zapisuje jeden plik „SZE1” (8 MB).
+- `scripts/szerokosci.py` dopasowuje 349 tys. odcinków do dróg OSM: kierunek, odległość do 5 m, pokrycie co najmniej 60% długości, środkowa szerokość. Wynik: `dane/szerokosci/12/x/y.json` (`{id: dm*10+nawierzchnia}`). Dopasowane: 88% ulic osiedlowych, 96–97% dróg głównych; wobec `width` z OSM środkowa różnica 0,6 m.
+- `widths.js`: `applyWidths` dopisuje `width` i `surface` tylko tam, gdzie OSM ich nie ma. Łącznice autostrad zostają przy szerokości z przepisów. `fitsRoad` odrzuca wartość niezgodną z liczbą pasów.
+- `city.js`: uliczki z `paving_stones`/`sett` mają teksturę kostki (`cobbled`), a krążek asfaltu w węźle (`knot`) nie wystaje za krawędź węższej drogi.

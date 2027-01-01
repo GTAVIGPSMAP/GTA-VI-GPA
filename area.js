@@ -1,13 +1,14 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=122';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=122';
-import {getJson} from './buildings/net.js?v=122';
-import {roofColours,roofKey} from './roofcolor.js?v=122';
-import {createRealTrees} from './realtrees.js?v=122';
-import {createRooftops} from './rooftops.js?v=122';
-import {createRegions,createPacks,packDb} from './regions.js?v=122';
-import {CONFIG} from './config.js?v=122';
+import {createCache} from './buildings/cache.js?v=123';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=123';
+import {getJson} from './buildings/net.js?v=123';
+import {roofColours,roofKey} from './roofcolor.js?v=123';
+import {createRealTrees} from './realtrees.js?v=123';
+import {createRooftops} from './rooftops.js?v=123';
+import {createWidths} from './widths.js?v=123';
+import {createRegions,createPacks,packDb} from './regions.js?v=123';
+import {CONFIG} from './config.js?v=123';
 export const NEAR=620,FAR=1000,TALL=14;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -22,10 +23,11 @@ export function crop(buildings,[lon,lat]){
 /** Zwykłe budynki są już na liście; z OSM zostaje to, co ma własną rolę (sklep, kościół, szkoła...). */
 const PLAIN=/^(building|addr|roof|source|height|ref|name|note|start_date|wall)(:|_|$)/;
 export const slimElements=els=>els.filter(e=>!e.tags?.building||/^(church|chapel|hospital|roof)$/.test(e.tags.building)||Object.keys(e.tags).some(k=>!PLAIN.test(k)));
-export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6}),fetchText=getJson,providers,overpass=!CONFIG.release,regions=createRegions({edge:overpass,base:CONFIG.services.regions,cache,packs:globalThis.indexedDB?createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}):null,fetchJson:getJson}),rooftops,trees,photo=CONFIG.ground.orto&&typeof createImageBitmap==='function'?(o,list)=>roofColours(o,list,{url:CONFIG.ground.orto}):null}={}){
+export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.buildings.cacheMB*1e6}),fetchText=getJson,providers,overpass=!CONFIG.release,regions=createRegions({edge:overpass,base:CONFIG.services.regions,cache,packs:globalThis.indexedDB?createPacks({base:CONFIG.services.regions,db:packDb(),fetchJson:getJson}):null,fetchJson:getJson}),rooftops,trees,widths,photo=CONFIG.ground.orto&&typeof createImageBitmap==='function'?(o,list)=>roofColours(o,list,{url:CONFIG.ground.orto}):null}={}){
   const buildings=createBuildings({mode:sourceFromUrl(search),base:CONFIG.buildings.base,overture:CONFIG.buildings.overture,cache,providers});
   const tops=rooftops===undefined?createRooftops({base:CONFIG.buildings.roofs&&new URL(CONFIG.buildings.roofs,import.meta.url).href,version:CONFIG.buildings.roofsVersion,cache,fetchJson:getJson}):rooftops;
   const wood=trees===undefined?createRealTrees({base:CONFIG.buildings.trees&&new URL(CONFIG.buildings.trees,import.meta.url).href,version:CONFIG.buildings.treesVersion,cache,fetchJson:getJson}):trees;
+  const wide=widths===undefined?createWidths({base:CONFIG.services.widths&&new URL(CONFIG.services.widths,import.meta.url).href,version:CONFIG.services.widthsVersion,cache,fetchJson:getJson}):widths;
   return async({origin,query,server=0,only=false,roofs=true,quick=false})=>{ // quick: szybka jazda, droga musi być na czas, a dodatki tylko z pamięci
     // kolejność: własne kafle (także z paczki bez internetu), a publiczny Overpass wyłącznie w wersji testowej
     let own=null;try{own=await regions?.area(origin)}catch(e){if(!overpass)throw e}
@@ -43,7 +45,10 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
       if(only)throw e;missing='Overpass: '+e.message;
       try{return {data:(await old('osm6')).data,from:'cache (starsza wersja)'}}catch(x){return {data:'{"elements":[]}',from:'niedostępny'}}
     });
-    const elements=own||JSON.parse(data).elements||[],r=await buildings.load(origin,{elements,radius:600}),{near,far}=crop(r.buildings,origin);
+    const elements=own||JSON.parse(data).elements||[];
+    // szerokość jezdni musi być przed rysowaniem; gdy kafel się spóźnia, zostaje szerokość typowa dla rodzaju drogi
+    const wideN=wide?await Promise.race([wide(origin,elements).catch(()=>0),new Promise(f=>setTimeout(()=>f(0),quick?900:4000))]):0;
+    const r=await buildings.load(origin,{elements,radius:600}),{near,far}=crop(r.buildings,origin);
     if(missing&&!elements.length&&!near.length)throw Error(missing);
     // kolory dachów z ortofotomapy; zdjęcie nie może opóźnić miasta, więc najwyżej chwilę czekamy, a wynik i tak trafia do cache
     const woodJob=wood?Promise.race([wood(origin).catch(()=>null),new Promise(f=>setTimeout(()=>f(null),quick?900:7000))]):null; // zmierzone drzewa
@@ -54,6 +59,6 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
       late=await Promise.race([job.then(()=>false),new Promise(f=>setTimeout(()=>f(true),quick?250:only?2500:5000))]);if(late)note='doczytuję';
     }
     if(only)return {fresh:from==='sieć'}; // samo zapełnienie cache
-    return {elements:near.length?slimElements(elements):elements,prepared:{trees:await woodJob,buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,roadsMissing:missing,count:near.length,osmFrom:from,roofs:note,late,real,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
+    return {elements:near.length?slimElements(elements):elements,prepared:{trees:await woodJob,buildings:near,far,complete:r.complete,used:r.used},state:{...buildings.state,roadsMissing:missing,count:near.length,osmFrom:from,roofs:note,late,real,widths:wideN,tall:near.filter(b=>b.h>0||b.levels>0).length,measured:near.filter(b=>b.measured).length}};
   };
 }
