@@ -1,44 +1,45 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=142';
-import {offset as offsetOf} from './roadgeom.js?v=142';
-import {laneInfo} from './lanes.js?v=142';
-import {linePlan,arrowRoom,flip as flipSpec} from './pasy.js?v=142';
-import {arrowShape,arrowSpots} from './arrows.js?v=142';
-import {parseSign,mountSign} from './signs.js?v=142';
-import {section,shifted,widths} from './highway.js?v=142';
-import {fitsRoad,barrierHeight} from './widths.js?v=142';
-import {drawDetails} from './details.js?v=142';
-import {drawTracks} from './tory.js?v=142';
-import {BAY,bayShare} from './kursy.js?v=142';
-import {cityOf,wallTone,fenceTone,screenTone,isConcrete} from './barwy.js?v=142';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=142';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=142';
-import {CONFIG} from './config.js?v=142';
-import {verifyBuilding} from './buildings/verify.js?v=142';
-import {shapeRoof,eavesOf} from './rooftops.js?v=142';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=142';
-import {isTile,tileColour} from './roofcolor.js?v=142';
-import {pitchedRoof,inset} from './roofs.js?v=142';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=142';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=142';
-import {osmBuildings} from './buildings/providers/osm.js?v=142';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=143';
+import {offset as offsetOf} from './roadgeom.js?v=143';
+import {laneInfo} from './lanes.js?v=143';
+import {linePlan,arrowRoom,flip as flipSpec} from './pasy.js?v=143';
+import {arrowShape,arrowSpots} from './arrows.js?v=143';
+import {parseSign,mountSign} from './signs.js?v=143';
+import {section,shifted,widths} from './highway.js?v=143';
+import {fitsRoad,barrierHeight} from './widths.js?v=143';
+import {drawDetails} from './details.js?v=143';
+import {drawTracks} from './tory.js?v=143';
+import {BAY,bayShare} from './kursy.js?v=143';
+import {cityOf,wallTone,fenceTone,screenTone,isConcrete} from './barwy.js?v=143';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=143';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=143';
+import {CONFIG} from './config.js?v=143';
+import {verifyBuilding} from './buildings/verify.js?v=143';
+import {shapeRoof,eavesOf} from './rooftops.js?v=143';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=143';
+import {isTile,tileColour} from './roofcolor.js?v=143';
+import {pitchedRoof,inset} from './roofs.js?v=143';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=143';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=143';
+import {osmBuildings} from './buildings/providers/osm.js?v=143';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=142';
-import {splitMesh} from './sectors.js?v=142';
-import {thin,guessShape} from './realtrees.js?v=142';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=142';
-import {plant} from './woods.js?v=142';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=142';
-import {LIGHT} from './atmosphere.js?v=142';
-import {createClock} from './clock.js?v=142';
-import {districtSteps} from './districts.js?v=142';
-import * as lm from './landmarks.js?v=142';
-import {wallColourOf} from './wallcolors.js?v=142';
-import {churchPlan,isChurch,inscribed} from './church.js?v=142';
-import {brandOf,isShop} from './brands.js?v=142';
-import {makeCars} from './traffic.js?v=142';
-import {stalls,trapezoids,busyShare,corners as corners_} from './parkingi.js?v=142';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=143';
+import {splitMesh} from './sectors.js?v=143';
+import {thin,guessShape} from './realtrees.js?v=143';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=143';
+import {plant} from './woods.js?v=143';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=143';
+import {LIGHT} from './atmosphere.js?v=143';
+import {createClock} from './clock.js?v=143';
+import {districtSteps} from './districts.js?v=143';
+import * as lm from './landmarks.js?v=143';
+import {wallColourOf} from './wallcolors.js?v=143';
+import {churchPlan,isChurch,inscribed} from './church.js?v=143';
+import {brandOf,isShop} from './brands.js?v=143';
+import {makeCars} from './traffic.js?v=143';
+import {SIECI,placeLocker,drawLocker} from './paczkomaty.js?v=143';
+import {stalls,trapezoids,busyShare,corners as corners_} from './parkingi.js?v=143';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -1653,9 +1654,18 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   const yard=new Mesher(false),wet=new Mesher(false),spray=new Mesher(false);
   if(look.details!==false&&prepared?.details?.length){
     const inRoad=p=>waysAt(p).some(q=>by(q,p,q.w/2)&&segDist(p,q.a,q.b).d<q.w/2-.1),near=p=>{let b=null;for(const q of roadList){if(q.service||!by(q,p,60))continue;const g=segDist(p,q.a,q.b);if(!b||g.d<b.d)b=g}if(!b||b.d<.5)return [0,1];const l=Math.hypot(b.q[0]-p[0],b.q[1]-p[1])||1;return [(b.q[0]-p[0])/l,(b.q[1]-p[1])/l]};
-    try{audit.details=drawDetails(prepared.details,{XZ,big:()=>solid,small:detail,flat:yard,wet,spray,post:place?.post,face:near,blocked:p=>inRoad(p)||!!houseAt(p),
+    try{audit.details=drawDetails(prepared.lockers?prepared.details.filter(o=>o[0]!=='paczkomat'):prepared.details,{XZ,big:()=>solid,small:detail,flat:yard,wet,spray,post:place?.post,face:near,blocked:p=>inRoad(p)||!!houseAt(p),
       plain:r=>{const q=orient(r);return THREE.ShapeUtils.triangulateShape(q.map(p=>new THREE.Vector2(p[0],p[1])),[]).map(t=>[q[t[0]],q[t[2]],q[t[1]]])}})}catch(e){console.warn('[detale]',e)}
     yield;
+  }
+
+  /* automaty paczkowe: miejsce i sieć z mapy, wygląd typowy dla sieci */
+  if(look.details!==false)for(const r of prepared?.lockers||[]){
+    const c=XZ(r[1],r[2]),far=Math.hypot(...c);if(far>400)continue;const s=SIECI[r[3].s]||SIECI.inna,walls=houses.filter(h=>Math.hypot(h.c[0]-c[0],h.c[1]-c[1])<Math.sqrt(h.a)*1.6+12).map(h=>h.p);
+    let b=null;for(const q of roadList){if(!by(q,c,45))continue;const g=segDist(c,q.a,q.b);if(!b||g.d<b.d)b=g}const l=b?Math.hypot(b.q[0]-c[0],b.q[1]-c[1]):0,street=l>.5?[(b.q[0]-c[0])/l,(b.q[1]-c[1])/l]:[0,1];
+    const at=placeLocker(c,r[3],{walls,street,len:s.len});if(!at||waysAt(at.c).some(q=>by(q,at.c,q.w/2)&&segDist(at.c,q.a,q.b).d<q.w/2-.1))continue;
+    const m=far<LOD.detail?detail(...at.c):solid;drawLocker(at,s,(p,u,len,wid,y0,y1,col)=>(wid>.03&&y1-y0>.03?solid:m).box(p[0],p[1],u,len,wid,y0,y1,col),far<220?(p,y,n,w,h,k)=>sign(group,p[0],y,p[1],n,w,h,textTex(k===SIECI.inna?r[3].f||k.name:k.name,k.top,k.topFg)):null);
+    exclude.push([[at.c[0]-2,at.c[1]-2],[at.c[0]+2,at.c[1]-2],[at.c[0]+2,at.c[1]+2],[at.c[0]-2,at.c[1]+2]]);audit.lockers=(audit.lockers||0)+1;if(++step%3===0)yield;
   }
 
   /* przystanki: słupek albo wiata, za zatoką, gdy jest */

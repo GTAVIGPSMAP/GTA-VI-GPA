@@ -2,7 +2,8 @@
 // Czysta logika; sieć jest wstrzykiwana, więc całość da się przetestować.
 import {normalize,matchBrand} from './lib/brands/registry.js';
 import {distance} from './lib/geo.js';
-import {CONFIG} from './config.js?v=142';
+import {CONFIG} from './config.js?v=143';
+import {lockerQuery,resultOf} from './paczkomaty.js?v=143';
 const PHOTON=CONFIG.services.photon,PL=[14.07,49,24.2,54.9];
 const SKIP=/^(w|we|na|przy|ul|ulica|ulicy|al|aleja|do|sklep|galeria|centrum|handlowe|ch|pl|polska|sp|z|o|oo|zoo|sa|spolka|ograniczona|odpowiedzialnoscia|firma)$/;
 const KIND={mall:'Galeria handlowa',supermarket:'Supermarket',convenience:'Sklep',department_store:'Dom handlowy',retail:'Handel',fuel:'Stacja paliw',cafe:'Kawiarnia',restaurant:'Restauracja',fast_food:'Fast food',pharmacy:'Apteka',chemist:'Drogeria',
@@ -49,7 +50,7 @@ export function split(q){
   let n=1;for(let i=w.length-1;i>1;i--)if(matchBrand(w.slice(0,i).join(' '))&&!matchBrand(w.slice(0,i-1).join(' '))){n=i;break}
   return {what:w.slice(0,n).join(' '),near:w.slice(n).join(' ')};
 }
-export function createSearch({getJson,mapbox,local=()=>[],firms=async()=>[],own=()=>[]}){
+export function createSearch({getJson,mapbox,local=()=>[],firms=async()=>[],own=()=>[],lockers=null}){
   const memory=new Map();
   async function photon(q,at){
     const url=`${PHOTON}?q=${encodeURIComponent(q)}&lat=${at[1].toFixed(3)}&lon=${at[0].toFixed(3)}&limit=20&bbox=${PL}`;
@@ -59,6 +60,11 @@ export function createSearch({getJson,mapbox,local=()=>[],firms=async()=>[],own=
   const geocode=async(q,at)=>fromGeocode(await mapbox(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&language=pl&country=pl&autocomplete=true&limit=8&proximity=${at.join(',')}`));
   /** final: użytkownik nacisnął SZUKAJ, wtedy wolno sięgnąć po płatne za zapytanie wyszukiwanie firm z Mapboxa. */
   return async(q,pos,{final=false,wanted=()=>true}={})=>{
+    const ask=lockers&&lockerQuery(q);let boxes=[];
+    if(ask){try{boxes=(await lockers.find(ask,pos,geocode)).map(resultOf)}catch(e){}if(ask.sure&&boxes.length||!wanted())return boxes}
+    const other=await places(q,pos,{final,wanted}).catch(e=>{if(boxes.length)return [];throw e});return boxes.length?[...boxes.slice(0,6),...other.filter(x=>!x.minor)].slice(0,12):other;
+  };
+  async function places(q,pos,{final,wanted}){
     const r=await Promise.allSettled([photon(q,pos),geocode(q,pos),firms(q,pos,{fuzzy:final})]);
     let items=[...own().map(p=>({name:p.name,ll:p.ll,where:'',kind:'Dodane przez Ciebie',category:null,poi:true,own:true})),...local().map(p=>({name:p.name,ll:p.position,where:'',kind:p.category==='mall'?'Galeria handlowa':'',category:p.category,brandId:p.brandId,poi:true,near:true})).filter(p=>score(p,q,pos).share===1),...r.flatMap(x=>x.status==='fulfilled'?x.value:[])];
     let list=rank(items,q,pos);const guess=items.filter(x=>x.guess);if(guess.length&&!list.some(x=>x.full))list=[...list.filter(x=>!x.guess),...guess].slice(0,10);const found=()=>list.some(x=>x.full&&!x.minor&&(x.poi||/\d/.test(q)));
@@ -76,5 +82,5 @@ export function createSearch({getJson,mapbox,local=()=>[],firms=async()=>[],own=
     if(!found()&&final&&wanted())try{items=[...items,...fromSearchBox(await mapbox(`https://api.mapbox.com/search/searchbox/v1/forward?q=${encodeURIComponent(q)}&language=pl&country=pl&limit=8&types=poi&proximity=${pos.join(',')}`))];const kept=list.filter(x=>x.full);list=[...kept,...rank(items,q,pos).filter(x=>!kept.some(k=>k.ll+''===x.ll+''))].slice(0,10)}catch(e){}
     if(!list.length&&r.every(x=>x.status==='rejected'))throw r[1].reason;
     return list;
-  };
+  }
 }

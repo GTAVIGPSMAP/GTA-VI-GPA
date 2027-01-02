@@ -1,18 +1,20 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
-import {icon} from './icons.js?v=142';
+import {icon} from './icons.js?v=143';
 import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './lib/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './lib/adapters/osm.js';
-import {CONFIG} from './config.js?v=142';
+import {CONFIG} from './config.js?v=143';
 import {isOpen} from './lib/poi/openingHours.js';
 import {distance,project} from './lib/geo.js';
-import {offRoadLngLat} from './roadside.js?v=142';
-import {thin} from './drive-ui.js?v=142';
+import {offRoadLngLat} from './roadside.js?v=143';
+import {thin} from './drive-ui.js?v=143';
+import {lockerOf,toPoi} from './paczkomaty.js?v=143';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
-export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']],['charge','Ładowarki',['ev_charger']]];
+export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['parcel','Paczki',['parcel_locker']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']],['charge','Ładowarki',['ev_charger']]];
 const TRUCK_FILTER=['truck','Parkingi TIR',['truck_parking','rest_area']];
-const WEIGHT={mall:3,rest_area:3,fuel:2.5,fast_food:2,cafe:1.6,restaurant:1.4,grocery:1.2,ev_charger:1,toilet:.4,truck_parking:3.2};
-export const brandOf=p=>p.brandId?BRANDS[p.brandId]:null;
+const WEIGHT={mall:3,rest_area:3,fuel:2.5,fast_food:2,cafe:1.6,restaurant:1.4,grocery:1.2,ev_charger:1,toilet:.4,parcel_locker:.3,truck_parking:3.2};
+const asBrand=s=>s&&{name:s.name,colors:{primary:s.bg,onPrimary:s.fg},logo:{monogram:s.short}};
+export const brandOf=p=>p.brandId?BRANDS[p.brandId]||asBrand(lockerOf(p.brandId)):null;
 /** Szacunek nadkładu: zjazd i powrót plus manewry; dokładny czas dolicza Mapbox dopiero na liście. */
 export const detourGuess=off=>off<60?60:Math.round(off*2.8/11+75);
 /**
@@ -79,18 +81,18 @@ export function mark(poi){
 }
 const fmt=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.max(10,Math.round(m/10)*10)+' m';
 const mins=s=>Math.max(1,Math.round(s/60))+' min';
-const NAME={fuel:'Stacja paliw',mall:'Galeria handlowa',restaurant:'Restauracja',fast_food:'Fast food',cafe:'Kawiarnia',grocery:'Sklep',ev_charger:'Ładowarka',rest_area:'MOP',truck_parking:'Parking dla ciężarówek',toilet:'Toaleta'};
+const NAME={fuel:'Stacja paliw',mall:'Galeria handlowa',restaurant:'Restauracja',fast_food:'Fast food',cafe:'Kawiarnia',grocery:'Sklep',ev_charger:'Ładowarka',rest_area:'MOP',truck_parking:'Parking dla ciężarówek',toilet:'Toaleta',parcel_locker:'Automat paczkowy'};
 
 /* ---------- warstwa na mapie i lista ---------- */
-export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,routed=()=>!!getRoute(),brands=()=>true,ownPoints=async()=>null,addStop,exact,is3d,quiet,driving,isTruck=()=>false,extra=()=>''}){
+export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getRoute,getAlong,routed=()=>!!getRoute(),brands=()=>true,ownPoints=async()=>null,addStop,exact,is3d,quiet,driving,isTruck=()=>false,extra=()=>'',lockers=null}){
   const $=id=>document.getElementById(id);
   loadLogos(getJson);
   let radarAt=0,radarNow=[];
-  let near=[],along=[],nearKey='',corrKey='',busy=false,retry=0,filter='all',selected=null,markers=new Map(),on=true,exactCache=new Map();
+  let near=[],along=[],boxes=[],boxesAlong=[],picked=null,nearKey='',corrKey='',busy=false,retry=0,filter='all',selected=null,markers=new Map(),on=true,exactCache=new Map();
   try{on=localStorage.getItem('navBrands')!=='0'}catch(e){}
   const label=()=>{$('brands').setAttribute('role','switch');$('brands').setAttribute('aria-checked',on)};label();
   $('brands').onclick=()=>{on=!on;try{localStorage.setItem('navBrands',on?'1':'0')}catch(e){}label();draw()};
-  const all=()=>{const m=new Map();for(const p of [...near,...along])if(p.category!=='truck_parking'||isTruck())m.set(p.id,p);return [...m.values()]};
+  const all=()=>{const m=new Map();for(const p of [...near,...along,...boxes,...boxesAlong,...(picked?[picked]:[])])if(p.category!=='truck_parking'||isTruck())m.set(p.id,p);return [...m.values()]};
   // własne kafle, a publiczny Overpass wyłącznie w wersji testowej
   const ask=async(key,q,line,radius)=>{const own=await ownPoints(line,radius);return own?poisFromOsm(own):CONFIG.release?[]:askPublic(key,q)};
   const askPublic=(key,q)=>store.get(key,()=>getJson(CONFIG.services.overpass[0],{method:'POST',timeout:28000,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)}),7*864e5).then(r=>poisFromOsm(r.data.elements||[]));
@@ -99,16 +101,16 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
     busy=true;
     try{
       const g=[Math.round(here[0]/.02)*.02,Math.round(here[1]/.013)*.013],k=g.map(v=>v.toFixed(3)).join('/');
-      if(k!==nearKey){near=await ask('poi3/'+k,poiQuery(g),[g],2500);nearKey=k}
+      if(k!==nearKey){near=await ask('poi3/'+k,poiQuery(g),[g],2500);nearKey=k;lockers?.near(g,2500).then(r=>{boxes=r.map(toPoi);if(!$('sheet').hidden)list()}).catch(()=>{})}
       const route=getRoute();
       if(route){ // korytarz w odcinkach po 20 km, następny pobieramy zawczasu
         const part=Math.floor((getAlong()+4000)/20000),id=route.coords.length+':'+Math.round(route.total)+':'+part;
         if(id!==corrKey){
           const a=route.cum.findIndex(c=>c>=part*20000),b=route.cum.findIndex(c=>c>=(part+1.3)*20000),line=route.coords.slice(Math.max(0,a-1),b<0?undefined:b+1);
-          if(line.length>1){const slim=thin(line,90);let h=0;for(const ch of slim.map(p=>p[0].toFixed(3)+p[1].toFixed(3)).join())h=(h*31+ch.charCodeAt(0))>>>0;along=await ask('poi3/trasa/'+h,corridorQuery(slim),slim,1500)}
+          if(line.length>1){const slim=thin(line,90);let h=0;for(const ch of slim.map(p=>p[0].toFixed(3)+p[1].toFixed(3)).join())h=(h*31+ch.charCodeAt(0))>>>0;along=await ask('poi3/trasa/'+h,corridorQuery(slim),slim,1500);lockers?.along(slim).then(r=>{boxesAlong=r.map(toPoi);if(!$('sheet').hidden)list()}).catch(()=>{})}
           corrKey=id;
         }
-      }else{along=[];corrKey=''}
+      }else{along=boxesAlong=[];corrKey=''}
       if(!$('sheet').hidden)list();
     }catch(e){console.warn('[miejsca]',e);retry=Date.now()+30000}
     busy=false;draw();
@@ -117,10 +119,10 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
 
   /* karta miejsca */
   function show(poi){
-    selected=poi.id;$('sheet').hidden=true;
+    selected=poi.id;picked=poi.category==='parcel_locker'?poi:null;$('sheet').hidden=true;
     const here=getPos(),r=getRoute(),at=r?project(r.coords,r.cum,poi.position,getAlong()):null,s=at&&at.along>getAlong()&&at.off<3000?{ahead:at.along-getAlong(),eta:(at.along-getAlong())/r.total*r.duration,detour:detourGuess(at.off)}:null;
     const open=isOpen(poi,new Date()),shops=poi.category==='mall'?insideMall(poi,all()):[];
-    $('poiBody').innerHTML=`<div class="place">${mark(poi)}<div><b>${esc(poi.name)}</b><small>${[NAME[poi.category],open===true?'otwarte':open===false?'zamknięte':'',poi.openingHours&&poi.openingHours.length<34?poi.openingHours:''].filter(Boolean).map(esc).join(' · ')}</small></div></div>
+    $('poiBody').innerHTML=`<div class="place">${mark(poi)}<div><b>${esc(poi.name)}</b><small>${[poi.category==='parcel_locker'?[poi.by&&'przy: '+poi.by,poi.where].filter(Boolean).join(', ')||NAME[poi.category]:NAME[poi.category],poi.indoor?'w budynku':'',open===true?'otwarte':open===false?'zamknięte':'',poi.openingHours&&poi.openingHours.length<34?poi.openingHours:''].filter(Boolean).map(esc).join(' · ')}</small></div></div>
       <div class="facts"><span><b>${fmt(s?s.ahead:distance(here,poi.position))}</b>${s?'po trasie':'w linii prostej'}</span>${s?`<span><b>${mins(s.eta)}</b>dojazd</span><span><b id="extraMin">ok. +${mins(s.detour)}</b>nadkład</span>`:''}${poi.fuels?`<span><b>${poi.fuels.join(' ')}</b>paliwa</span>`:''}</div>
       ${shops.length?`<div class="inside">${shops.slice(0,10).map(p=>`<span>${mark(p)}${esc(brandOf(p)?.name||p.name)}</span>`).join('')}${shops.length>10?`<span>+${shops.length-10}</span>`:''}</div>`:''}
       ${extra(poi)?`<p class="more">${esc(extra(poi))}</p>`:''}<button class="main" data-add-stop>${routed()?'Dodaj przystanek':'Prowadź'}</button>`;
@@ -138,9 +140,9 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   /* lista „Po trasie” */
   function list(){
     const tabs=isTruck()?[FILTERS[0],TRUCK_FILTER,...FILTERS.slice(1,-1)]:FILTERS;if(!tabs.some(f=>f[0]===filter))filter='all';const cats=tabs.find(f=>f[0]===filter)[2],r=getRoute(),here=getPos();
-    const rows=(r?stops():all().filter(p=>WEIGHT[p.category]>=1&&isOpen(p,new Date())!==false).map(poi=>({poi,ahead:distance(here,poi.position)})).filter(x=>x.ahead<3000).sort((a,b)=>a.ahead-b.ahead)).filter(s=>!cats||cats.includes(s.poi.category)).slice(0,12);
+    const rows=(r?stops():all().filter(p=>(WEIGHT[p.category]>=1||cats)&&isOpen(p,new Date())!==false).map(poi=>({poi,ahead:distance(here,poi.position)})).filter(x=>x.ahead<3000).sort((a,b)=>a.ahead-b.ahead)).filter(s=>cats?cats.includes(s.poi.category):s.poi.category!=='parcel_locker').slice(0,12);
     $('sheet').innerHTML=`<header><b>${r?'Po trasie':'W pobliżu'}</b><button data-x aria-label="Zamknij">${icon('close')}</button></header><nav>${tabs.map(([id,n])=>`<button data-f="${id}" class="${id===filter?'on':''}">${n}</button>`).join('')}</nav>
-      <div class="rows">${rows.map((s,i)=>`<button data-i="${i}">${mark(s.poi)}<div><b>${esc(s.poi.name)}</b><small>${fmt(s.ahead)}${s.eta?' · za '+mins(s.eta):''}</small></div>${s.detour?`<em data-d="${i}">ok. +${mins(s.detour)}</em>`:''}</button>`).join('')||`<p>${busy?'Szukam…':'Nic tu nie znalazłem. Spróbuj innego filtra.'}</p>`}</div>`;
+      <div class="rows">${rows.map((s,i)=>`<button data-i="${i}">${mark(s.poi)}<div><b>${esc(s.poi.name)}</b><small>${s.poi.by||s.poi.where?esc(s.poi.by?'przy: '+s.poi.by:s.poi.where)+' · ':''}${fmt(s.ahead)}${s.eta?' · za '+mins(s.eta):''}</small></div>${s.detour?`<em data-d="${i}">ok. +${mins(s.detour)}</em>`:''}</button>`).join('')||`<p>${busy?'Szukam…':'Nic tu nie znalazłem. Spróbuj innego filtra.'}</p>`}</div>`;
     $('sheet').querySelector('[data-x]').onclick=()=>$('sheet').hidden=true;
     for(const b of $('sheet').querySelectorAll('[data-f]'))b.onclick=()=>{filter=b.dataset.f;list()};
     for(const b of $('sheet').querySelectorAll('[data-i]'))b.onclick=()=>show(rows[b.dataset.i].poi);
@@ -153,11 +155,11 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
     radarAt=0;const here=getPos(),r=getRoute(),d3=is3d(),next=new Map();let items=[];
     if(on&&here&&!quiet()){
       if(d3){
-        const base=r?stopsAhead(all(),r,getAlong(),{corridor:130,reach:450}).filter(s=>s.poi.brandId||s.poi.category==='mall'||s.poi.category==='rest_area').map(s=>({poi:s.poi,d:s.ahead,eta:s.eta}))
-          :all().filter(p=>p.brandId).map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<260&&x.d>25).sort((a,b)=>a.d-b.d);
+        const base=r?stopsAhead(all(),r,getAlong(),{corridor:130,reach:450}).filter(s=>s.poi.category!=='parcel_locker'&&(s.poi.brandId||s.poi.category==='mall'||s.poi.category==='rest_area')).map(s=>({poi:s.poi,d:s.ahead,eta:s.eta}))
+          :all().filter(p=>p.brandId).map(poi=>({poi,d:distance(here,poi.position),box:poi.category==='parcel_locker'})).filter(x=>x.d<(x.box?140:260)&&x.d>25).sort((a,b)=>a.box-b.box||a.d-b.d);
         items=base.slice(0,6);
       }else{
-        const zoom=map.getZoom();if(zoom>=12)items=all().map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<(zoom>=16.5?900:3000)&&(x.poi.brandId||zoom>=16.5)).sort((a,b)=>(WEIGHT[b.poi.category]||0)-(WEIGHT[a.poi.category]||0)||a.d-b.d);
+        const zoom=map.getZoom();if(zoom>=12)items=all().map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<(zoom>=16.5?900:3000)&&x.poi.category!=='parcel_locker'&&(x.poi.brandId||zoom>=16.5)).sort((a,b)=>(WEIGHT[b.poi.category]||0)-(WEIGHT[a.poi.category]||0)||a.d-b.d);
       }
       const sel=selected&&all().find(p=>p.id===selected);if(sel)items=[{poi:sel,d:distance(here,sel.position)},...items.filter(x=>x.poi!==sel)];
     }
@@ -184,7 +186,7 @@ export function initPlaces({map,store,getJson,getPos,getHeading,getElements,getR
   setInterval(()=>{load();if(!document.hidden)draw()},1500);setInterval(badge,700);
   const radarList=(n=7,r=900)=>{
     if(!on||quiet()||!brands())return [];const here=getPos();
-    return all().filter(p=>p.brandId||p.category==='mall'||p.category==='rest_area').map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<r).sort((a,b)=>(a.d-(WEIGHT[a.poi.category]||0)*90)-(b.d-(WEIGHT[b.poi.category]||0)*90)).slice(0,n*2)
+    return all().filter(p=>p.category!=='parcel_locker'&&p.brandId||p.category==='mall'||p.category==='rest_area').map(poi=>({poi,d:distance(here,poi.position)})).filter(x=>x.d<r).sort((a,b)=>(a.d-(WEIGHT[a.poi.category]||0)*90)-(b.d-(WEIGHT[b.poi.category]||0)*90)).slice(0,n*2)
       .map(({poi})=>{const b=brandOf(poi),f=CATEGORY_FALLBACK[poi.category];return {p:poi.position,bg:b?b.colors.primary:f.color,fg:b?b.colors.onPrimary:'#fff',text:b?b.logo.monogram:initials(poi.name)||'•'}});
   };
   // radar pyta kilka razy na sekundę, a lista zmienia się wolno

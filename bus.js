@@ -1,12 +1,12 @@
 // komunikacja miejska i pociągi: przystanki, odjazdy, pojazdy na żywo (dane: ZTM GZM CC BY 4.0, Koleje Śląskie, ZTP Kraków)
-import {icon} from './icons.js?v=142';
+import {icon} from './icons.js?v=143';
 const pinIcon=()=>{const e=document.createElement('span');e.className='pin';e.innerHTML=icon('locate');return e};
 import * as THREE from 'three';
 
-import {CONFIG} from './config.js?v=142';
-import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=142';
-import {DELAY,addSample,plan as planRun,posAt,legShare,bayShare} from './kursy.js?v=142';
-import {sunVector} from './sun.js?v=142';
+import {CONFIG} from './config.js?v=143';
+import {makeTransit,vehicleOf,lightVehicles,isRail,TYPES} from './transit3d.js?v=143';
+import {DELAY,addSample,plan as planRun,posAt,legShare,bayShare} from './kursy.js?v=143';
+import {sunVector} from './sun.js?v=143';
 const DATA=CONFIG.services.buses;
 export const LIVE='https://ztm.pwiciel98.workers.dev';
 const D=Math.PI/180,R=6378137;

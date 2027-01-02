@@ -669,3 +669,12 @@ Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, at
 - **Umowne:** które miejsca są zajęte i jakim autem (`parkedCars` w config.js, uzgodniony wyjątek od `strictRealData`). Pod sklepami ok. 42% w dzień i 5% między 22 a 6, gdzie indziej ok. 38%. Losowanie jest przypięte do miejsca, więc auta nie zmieniają się przy przebudowie.
 - Najwyżej 150 aut w promieniu 230 m, z lżejszą siatką (`makeCars(..., {lean:true})`). Parkingi podziemne, piętrowe i na dachu są pomijane.
 - Nawierzchnia parkingu jest teraz rysowana także na zdjęciu terenu (wcześniej była ukryta). Boiska nadal widać na zdjęciu.
+
+## v143: automaty paczkowe
+
+- **Dane:** tylko OpenStreetMap (ODbL). `scripts/paczkomaty.py` + workflow `paczkomaty.yml` (co wtorek) → gałąź `polska-paczkomaty`: kafle `12/x/y.json`, spisy numerów `n/ABC.json`, `spis.json`. Stan 2.01.2027: 33 768 automatów (InPost 22 265, Allegro 2838, DPD 2700, Orlen 2434, DHL 2252, Pocztex 526, inne 753). Adres z tagów albo najbliższy numer domu do 90 m; „przy”: sklep z nazwą do 45 m.
+- Oficjalne API InPostu nie jest kopiowane: dokumentacja każe wygenerować dostęp na koncie, a zgody na kopiowanie listy nie znaleziono.
+- **`paczkomaty.js`:** `lockerQuery` rozpoznaje sieć, numer i miejsce; `find` szuka po numerze, po sklepie lub ulicy w okolicy albo wokół miejsca z geokodera. Sama nazwa „Orlen” albo „Poczta” nie przejmuje wyszukiwania.
+- **Mapa:** punkty w barwach sieci w widoku 2D od przybliżenia 11,5, numer warstwy `nav-paczki`, włącznik w menu. Zakładka „Paczki” w „W pobliżu” i „Po trasie”.
+- **3D:** `placeLocker` stawia automat tyłem do najbliższej ściany (do 2,6 m), a oznaczone jako wewnętrzne pomija. Kolory i rozmiar są typowe dla sieci, długość z mapy, gdy ktoś narysował bryłę. Bez znaków graficznych firm.
+- „Paczkomat” to znak InPostu, więc w menu jest „Automaty paczkowe”.
