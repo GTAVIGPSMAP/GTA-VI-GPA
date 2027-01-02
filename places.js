@@ -1,14 +1,14 @@
 // Miejsca: marki wokół Ciebie i „Po trasie”. Na mapie najwyżej kilka pinów, reszta na radarze i w liście.
-import {icon} from './icons.js?v=146';
+import {icon} from './icons.js?v=147';
 import {matchBrand,BRANDS,CATEGORY_FALLBACK,initials} from './lib/brands/registry.js';
 import {poisFromOsm,poiQuery,corridorQuery} from './lib/adapters/osm.js';
-import {CONFIG} from './config.js?v=146';
+import {CONFIG} from './config.js?v=147';
 import {isOpen} from './lib/poi/openingHours.js';
 import {distance,project} from './lib/geo.js';
-import {offRoadLngLat} from './roadside.js?v=146';
-import {thin} from './drive-ui.js?v=146';
-import {evOf,toCharger} from './ladowarki.js?v=146';
-import {lockerOf,toPoi} from './paczkomaty.js?v=146';
+import {offRoadLngLat} from './roadside.js?v=147';
+import {thin} from './drive-ui.js?v=147';
+import {evOf,toCharger} from './ladowarki.js?v=147';
+import {lockerOf,toPoi} from './paczkomaty.js?v=147';
 
 /* ---------- czysta logika (testy: core/test/places.test.mjs) ---------- */
 export const FILTERS=[['all','Wszystko'],['fuel','Paliwo',['fuel']],['parcel','Paczki',['parcel_locker']],['charge','Ładowarki',['ev_charger']],['fast','Szybkie ładowanie',['ev_charger']],['food','Jedzenie',['fast_food','restaurant']],['cafe','Kawa',['cafe']],['shop','Sklepy',['grocery']],['mall','Galerie',['mall']],['rest','MOP',['rest_area']]];
