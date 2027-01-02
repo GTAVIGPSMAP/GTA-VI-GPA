@@ -678,3 +678,10 @@ Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, at
 - **Mapa:** punkty w barwach sieci w widoku 2D od przybliżenia 11,5, numer warstwy `nav-paczki`, włącznik w menu. Zakładka „Paczki” w „W pobliżu” i „Po trasie”.
 - **3D:** `placeLocker` stawia automat tyłem do najbliższej ściany (do 2,6 m), a oznaczone jako wewnętrzne pomija. Kolory i rozmiar są typowe dla sieci, długość z mapy, gdy ktoś narysował bryłę. Bez znaków graficznych firm.
 - „Paczkomat” to znak InPostu, więc w menu jest „Automaty paczkowe”.
+
+## v144: stacje paliw
+
+- OpenStreetMap nie zaznacza dystrybutorów, więc przy `strictRealData` nie miała ich żadna stacja. Uzgodniony wyjątek: `stacje.js` ustawia wysepki pod wiatą z mapy, wzdłuż dojazdu, który pod nią wchodzi. Liczba zależy od wielkości wiaty (1 dla ok. 8 × 8 m, 6 dla 24 × 16 m); jest typowa, nie zmierzona.
+- Gdy mapa nie ma wiaty (ok. 30% stacji w próbce 803), stawiamy typową 13 × 8,4 m tylko tam, gdzie na terenie stacji jest wolne miejsce; inaczej nic.
+- Nawierzchnia pod wiatą: asfalt albo kostka, zależnie od dojazdu.
+- Rejestr budynków wlicza czasem wiatę do budynku: część pod dachem jest odcinana (`clipOut`), sklep obok zostaje.

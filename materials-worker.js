@@ -1,5 +1,5 @@
 // Faktury ścian, dachów i asfaltu liczone poza głównym wątkiem: na starszym telefonie to ponad sekunda pracy.
-import {COUNT,N,readLayer} from './matpack.js?v=143';
+import {COUNT,N,readLayer} from './matpack.js?v=144';
 onmessage=async({data:{url}})=>{
   try{
     const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);const img=await createImageBitmap(await r.blob());

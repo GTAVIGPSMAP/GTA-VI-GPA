@@ -1,6 +1,6 @@
 // Pomniki, fontanny, place zabaw, ławki i inne małe obiekty z OpenStreetMap: kafle gałęzi polska-detale (scripts/detale.py).
 // Miejsce i rodzaj są z mapy. Kształt jest typowy dla rodzaju, bo mapa nie zna wyglądu konkretnego pomnika.
-import {colourOf} from './barwy.js?v=143';
+import {colourOf} from './barwy.js?v=144';
 const TAU=Math.PI*2;
 // at: punkty obiektu, z których wystarczy jeden w pobliżu (te same kafle mają też tory, patrz tory.js)
 export function createDetails({base,fetchJson,cache=null,version='',name='detale',at=o=>[[o[1],o[2]]]}){
@@ -23,7 +23,7 @@ export function monumentShape(t){
   return /figura|matk[ai] bosk|św\. |święt|jan(a)? pawł|piłsudsk|kościuszk|mickiewicz|chrobr|kopernik|chopin/.test(n)?'statue':'stele';
 }
 /** m: Mesher; rysuje proste bryły z trójkątów. */
-const kit=m=>{
+export const kit=m=>{
   const ring=(c,r,y,n,rot=0)=>Array.from({length:n},(_,i)=>[c[0]+Math.cos(i/n*TAU+rot)*r,y,c[1]+Math.sin(i/n*TAU+rot)*r]);
   const tube=(c,r0,r1,y0,y1,col,n=10,top=true,rot=0)=>{const a=ring(c,r0,y0,n,rot),b=ring(c,r1,y1,n,rot);for(let i=0;i<n;i++){const j=(i+1)%n;m.quad(a[i],a[j],b[j],b[i],col);if(top&&r1>.01)m.tri([c[0],y1,c[1]],b[j],b[i],col)}};
   const limb=(p,q,r0,r1,col,n=6)=>{ // walec między dwoma punktami w przestrzeni
