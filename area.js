@@ -1,16 +1,16 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=140';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=140';
-import {getJson} from './buildings/net.js?v=140';
-import {roofColours,roofKey} from './roofcolor.js?v=140';
-import {createRealTrees} from './realtrees.js?v=140';
-import {createRooftops} from './rooftops.js?v=140';
-import {createWidths} from './widths.js?v=140';
-import {createDetails} from './details.js?v=140';
-import {trackPoints} from './tory.js?v=140';
-import {createRegions,createPacks,packDb,crop as cropMap} from './regions.js?v=140';
-import {CONFIG} from './config.js?v=140';
+import {createCache} from './buildings/cache.js?v=141';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=141';
+import {getJson} from './buildings/net.js?v=141';
+import {roofColours,roofKey} from './roofcolor.js?v=141';
+import {createRealTrees} from './realtrees.js?v=141';
+import {createRooftops} from './rooftops.js?v=141';
+import {createWidths} from './widths.js?v=141';
+import {createDetails} from './details.js?v=141';
+import {trackPoints} from './tory.js?v=141';
+import {createRegions,createPacks,packDb,crop as cropMap} from './regions.js?v=141';
+import {CONFIG} from './config.js?v=141';
 export const NEAR=620,FAR=1000,TALL=14,SKETCH=270;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -33,7 +33,7 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
   const small=details===undefined?createDetails({base:CONFIG.services.details&&new URL(CONFIG.services.details,import.meta.url).href,version:CONFIG.services.detailsVersion,cache,fetchJson:getJson}):details;
   const iron=tracks===undefined?createDetails({base:CONFIG.services.tracks&&new URL(CONFIG.services.tracks,import.meta.url).href,version:CONFIG.services.tracksVersion,cache,fetchJson:getJson,name:'tory',at:trackPoints}):tracks; // tory i słupy trakcyjne
   // przystanki GZM (zadaszenie z rozkładu) i przystanki z zatoką rozpoznane na ortofotomapie
-  const lists=new Map(),near2=async(file,o,r=620)=>{if(!lists.has(file))lists.set(file,fetchJson1(new URL('./dane/'+file+'?v=140',import.meta.url).href).catch(()=>{setTimeout(()=>lists.delete(file),6e4);return []}));const k=Math.cos(o[1]*Math.PI/180)*111320;return (await lists.get(file)).filter(q=>Math.hypot((q[0]-o[0])*k,(q[1]-o[1])*110574)<r)};
+  const lists=new Map(),near2=async(file,o,r=620)=>{if(!lists.has(file))lists.set(file,fetchJson1(new URL('./dane/'+file+'?v=141',import.meta.url).href).catch(()=>{setTimeout(()=>lists.delete(file),6e4);return []}));const k=Math.cos(o[1]*Math.PI/180)*111320;return (await lists.get(file)).filter(q=>Math.hypot((q[0]-o[0])*k,(q[1]-o[1])*110574)<r)};
   const within=(p,ms,v)=>Promise.race([p.catch(()=>v),new Promise(f=>setTimeout(()=>f(v),ms))]);
   /** Szkic: ulice i domy tuż przy aucie, bez czekania na dachy, drzewa i drobiazgi. null, gdy nie mamy tu własnych danych. */
   async function sketch(origin){

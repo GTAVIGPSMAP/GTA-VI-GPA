@@ -15,7 +15,7 @@ export function createQuality(levels,{start=1,slowMs=38,fastMs=22,gpuMs=70,downM
     /** Zwraca true, gdy poziom się zmienił. */
     frame(ms,hold=false){ // hold: wczytywanie miasta; wolne klatki mówią wtedy o pobieraniu, nie o możliwościach telefonu
       if(ms>250)return false; // pojedyncza przerwa, np. powrót do karty
-      avg+=(ms-avg)*.05;block=Math.max(0,block-ms);if(pinned!==null)return false;if(hold){trial=null;slow=quick=0;return false}
+      avg+=(ms-avg)*.05;block=Math.max(0,block-ms);if(pinned!==null)return false;if(hold){trial=null;slow=0;return false}
       if(trial){ // pierwsze 1,5 s po zmianie to przebudowa obrazu, potem 3,5 s pomiaru
         trial.t+=ms;if(trial.t>1500){trial.sum+=ms;trial.n++}if(trial.t<5000)return false;
         const mean=trial.sum/Math.max(1,trial.n),helped=mean<trial.avg*.88||trial.gpu>gpuMs&&gpu<trial.gpu*.8,from=trial.from,was=trial.avg;trial=null;slow=quick=0;avg=mean;

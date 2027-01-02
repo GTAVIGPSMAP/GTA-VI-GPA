@@ -653,3 +653,11 @@ Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, at
 - **Światło:** złota godzina wchodzi stopniowo od 12° do 5° wysokości słońca, więc zimą o 14:00 jest dzień.
 - **Jakość:** wolne klatki w trakcie wczytywania nie obniżają jakości (`hold`); pamięć poziomu pod nowym kluczem `navJakosc2`.
 - **Wczytywanie:** na kolory dachów czekamy 1,2 s zamiast 5 s, spóźnione dochodzą później; wynik testu pokazuje czas każdego rodzaju danych.
+
+## v141: krótsza droga od danych do gotowego miasta
+
+- `uploadParts` liczy wspólne bufory raz. Kawałki z `splitMesh` dzielą te same dane, więc dawny licznik widział 252 MB i rozkładał wgrywanie na ok. 90 klatek.
+- Pełna okolica rusza zaraz po szkicu (`cityData!==data`), a nie przy następnym obiegu zegara co 500 ms.
+- Udział budowania w klatce rośnie, gdy na ekranie nie ma jeszcze miasta albo jest sam szkic i auto stoi.
+- `hold` w `quality.js` nie zeruje licznika szybkich klatek, więc jakość może wzrosnąć także w czasie jazdy.
+- iPhone 16 Pro Max, test użytkownika na v140: komplet danych 2,7 / 1,5 s, całe miasto 6,8 / 3,8 s, 58 klatek na sekundę.
