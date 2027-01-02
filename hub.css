@@ -232,3 +232,10 @@ body.ar #side{display:flex!important;opacity:1!important;pointer-events:auto!imp
 .own .lamp{position:absolute;box-sizing:border-box;border:2px solid #fff;background:rgba(255,60,40,.3);box-shadow:0 0 0 1px #0009;touch-action:none;cursor:move}.own .lamp::after{content:"";position:absolute;inset:-12px}
 #garage .own .info{padding:10px 12px;border-radius:10px;background:var(--ui-bg-2);color:var(--ui-text);font-size:14px}
 .own footer{position:sticky;bottom:calc(-16px - var(--safe));z-index:3;display:flex;gap:10px;margin:16px -16px calc(-16px - var(--safe));padding:10px 16px calc(12px + var(--safe));background:var(--ui-bg);border-top:1px solid var(--ui-line)}.own footer button{flex:1;min-height:50px;border-radius:14px;font-size:17px;font-weight:700}.own footer button:not(.main){background:var(--ui-bg-2);color:var(--ui-text)}
+
+/* „Czysta szyba”: prędkość po prawej, karta manewru w samym rogu; auto zjeżdża przed skrętem niżej i nie może wchodzić pod kartę */
+@media (orientation:portrait){
+  body.glass.three.nav:not(.peek):not(.open) #nav{transform:translateY(calc(var(--radar-h) + var(--bhr) - var(--safe)))}
+  body.glass.three.nav:not(.peek):not(.open) :is(#limit,#speed){order:9}
+  body.glass.three.nav:not(.peek):not(.open) #duty{margin-left:auto}
+}

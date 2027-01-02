@@ -31,9 +31,24 @@ export function trim(ride,metres=300){
 }
 export function keepRides(list,ride){return [ride,...(list||[]).filter(r=>r.t!==ride.t)].slice(0,KEEP)}
 export const label=r=>({when:new Date(r.t).toLocaleString('pl-PL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),info:`${r.km.toFixed(1).replace('.',',')} km, ${Math.max(1,Math.round(((r.end||r.t+(r.g.at(-1)?.[0]||0))-r.t)/60000))} min`});
-/** Mały magazyn w IndexedDB. */
+/** Kawałek przejazdu od ostatniego zapisu: sam przyrost, jako gotowy tekst. mark: ile już zapisano. */
+export function slicePart(ride,mark){const {g,e,f,...head}=ride,part=JSON.stringify({...head,g:g.slice(mark.g),e:e.slice(mark.e),f:f.slice(mark.f)});mark.g=g.length;mark.e=e.length;mark.f=f.length;mark.n++;return part}
+/** Kawałki (po kolei) → cały przejazd. */
+export function joinParts(parts){let r=null;for(const s of parts){const p=typeof s==='string'?JSON.parse(s):s;r=r?{...p,g:r.g.concat(p.g),e:r.e.concat(p.e),f:r.f.concat(p.f)}:p}return r}
+/** Mały magazyn w IndexedDB. W czasie jazdy dopisuje tylko nowe odczyty: przepisywanie całych przejazdów zatrzymywało obraz co 16 s. */
 export function rideStore(idb=globalThis.indexedDB){
-  let db=null;const open=()=>db||=new Promise((ok,no)=>{const r=idb.open('przejazdy',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}),wrap=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-  const all=async()=>{try{return await wrap((await open()).transaction('d').objectStore('d').get('lista'))||[]}catch(e){return []}},put=async l=>{try{await wrap((await open()).transaction('d','readwrite').objectStore('d').put(l,'lista'))}catch(e){console.warn('[zapis przejazdu]',e)}};
-  let chain=Promise.resolve();return {all,save:r=>chain=chain.then(async()=>put(keepRides(await all(),r))),clear:()=>chain=chain.then(()=>put([]))};
+  let db=null,mark={t:null};const open=()=>db||=new Promise((ok,no)=>{const r=idb.open('przejazdy',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}),wrap=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const at=async(mode='readonly')=>(await open()).transaction('d',mode).objectStore('d'),key=(t,n)=>'p/'+t+'/'+String(n).padStart(6,'0'),timeOf=k=>+k.split('/')[1];
+  const keys=async()=>(await wrap((await at()).getAllKeys())).filter(k=>String(k).startsWith('p/')).sort(),ridesOf=l=>[...new Set(l.map(timeOf))].sort((a,b)=>b-a);
+  const all=async()=>{try{
+    const l=await keys(),old=await wrap((await at()).get('lista'))||[],out=[];
+    for(const t of ridesOf(l)){const s=await at();out.push(joinParts(await Promise.all(l.filter(k=>timeOf(k)===t).map(k=>wrap(s.get(k))))))}
+    return [...out,...old.filter(o=>!out.some(r=>r.t===o.t))].sort((a,b)=>b.t-a.t).slice(0,KEEP);
+  }catch(e){return []}};
+  // porządki dopiero po jeździe: stare przejazdy znikają, a lista z dawnej wersji przechodzi na kawałki
+  const tidy=async()=>{const old=await wrap((await at()).get('lista'));if(old){const s=await at('readwrite');for(const r of old)s.put(JSON.stringify(r),key(r.t,0));await wrap(s.delete('lista'))}const l=await keys(),drop=ridesOf(l).slice(KEEP);if(drop.length){const s=await at('readwrite');for(const k of l)if(drop.includes(timeOf(k)))s.delete(k)}};
+  let chain=Promise.resolve();
+  return {all,
+    save(r){if(mark.t!==r.t)mark={t:r.t,g:0,e:0,f:0,n:0};const k=key(r.t,mark.n),part=slicePart(r,mark);return chain=chain.then(async()=>{await wrap((await at('readwrite')).put(part,k));if(r.end)await tidy()}).catch(e=>console.warn('[zapis przejazdu]',e))},
+    clear:()=>chain=chain.then(async()=>wrap((await at('readwrite')).clear())).catch(()=>{})};
 }

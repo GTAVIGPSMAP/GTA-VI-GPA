@@ -701,3 +701,8 @@ Kod to ponad 140 plików. Gdy jeden nie dojdzie, przeglądarka nie uruchamia ża
 - `prowadzenie.js`: `passSpots` wybiera skrzyżowania, przez które jedziemy prosto, ale nie każdym pasem; karta pokazuje wtedy strzałki z dopiskiem „Prosto za …”, a auto 3D i wstęga jadą właściwym pasem. Lektor mówi o nich tylko, gdy prawy pas tu skręca. Przy zjazdach z szybkich dróg pasy widać od ok. 1 km.
 - Gdy trasa nie opisuje pasów, `lanesFromMap` bierze strzałki `turn:lanes` z OpenStreetMap (tylko w okolicy już wczytanej do 3D i tylko, gdy opis zgadza się z liczbą pasów). Przed rondami nie zgadujemy.
 - Zjazd: `onOther` przełącza na inną znaną trasę do tego samego celu bez pytania serwera; `prepareRoute` pyta o trasę już przy pierwszym podejrzanym odczycie (najwyżej raz na 20 s); `hedge` wysyła drugie zapytanie, gdy pierwsze milczy 3,5 s.
+
+## Poprawki po nagraniu z jazdy (v150)
+- Zapis przejazdu dopisuje co ok. 15 s tylko nowe odczyty (`slicePart`), zamiast przepisywać trzy całe przejazdy. Na nagraniu obraz stawał równo co 16 s na 0,3–0,8 s, czyli dokładnie w rytmie zapisu. Porządki i przeniesienie starej listy są po jeździe.
+- Podmiana okolicy: cienie powstają od pierwszej klatki, a losowość okien i drzew liczy się w stałej skali (`KA`), więc nie zmienia się razem ze środkiem okolicy.
+- „Czysta szyba” (pion): limit i prędkość po prawej, karta manewru w lewym dolnym rogu, pod autem.

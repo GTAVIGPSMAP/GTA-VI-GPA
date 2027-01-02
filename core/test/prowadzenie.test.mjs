@@ -30,3 +30,8 @@ test('drugie zapytanie, gdy pierwsze utknęło', async () => {
   n = 0; assert.equal(await hedge(() => (++n === 1 ? Promise.reject(Error('sieć')) : Promise.resolve('c')), 500), 'c');
   await assert.rejects(hedge(() => Promise.reject(Object.assign(Error('x'), { status: 422 })), 20), /x/); await assert.rejects(hedge(() => Promise.reject(Error('y')), 20), /y/);
 });
+import { slicePart, joinParts } from '../../blackbox.js';
+test('zapis przejazdu: dopisuje tylko przyrost, a z kawałków wychodzi całość', () => {
+  const r = { t: 1, w: 'x', km: 0, g: [[1]], e: [[1, 'a']], f: [] }, m = { g: 0, e: 0, f: 0, n: 0 }, parts = [slicePart(r, m)]; r.g.push([2], [3]); r.km = 2; parts.push(slicePart(r, m)); r.f.push([5]); r.end = 9; parts.push(slicePart(r, m));
+  assert.equal(JSON.parse(parts[1]).g.length, 2); assert.deepEqual(joinParts(parts), r); assert.equal(m.n, 3);
+});

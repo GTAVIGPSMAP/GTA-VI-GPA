@@ -1,47 +1,47 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=149';
-import {offset as offsetOf} from './roadgeom.js?v=149';
-import {laneInfo} from './lanes.js?v=149';
-import {linePlan,arrowRoom,flip as flipSpec} from './pasy.js?v=149';
-import {arrowShape,arrowSpots} from './arrows.js?v=149';
-import {parseSign,mountSign} from './signs.js?v=149';
-import {section,shifted,widths} from './highway.js?v=149';
-import {fitsRoad,barrierHeight} from './widths.js?v=149';
-import {forecourt,drawIsland} from './stacje.js?v=149';
-import {drawDetails,kit} from './details.js?v=149';
-import {drawTracks} from './tory.js?v=149';
-import {BAY,bayShare} from './kursy.js?v=149';
-import {cityOf,wallTone,fenceTone,screenTone,isConcrete} from './barwy.js?v=149';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=149';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=149';
-import {CONFIG} from './config.js?v=149';
-import {verifyBuilding} from './buildings/verify.js?v=149';
-import {shapeRoof,eavesOf} from './rooftops.js?v=149';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=149';
-import {isTile,tileColour} from './roofcolor.js?v=149';
-import {pitchedRoof,inset} from './roofs.js?v=149';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=149';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=149';
-import {osmBuildings} from './buildings/providers/osm.js?v=149';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=150';
+import {offset as offsetOf} from './roadgeom.js?v=150';
+import {laneInfo} from './lanes.js?v=150';
+import {linePlan,arrowRoom,flip as flipSpec} from './pasy.js?v=150';
+import {arrowShape,arrowSpots} from './arrows.js?v=150';
+import {parseSign,mountSign} from './signs.js?v=150';
+import {section,shifted,widths} from './highway.js?v=150';
+import {fitsRoad,barrierHeight} from './widths.js?v=150';
+import {forecourt,drawIsland} from './stacje.js?v=150';
+import {drawDetails,kit} from './details.js?v=150';
+import {drawTracks} from './tory.js?v=150';
+import {BAY,bayShare} from './kursy.js?v=150';
+import {cityOf,wallTone,fenceTone,screenTone,isConcrete} from './barwy.js?v=150';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=150';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=150';
+import {CONFIG} from './config.js?v=150';
+import {verifyBuilding} from './buildings/verify.js?v=150';
+import {shapeRoof,eavesOf} from './rooftops.js?v=150';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=150';
+import {isTile,tileColour} from './roofcolor.js?v=150';
+import {pitchedRoof,inset} from './roofs.js?v=150';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=150';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=150';
+import {osmBuildings} from './buildings/providers/osm.js?v=150';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=149';
-import {splitMesh} from './sectors.js?v=149';
-import {thin,guessShape} from './realtrees.js?v=149';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=149';
-import {plant} from './woods.js?v=149';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=149';
-import {LIGHT} from './atmosphere.js?v=149';
-import {createClock} from './clock.js?v=149';
-import {districtSteps} from './districts.js?v=149';
-import * as lm from './landmarks.js?v=149';
-import {wallColourOf} from './wallcolors.js?v=149';
-import {churchPlan,isChurch,inscribed} from './church.js?v=149';
-import {brandOf,isShop} from './brands.js?v=149';
-import {makeCars} from './traffic.js?v=149';
-import {placeChargers,drawCharger} from './ladowarki.js?v=149';
-import {SIECI,placeLocker,drawLocker} from './paczkomaty.js?v=149';
-import {stalls,trapezoids,busyShare,corners as corners_} from './parkingi.js?v=149';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=150';
+import {splitMesh} from './sectors.js?v=150';
+import {thin,guessShape} from './realtrees.js?v=150';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=150';
+import {plant} from './woods.js?v=150';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=150';
+import {LIGHT} from './atmosphere.js?v=150';
+import {createClock} from './clock.js?v=150';
+import {districtSteps} from './districts.js?v=150';
+import * as lm from './landmarks.js?v=150';
+import {wallColourOf} from './wallcolors.js?v=150';
+import {churchPlan,isChurch,inscribed} from './church.js?v=150';
+import {brandOf,isShop} from './brands.js?v=150';
+import {makeCars} from './traffic.js?v=150';
+import {placeChargers,drawCharger} from './ladowarki.js?v=150';
+import {SIECI,placeLocker,drawLocker} from './paczkomaty.js?v=150';
+import {stalls,trapezoids,busyShare,corners as corners_} from './parkingi.js?v=150';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -295,7 +295,8 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   const place=cityOf(origin),CONCRETE='#8b8b89';
   const detail=(x,z)=>{const k=Math.floor(x/LOD.cell)+':'+Math.floor(z/LOD.cell);if(!cells.has(k))cells.set(k,{m:new Mesher(true),c:[(Math.floor(x/LOD.cell)+.5)*LOD.cell,(Math.floor(z/LOD.cell)+.5)*LOD.cell]});return cells.get(k).m};
   // Stałe miejsce w świecie: przy każdej przebudowie ten sam dom i drzewo losuje te same cechy, więc nic nie zmienia koloru w czasie jazdy.
-  const anchor=XZ(Math.round(origin[0]/.05)*.05,Math.round(origin[1]/.05)*.05),W=(x,z)=>[x-anchor[0],z-anchor[1]],spot=(x,z,g=1)=>{const w=W(x,z);return hash(Math.round(w[0]/g),Math.round(w[1]/g))};
+  const base=[Math.round(origin[0]/.05)*.05,Math.round(origin[1]/.05)*.05],anchor=XZ(...base),KA=Math.cos(base[1]*D)*D*R,W=(x,z)=>[(origin[0]+x/kx-base[0])*KA,-(origin[1]-z/ky-base[1])*ky], // stała skala: po podmianie okolicy te same okna świecą, a drzewa mają ten sam kolor
+    spot=(x,z,g=1)=>{const w=W(x,z);return hash(Math.round(w[0]/g),Math.round(w[1]/g))};
   const group=new THREE.Group(),solid=new Mesher(true),glow=new Mesher(false),exclude=[],parked=[];
 
   // relacje (np. duży szpital lub kościół) zamieniamy na obrysy z części zewnętrznych
@@ -1853,7 +1854,7 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
   /** Cienie włączone albo nie (słabszy telefon). */
   const setShadows=on=>{shadeOn=!!on;haze.sunK.value=shadeOn?sunBase:0};
   /** Mapa cieni; wołane przed rysowaniem klatki. Zwraca true, gdy powstała nowa. */
-  const castShadows=(renderer,speed=0)=>!!sun&&haze.seenAt.value.w>.35&&sun.update(renderer,group,sunAtXZ,speed>22?34:speed>12?22:14,stamp+(haze.seenAt.value.w<1?'':'+'));
+  const castShadows=(renderer,speed=0)=>!!sun&&(haze.seenAt.value.w>.35||haze.seenAt.value.z>1)&&sun.update(renderer,group,sunAtXZ,speed>22?34:speed>12?22:14,stamp+(haze.seenAt.value.w<1?'':'+'));
   /** Bryła auta kierowcy: pół długości, pół szerokości, wysokość i wysokość maski; 0 = bez cienia. */
   const setCarBox=(l,w,h,hood=h)=>haze.carBox.value.set(l,w,h,hood);
   const setHaze=k=>{haze.hazeRange.value.z=hazeMax*k;haze.hazeMist.value=mist*k};
