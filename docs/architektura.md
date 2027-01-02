@@ -661,3 +661,11 @@ Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, at
 - Udział budowania w klatce rośnie, gdy na ekranie nie ma jeszcze miasta albo jest sam szkic i auto stoi.
 - `hold` w `quality.js` nie zeruje licznika szybkich klatek, więc jakość może wzrosnąć także w czasie jazdy.
 - iPhone 16 Pro Max, test użytkownika na v140: komplet danych 2,7 / 1,5 s, całe miasto 6,8 / 3,8 s, 58 klatek na sekundę.
+
+## v142: parkingi
+
+- **Z danych (OpenStreetMap):** obrys parkingu, nawierzchnia, alejki, kierunek parkowania, pojedyncze miejsca i miejsca dla niepełnosprawnych, jeśli ktoś je narysował.
+- **Typowe (`parkingi.js`):** rozstaw 2,5 × 5 m (równolegle 6 × 2,3 m) wzdłuż alejek albo w rzędach; gdy mapa ma co najmniej trzy miejsca, liczą się tylko one. Miejsce znika pod drzewem, latarnią i budynkiem.
+- **Umowne:** które miejsca są zajęte i jakim autem (`parkedCars` w config.js, uzgodniony wyjątek od `strictRealData`). Pod sklepami ok. 42% w dzień i 5% między 22 a 6, gdzie indziej ok. 38%. Losowanie jest przypięte do miejsca, więc auta nie zmieniają się przy przebudowie.
+- Najwyżej 150 aut w promieniu 230 m, z lżejszą siatką (`makeCars(..., {lean:true})`). Parkingi podziemne, piętrowe i na dachu są pomijane.
+- Nawierzchnia parkingu jest teraz rysowana także na zdjęciu terenu (wcześniej była ukryta). Boiska nadal widać na zdjęciu.

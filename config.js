@@ -34,6 +34,7 @@ export const CONFIG={
   },
   voiceFiles:[], // nagrane głosy z narzedzia/glos.html: {id,name,url}; pusta lista = sam syntezator telefonu
   strictRealData:true,       // rysujemy tylko to, co jest w danych, zero losowych dodatków
+  parkedCars:true,           // wyjątek uzgodniony z autorem: część miejsc na parkingach z mapy dostaje auta (miejsca i zajętość są typowe)
   motorwayKit:true,          // autostrada: bariera w pasie dzielącym, gdy nie ma jej w danych (pas awaryjny i linie wynikają z przepisów)
   trafficEnabled:false,      // ruch symulowany (beta): domyślnie wyłączony, włącznik w ustawieniach
   traffic:{max:8,routeGap:10},// routeGap: ile metrów od aktywnej trasy nie wolno jeździć

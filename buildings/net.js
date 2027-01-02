@@ -1,4 +1,4 @@
-import {createGuard} from '../guard.js?v=141';
+import {createGuard} from '../guard.js?v=142';
 export const guard=createGuard();
 /** fetch z twardym limitem czasu, także na pobranie treści. */
 export async function getJson(url,{timeout=8000,text=false,...init}={}){
