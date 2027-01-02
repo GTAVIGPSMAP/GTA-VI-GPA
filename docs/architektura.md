@@ -685,3 +685,11 @@ Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, at
 - Gdy mapa nie ma wiaty (ok. 30% stacji w próbce 803), stawiamy typową 13 × 8,4 m tylko tam, gdzie na terenie stacji jest wolne miejsce; inaczej nic.
 - Nawierzchnia pod wiatą: asfalt albo kostka, zależnie od dojazdu.
 - Rejestr budynków wlicza czasem wiatę do budynku: część pod dachem jest odcinana (`clipOut`), sklep obok zostaje.
+
+## v145: ładowarki samochodów
+
+- **Dane:** `scripts/ladowarki.py` + workflow `ladowarki.yml` (co środę) → gałąź `polska-ladowarki` (kafle `10/x/y.json`). Podstawa to OpenStreetMap (2.01.2027: 2647 stacji, moc znana dla 471).
+- **Rejestr EIPA (UDT):** darmowy, wymaga konta czytelnika: eipa.udt.gov.pl/reader/register. Link do pobierania z wiadomości trafia wyłącznie do sekretu repozytorium `EIPA_LINK`; workflow sam dołącza wtedy wszystkie publiczne stacje z mocą, złączami i ceną. Rejestr ma pierwszeństwo przed mapą. Import sprawdzony tylko na danych w opisanym formacie, nie na prawdziwych plikach. Konto bez pobrań ma wygasać po 30 dniach.
+- **Rodzaje (`ladowarki.js`):** zwykła AC, szybka DC (od 44 kW albo ze złączem CCS/CHAdeMO), bardzo szybka od 150 kW, Tesla Supercharger, moc nieznana.
+- Pobieranie i szukanie to ten sam kod co przy automatach paczkowych (`createLockers`, `key:'prad'`). Plan ładowania na trasie (`energy.js`) też bierze te dane.
+- 3D: miejsce i liczba stanowisk z danych, ustawienie w rzędzie i kształt typowe. Barwy tylko sieci, których jestem pewien; reszta ma pas w kolorze rodzaju.

@@ -23,6 +23,7 @@ def kw(v):
     x=max(m);return x/1000 if x>1000 or re.search(r'\d\s*[wv]\b',(v or '').lower()) and not re.search(r'k\s*[wv]',(v or '').lower()) and x>400 else x if x<=1000 else 0
 def moje(t):
     if t.get('access') in('no','private') or t.get('disused')=='yes' or t.get('motorcar')=='no' or t.get('bus') in('only','designated'):return False
+    if re.fullmatch(r'usb.*',(t.get('name') or t.get('operator') or t.get('brand') or '').lower()) or any(k.startswith('socket:usb') and v not in('no','0') for k,v in t.items()) and not any(k.startswith(('socket:type2','socket:chademo')) for k in t):return False # do telefonów
     if t.get('bicycle') in('yes','designated') and t.get('motorcar')!='yes' and not any(k.startswith(('socket:type2','socket:chademo')) for k in t):return False
     return True
 def opis(t):
@@ -32,14 +33,14 @@ def opis(t):
     c=[];moc=0;n=0
     for k,tag in Z:
         v=t.get(tag)
-        if v and v!='no':
+        if v and v not in('no','0'):
             if k not in c:c.append(k)
             moc=max(moc,kw(t.get(tag+':output')));n+=int(v) if v.isdigit() and int(v)<80 else 1
     if 'tesla' in c and 'ccs' not in c and t.get('socket:tesla_supercharger_ccs'):c.append('ccs')
     moc=moc or kw(t.get('charging_station:output')) or kw(t.get('output'))
     if s=='tesla' and not c:c=['ccs']
     if c:o['c']=c
-    if moc:o['kw']=round(moc)
+    if moc:o['kw']=round(min(moc,400)) # więcej to zwykle moc całej stacji
     if 'ccs' in c or 'chademo' in c or 'tesla' in c or moc>43:o['dc']=1
     q=t.get('capacity','');o['n']=int(q) if q.isdigit() and 0<int(q)<100 else max(1,n) if c else 1
     if t.get('fee')=='no':o['free']=1
@@ -83,7 +84,7 @@ def z_eipa(E):
         if not lon or not lat or not(14<lon<24.3 and 48.9<lat<55):continue
         o0=op.get(b.get('operator_id'),{});nz=b.get('operator_name') or o0.get('short_name') or o0.get('name') or '';o={'s':siec(nz,b.get('name')),'f':nz[:40],'n':g['n'],'r':1}
         if g['c']:o['c']=sorted(g['c'])
-        if g['kw']:o['kw']=round(g['kw'])
+        if g['kw']:o['kw']=round(min(g['kw'],400))
         if g['c']&{'ccs','chademo','tesla'} or g['kw']>43:o['dc']=1
         if b.get('street'):o['a']=(b['street']+' '+(b.get('house_number') or '')).strip()
         if b.get('city'):o['m']=b['city']
@@ -116,10 +117,14 @@ def spis(out):
         kept=N+[r for r in kept if id(r) not in used]
     K=collections.defaultdict(list);S=collections.Counter()
     for r in kept:K[P.kafel(r[1],r[2],10)].append(r);o=r[3];S[o['s']]+=1;S['_dc' if o.get('dc') else '_ac' if o.get('c') or o.get('kw') else '_?']+=1;S['_150']+=o.get('kw',0)>=150
+    os.makedirs(f'{out}/s',exist_ok=True);NS=collections.defaultdict(list)
+    for r in kept:
+        if r[3]['s']!='inna':NS[r[3]['s']].append(r)
+    for k,v in NS.items():json.dump(v,open(f'{out}/s/{k}.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':')) # cała sieć w jednym pliku: „najbliższy Supercharger”
     Z={}
     for (x,y),v in K.items():
         os.makedirs(f'{out}/10/{x}',exist_ok=True);json.dump(v,open(f'{out}/10/{x}/{y}.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'));Z.setdefault(str(x),[]).append(y)
-    import datetime;json.dump({'z':10,'k':{x:sorted(v) for x,v in Z.items()},'n':[],'ile':dict(S),'zrodlo':zr,'dzien':datetime.date.today().isoformat()},open(f'{out}/spis.json','w'),separators=(',',':'));print('RAZEM',len(kept),dict(S),zr)
+    import datetime;json.dump({'z':10,'k':{x:sorted(v) for x,v in Z.items()},'n':[],'s':sorted(NS),'ile':dict(S),'zrodlo':zr,'dzien':datetime.date.today().isoformat()},open(f'{out}/spis.json','w'),separators=(',',':'));print('RAZEM',len(kept),dict(S),zr)
 if __name__=='__main__':
     A=argparse.ArgumentParser();A.add_argument('pbf',nargs='?');A.add_argument('--out',required=True);A.add_argument('--spis',action='store_true');a=A.parse_args()
     spis(a.out) if a.spis else P.main(a.pbf,a.out,'ladowarka',('charging_station',),moje,opis)

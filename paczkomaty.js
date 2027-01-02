@@ -33,10 +33,10 @@ export function lockerQuery(q){
   const rest=w.filter(x=>!code.includes(x)&&!NET.some(([,r])=>r.test(x))&&!WORD.test(x)&&!/^(w|we|na|przy|ul|ulica|kolo|obok|najblizszy)$/.test(x));
   return {net,ref:code[0]?.toUpperCase()||'',rest:rest.join(' '),sure:key||!!code.length,word:key||!!alone};
 }
-export function createLockers({base,getJson,cache=null}){
+export function createLockers({base,getJson,cache=null,key='paczki'}){ // key: osobna pamięć; tego samego kodu używają ładowarki (ladowarki.js)
   let list=null,asking=null,fail=0;const memory=new Map();
-  const spis=async()=>{if(list||!base||Date.now()<fail)return list;try{const load=()=>getJson(base+'/spis.json',{timeout:9000});list=await(asking||=cache?cache.get('paczki/spis',load,864e5).then(r=>r.data):load())}catch(e){asking=null;fail=Date.now()+6e4}return list};
-  const file=p=>{if(!memory.has(p)){if(memory.size>80)memory.delete(memory.keys().next().value);const load=()=>getJson(`${base}/${p}.json`,{timeout:12000});memory.set(p,(cache?cache.get('paczki/'+p,load,5*864e5).then(r=>r.data):load()).catch(()=>{memory.delete(p);return []}))}return memory.get(p)};
+  const spis=async()=>{if(list||!base||Date.now()<fail)return list;try{const load=()=>getJson(base+'/spis.json',{timeout:9000});list=await(asking||=cache?cache.get(key+'/spis',load,864e5).then(r=>r.data):load())}catch(e){asking=null;fail=Date.now()+6e4}return list};
+  const file=p=>{if(!memory.has(p)){if(memory.size>80)memory.delete(memory.keys().next().value);const load=()=>getJson(`${base}/${p}.json`,{timeout:12000});memory.set(p,(cache?cache.get(key+'/'+p,load,5*864e5).then(r=>r.data):load()).catch(()=>{memory.delete(p);return []}))}return memory.get(p)};
   /** Wszystkie automaty w prostokącie [zachód, południe, wschód, północ]. */
   async function box([w,s,e,n],most=40){
     const L=await spis();if(!L)return [];const k=2**L.z,X=l=>Math.floor((l+180)/360*k),Y=l=>Math.floor((1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*k),want=[];
@@ -44,22 +44,25 @@ export function createLockers({base,getJson,cache=null}){
     if(want.length>most)return null; // za szeroki widok
     return (await Promise.all(want.map(file))).flat().filter(r=>r[1]>=w&&r[1]<=e&&r[2]>=s&&r[2]<=n);
   }
-  async function near([lon,lat],r=2500){const a=r/(Math.cos(lat*Math.PI/180)*111320),b=r/110574;return ((await box([lon-a,lat-b,lon+a,lat+b]))||[]).map(x=>({x,d:distance([lon,lat],[x[1],x[2]])})).filter(q=>q.d<=r).sort((p,q)=>p.d-q.d).map(q=>q.x)}
+  async function near([lon,lat],r=2500,most=40){const a=r/(Math.cos(lat*Math.PI/180)*111320),b=r/110574;return ((await box([lon-a,lat-b,lon+a,lat+b],most))||[]).map(x=>({x,d:distance([lon,lat],[x[1],x[2]])})).filter(q=>q.d<=r).sort((p,q)=>p.d-q.d).map(q=>q.x)}
   async function byRef(ref){const L=await spis(),c=ref.replace(/[^A-Z0-9]/gi,'').toUpperCase(),k=c.slice(0,3);if(!L?.n.includes(k))return [];const all=(await file('n/'+k)).map(r=>({r,n:r[3].n.replace(/[^A-Z0-9]/g,'')})).filter(x=>x.n.startsWith(c));return all.sort((a,b)=>a.n.length-b.n.length||(a.n<b.n?-1:1)).map(x=>x.r)}
   /** Wyniki dla wyszukiwarki. geocode(tekst, skąd) → [{ll,type}...] */
   async function find(want,pos,geocode,limit=10){
-    const ok=r=>!want.net||r[3].s===want.net;
+    const L=await spis(),whole=want.net&&L?.s?.includes(want.net)?await file('s/'+want.net):null; // cała sieć w jednym pliku
+    const from=(p,max=3e5)=>whole.map(r=>({r,d:distance(p,[r[1],r[2]])})).filter(q=>q.d<max&&(!want.test||want.test(q.r))).sort((a,b)=>a.d-b.d).map(q=>q.r).slice(0,limit);
+    const ok=r=>(!want.net||r[3].s===want.net)&&(!want.test||want.test(r));
     if(want.ref){const hit=(await byRef(want.ref)).filter(ok);if(hit.length||!want.word)return hit.slice(0,limit)}
-    if(!want.rest){for(const r of [1500,5000,15000]){const got=(await near(pos,r)).filter(ok);if(got.length>=4||r===15000)return got.slice(0,limit)}}
+    if(!want.rest){if(whole)return from(pos,1e6);for(const r of [1500,5000,15000]){const got=(await near(pos,r)).filter(ok);if(got.length>=4||r===15000)return got.slice(0,limit)}}
     const words=want.rest.split(' '),text=r=>normalize([r[3].a,r[3].m,r[3].p].filter(Boolean).join(' ')),all=r=>{const t=text(r).split(' ');return words.every(w=>t.some(x=>x.startsWith(w)||w.length>5&&x.length>4&&x.startsWith(w.slice(0,-3))))};
     const here=(await near(pos,9000)).filter(r=>ok(r)&&all(r));if(here.length>2)return here.slice(0,limit); // „paczkomat lidl”, „paczkomat dworcowa”
     const spot=(await geocode(want.rest,pos).catch(()=>[]))[0];
+    if(spot&&whole)return from(spot.ll,7e4);
     if(spot){const street=/^(street|address|secondary_address|block|poi)$/.test(spot.type||'');for(const r of street?[700,2500]:[2500,8000,18000]){const got=(await near(spot.ll,r)).filter(ok);if(got.length>=3||got.length&&r>=2500){const exact=got.filter(all);return [...exact,...got.filter(x=>!exact.includes(x))].slice(0,limit)}}}
     return here.slice(0,limit);
   }
   /** Wzdłuż trasy: punkty co ok. 1 km. */
   const along=async(line,r=900)=>{const seen=new Map();let last=null;for(const p of line){if(last&&distance(last,p)<1000)continue;last=p;for(const x of await near(p,r))seen.set(x[1]+','+x[2],x)}return [...seen.values()]};
-  return {box,near,byRef,find,along,count:async()=>(await spis())?.ile||{}};
+  return {box,near,byRef,find,along,ready:async()=>!!(await spis()),count:async()=>(await spis())?.ile||{}};
 }
 export const resultOf=r=>{const p=toPoi(r);return {name:p.name,ll:p.position,where:[p.by&&'przy: '+p.by,p.where].filter(Boolean).join(', '),kind:p.indoor?'w budynku':'',category:'parcel_locker',brandId:p.brandId,poi:true,full:true,locker:true}};
 /** Ustawienie modelu: {c,u,len} (u = dokąd patrzą drzwiczki) albo null, gdy automat jest w środku. walls: obrysy domów [[x,z]...]. */
@@ -91,9 +94,9 @@ export function drawLocker({c,u,len},s,box,sign){
 }
 /* warstwa na mapie 2D: kolorowe punkty w barwach sieci, od przybliżenia LOOK_ZOOM */
 export const LAYER='nav-paczki',LOOK_ZOOM=11.5;
-export const asFeatures=rows=>({type:'FeatureCollection',features:rows.map(r=>{const s=SIECI[r[3].s]||SIECI.inna;return {type:'Feature',properties:{row:JSON.stringify(r),bg:s.bg,fg:s.fg,t:s.short},geometry:{type:'Point',coordinates:[r[1],r[2]]}}})});
-export function addLockerLayer(map){
-  if(map.getSource(LAYER))return;map.addSource(LAYER,{type:'geojson',data:asFeatures([])});
-  map.addLayer({id:LAYER,type:'circle',source:LAYER,slot:'top',minzoom:LOOK_ZOOM,paint:{'circle-color':['get','bg'],'circle-radius':['interpolate',['linear'],['zoom'],11.5,2.6,14,6.5,16,11,18,14],'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,.6,15,1.6],'circle-emissive-strength':1}});
-  map.addLayer({id:LAYER+'-t',type:'symbol',source:LAYER,slot:'top',minzoom:15,layout:{'text-field':['get','t'],'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],15,7.5,17,11],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['get','fg'],'text-emissive-strength':1}});
+export const asFeatures=(rows,look=r=>SIECI[r[3].s]||SIECI.inna)=>({type:'FeatureCollection',features:rows.map(r=>{const s=look(r);return {type:'Feature',properties:{row:JSON.stringify(r),bg:s.bg,fg:s.fg,t:s.short},geometry:{type:'Point',coordinates:[r[1],r[2]]}}})});
+export function addLockerLayer(map,LAYER_=LAYER,from=LOOK_ZOOM){
+  if(map.getSource(LAYER_))return;map.addSource(LAYER_,{type:'geojson',data:asFeatures([])});
+  map.addLayer({id:LAYER_,type:'circle',source:LAYER_,slot:'top',minzoom:from,paint:{'circle-color':['get','bg'],'circle-radius':['interpolate',['linear'],['zoom'],8,2.2,11.5,3.2,14,6.5,16,11,18,14],'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,.6,15,1.6],'circle-emissive-strength':1}});
+  map.addLayer({id:LAYER_+'-t',type:'symbol',source:LAYER_,slot:'top',minzoom:15,layout:{'text-field':['get','t'],'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'text-size':['interpolate',['linear'],['zoom'],15,7.5,17,11],'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['get','fg'],'text-emissive-strength':1}});
 }

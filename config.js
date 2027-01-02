@@ -28,6 +28,7 @@ export const CONFIG={
     departures:GH+'/polska-rozklady', // odjazdy z całej Polski (scripts/rozklady.py)
     buses:GH+'/ztm-data/',
     photon:'https://photon.komoot.io/api/',
+    chargers:GH+'/polska-ladowarki', // ładowarki samochodów: OpenStreetMap i rejestr EIPA (scripts/ladowarki.py)
     lockers:GH+'/polska-paczkomaty', // automaty paczkowe z OpenStreetMap (scripts/paczkomaty.py), odświeżane co tydzień
     firms:GH+'/polska-firmy', // spis firm z Overture Maps (scripts/firmy.py)
     weather:'https://api.met.no/weatherapi/locationforecast/2.0/compact', // pusty = bez pogody

@@ -65,6 +65,12 @@ def main(pbf,out,nazwa='paczkomat',rodzaje=('parcel_locker','vending_machine'),a
                 if automat(t):
                     p,P=srodek(w)
                     if p:s.add('w%d'%w.id,p,t,P)
+        def area(s,a): # obszar złożony (relacja): zwykłe drogi obsługuje już way()
+            if a.from_way() or a.tags.get('amenity') not in rodzaje:return
+            t=dict(a.tags)
+            if not automat(t):return
+            P=[(q.lon,q.lat) for r in a.outer_rings() for q in r]
+            if P:Q=P[:-1] or P;s.add('r%d'%a.orig_id(),(sum(p[0] for p in Q)/len(Q),sum(p[1] for p in Q)/len(Q)),t)
     A().apply_file(pbf,locations=True,idx='flex_mem')
     for i,(p,*_) in L.items():G[C(*p)].append(i)
     class B(osmium.SimpleHandler):
