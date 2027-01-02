@@ -1,9 +1,9 @@
 // Wybór źródła budynków. Wołane raz na nową okolicę, nigdy z pętli rysowania ani z odczytu GPS.
-import {geoportalProvider} from './providers/geoportal.js?v=138';
-import {overtureProvider} from './providers/overture.js?v=138';
-import {osmProvider} from './providers/osm.js?v=138';
-import {mapboxProvider} from './providers/mapbox.js?v=138';
-import {mergeBuildings} from './merge.js?v=138';
+import {geoportalProvider} from './providers/geoportal.js?v=139';
+import {overtureProvider} from './providers/overture.js?v=139';
+import {osmProvider} from './providers/osm.js?v=139';
+import {mapboxProvider} from './providers/mapbox.js?v=139';
+import {mergeBuildings} from './merge.js?v=139';
 export const SOURCES=['geoportal','overture','osm','mapbox'];
 export const sourceFromUrl=search=>{const v=new URLSearchParams(search).get('bsrc');return SOURCES.includes(v)?v:'auto'};
 const late=(p,ms)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no(Error('za długo')),ms)})]).finally(()=>clearTimeout(t))};
@@ -30,5 +30,7 @@ export function createBuildings({mode='auto',base,overture,cache,budget=9000,pro
     Object.assign(state,{used,count:r.buildings.length,measured:r.buildings.filter(b=>b.measured).length,tall:r.buildings.filter(b=>b.h>0||b.levels>0).length,ms:Date.now()-start,note:[r.note,...errors].filter(Boolean).join('; ')});
     return {buildings:r.buildings,complete:used!=='mapbox'&&(r.covered||r.partial),used};
   }
-  return {load,state,describe:()=>`budynki ${state.mode}→${state.used}: ${state.count}, ze znaną wysokością ${state.tall} (lidar ${state.measured}), ${state.ms} ms ${state.note}`};
+  /** Kafle budynków do pamięci, zanim będą znane ulice. */
+  const warm=origin=>{if(mode==='auto'||mode==='geoportal')P.geoportal?.warm?.(origin).catch(()=>{})};
+  return {load,warm,state,describe:()=>`budynki ${state.mode}→${state.used}: ${state.count}, ze znaną wysokością ${state.tall} (lidar ${state.measured}), ${state.ms} ms ${state.note}`};
 }

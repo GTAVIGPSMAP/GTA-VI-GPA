@@ -1,42 +1,42 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=138';
-import {offset as offsetOf} from './roadgeom.js?v=138';
-import {laneInfo} from './lanes.js?v=138';
-import {arrowShape,arrowSpots} from './arrows.js?v=138';
-import {parseSign,mountSign} from './signs.js?v=138';
-import {section,shifted,widths} from './highway.js?v=138';
-import {fitsRoad,barrierHeight} from './widths.js?v=138';
-import {drawDetails} from './details.js?v=138';
-import {drawTracks} from './tory.js?v=138';
-import {BAY,bayShare} from './kursy.js?v=138';
-import {cityOf,wallTone,fenceTone,screenTone,isConcrete} from './barwy.js?v=138';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=138';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=138';
-import {CONFIG} from './config.js?v=138';
-import {verifyBuilding} from './buildings/verify.js?v=138';
-import {shapeRoof,eavesOf} from './rooftops.js?v=138';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=138';
-import {isTile,tileColour} from './roofcolor.js?v=138';
-import {pitchedRoof,inset} from './roofs.js?v=138';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=138';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=138';
-import {osmBuildings} from './buildings/providers/osm.js?v=138';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=139';
+import {offset as offsetOf} from './roadgeom.js?v=139';
+import {laneInfo} from './lanes.js?v=139';
+import {arrowShape,arrowSpots} from './arrows.js?v=139';
+import {parseSign,mountSign} from './signs.js?v=139';
+import {section,shifted,widths} from './highway.js?v=139';
+import {fitsRoad,barrierHeight} from './widths.js?v=139';
+import {drawDetails} from './details.js?v=139';
+import {drawTracks} from './tory.js?v=139';
+import {BAY,bayShare} from './kursy.js?v=139';
+import {cityOf,wallTone,fenceTone,screenTone,isConcrete} from './barwy.js?v=139';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=139';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=139';
+import {CONFIG} from './config.js?v=139';
+import {verifyBuilding} from './buildings/verify.js?v=139';
+import {shapeRoof,eavesOf} from './rooftops.js?v=139';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=139';
+import {isTile,tileColour} from './roofcolor.js?v=139';
+import {pitchedRoof,inset} from './roofs.js?v=139';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=139';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=139';
+import {osmBuildings} from './buildings/providers/osm.js?v=139';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=138';
-import {splitMesh} from './sectors.js?v=138';
-import {thin,guessShape} from './realtrees.js?v=138';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=138';
-import {plant} from './woods.js?v=138';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=138';
-import {LIGHT} from './atmosphere.js?v=138';
-import {createClock} from './clock.js?v=138';
-import {districtSteps} from './districts.js?v=138';
-import * as lm from './landmarks.js?v=138';
-import {wallColourOf} from './wallcolors.js?v=138';
-import {churchPlan,isChurch,inscribed} from './church.js?v=138';
-import {brandOf,isShop} from './brands.js?v=138';
-import {makeCars} from './traffic.js?v=138';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=139';
+import {splitMesh} from './sectors.js?v=139';
+import {thin,guessShape} from './realtrees.js?v=139';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=139';
+import {plant} from './woods.js?v=139';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=139';
+import {LIGHT} from './atmosphere.js?v=139';
+import {createClock} from './clock.js?v=139';
+import {districtSteps} from './districts.js?v=139';
+import * as lm from './landmarks.js?v=139';
+import {wallColourOf} from './wallcolors.js?v=139';
+import {churchPlan,isChurch,inscribed} from './church.js?v=139';
+import {brandOf,isShop} from './brands.js?v=139';
+import {makeCars} from './traffic.js?v=139';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -271,9 +271,9 @@ const run=g=>{let r;while(!(r=g.next()).done);return r.value};
 export const buildCity=args=>run(citySteps(args));
 /** Buduje po kawałku (kilka ms na klatkę), żeby jazda się nie zacinała. */
 export async function buildCityAsync(args,pause,budget=6){
-  const g=citySteps(args),limit=typeof budget==='function'?budget:()=>budget;let start=performance.now(),r;
-  while(!(r=g.next()).done)if(performance.now()-start>limit()){await pause();start=performance.now()}
-  return r.value;
+  const g=citySteps(args),limit=typeof budget==='function'?budget:()=>budget;let start=performance.now(),r,work=0;
+  while(!(r=g.next()).done)if(performance.now()-start>limit()){work+=performance.now()-start;await pause();start=performance.now()}
+  r.value.buildMs=Math.round(work+performance.now()-start);return r.value;
 }
 function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,strict=CONFIG.strictRealData,look:wanted={}}){
   const look={roofs:true,chimneys:true,facades:true,ao:true,bridgeDetail:true,signs:true,asphalt:true,retro:true,noise:true,trees:true,...wanted}; // braki = pełny wygląd; zestawy FREE i PRO są w features.js

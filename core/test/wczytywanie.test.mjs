@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createMarks,report} from '../../wczytywanie.js';
+import {createQuality} from '../../quality.js';
+import {createAreaLoader} from '../../area.js';
+import {createCache} from '../../buildings/cache.js';
+test('znacznik zapisuje pierwszy moment, koniec to miasto i faktury',()=>{let t=5;const m=createMarks(()=>t);m.mark('miasto');t=9;m.mark('miasto');assert.equal(m.at.miasto,5);assert.equal(m.done(),false);m.mark('faktury');assert.equal(m.done(),true)});
+test('wynik pokazuje oba przebiegi i nie zmyśla braków',()=>{const r=report([{at:{miasto:3400},cpu:900,level:1},{at:{},cpu:null,level:1}]);assert.match(r,/Całe miasto: 3,4 s \/ —/)});
+test('ręczna jakość nie zmienia się sama, a automat wraca',()=>{const q=createQuality([{},{},{},{}],{start:1});q.pin(0);for(let i=0;i<400;i++)assert.equal(q.frame(90),false);assert.equal(q.level,0);q.pin(null);let changed=false;for(let i=0;i<400;i++)changed||=q.frame(90);assert.ok(changed)});
+const sq=(x,y)=>[[x,y],[x+1e-4,y],[x+1e-4,y+1e-4],[x,y+1e-4],[x,y]],B=[sq(18.67,50.21),sq(18.675,50.21)].map((ring,i)=>({id:'b'+i,ring,h:8,levels:2,kind:'house'}));
+const way=(id,lon)=>({type:'way',id,tags:{highway:'residential'},geometry:[{lon,lat:50.21},{lon:lon+2e-4,lat:50.2102}]});
+const none={load:async()=>({buildings:[],covered:false,partial:false,note:''})},wait=ms=>new Promise(f=>setTimeout(f,ms));
+const make=x=>createAreaLoader({cache:createCache({idb:null}),photo:null,stops:false,rooftops:null,trees:null,widths:null,details:null,tracks:null,regions:{area:async()=>[way(1,18.67),way(2,18.675)]},providers:{geoportal:{load:async()=>({buildings:B,covered:true,partial:true,note:''})},osm:none,overture:none,mapbox:none},...x});
+test('szkic ma tylko najbliższe otoczenie, a pełna okolica wszystko',async()=>{const load=make({}),a=await load({origin:[18.67,50.21],draft:true}),b=await load({origin:[18.67,50.21],query:'x'});
+  assert.equal(a.prepared.buildings.length,1);assert.deepEqual(a.elements.map(e=>e.id),[1]);assert.equal(b.prepared.buildings.length,2);assert.equal(b.elements.length,2)});
+test('bez własnych danych nie ma szkicu',async()=>assert.equal(await make({regions:{area:async()=>null}})({origin:[18.67,50.21],draft:true}),null));
+test('dodatki pobierają się naraz, nie po kolei',async()=>{const slow=v=>async()=>{await wait(120);return v};const load=make({rooftops:slow(0),trees:slow(null),widths:slow(0),details:slow([]),tracks:slow([])}),t=Date.now();await load({origin:[18.67,50.21],query:'x'});assert.ok(Date.now()-t<420)});
+test('strona zapowiada wszystkie swoje pliki kodu, więc pobierają się naraz',async()=>{const {execFileSync}=await import('node:child_process');execFileSync('python3',[new URL('../../scripts/preload.py',import.meta.url).pathname,'--sprawdz'])});

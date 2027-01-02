@@ -632,3 +632,15 @@ Materiały `swiatlo_lewe` i `swiatlo_prawe`: z tyłu pasek zapala się od środk
 W v137 zmienna `plan` w `initBus` przesłaniała funkcję z `kursy.js`, więc śledzony pojazd na żywo się nie pokazywał; pilnuje tego test w `kursy.test.mjs`.
 Zegar odtwarzania (`play`) dochodzi do nowej poprawki najwyżej 0,04 s na sekundę, żeby pojazd nie drgał przy każdym pobraniu. Pojazd świeżo wybrany rusza wolniej, aż zbierze zapas odczytów.
 Przystanek pod istniejącym zadaszeniem dworca nie dostaje drugiej wiaty.
+
+## v139: szybsze wczytywanie
+
+- **Szkic.** Gdy w okolicy nic jeszcze nie stoi, `areas.load({draft:true})` oddaje ulice i domy do 270 m (`SKETCH`), z dachami tylko, gdy dojdą w 0,6 s, bez drzew i drobiazgów. Pełne miasto podmienia szkic, gdy jest gotowe; to, co było widać do 300 m, nie wyrasta ponownie.
+- **Naraz, nie po kolei.** `area.js` pobiera szerokości, budynki, dachy, drzewa, detale i tory równolegle. Spisy kafli mają wspólną obietnicę (`asking`), więc nie pobierają się dwa razy.
+- **Wątek w nagłówku.** `areaEarly` w `<head>` uruchamia `area-worker.js` i prosi o szkic ostatniej okolicy, zanim wczyta się kod strony; `area-client.js` przejmuje ten wątek.
+- **Kod naraz.** `scripts/preload.py` wpisuje `modulepreload` dla wszystkich plików; test pilnuje, czy lista jest aktualna. Mapa importów musi stać przed nią.
+- **Faktury.** `materials-worker.js` liczy je w osobnym wątku (`matpack.js`), a bez `OffscreenCanvas` zostaje stara droga.
+- **Jakość obrazu** w menu: automat (jak dotąd) albo stały poziom (`quality.pin`).
+- **Test wczytywania** w menu: odświeża stronę raz bez pobranych danych i raz z nimi, potem pokazuje czasy (`wczytywanie.js`).
+
+Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, atrapa mapy Mapbox): pierwszy widok 16,9 → 7,9 s bez pamięci i 16,0 → 6,9 s z pamięcią; całe miasto 16,9 → 14,1 s i 16,0 → 12,8 s.

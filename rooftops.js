@@ -70,14 +70,15 @@ export function unpackRoofs({b}){
 }
 /** Kafle dachów wokół miejsca. spis: {z,k:{x:[y...]}} */
 export function createRooftops({base,fetchJson,cache=null,version=''}){
-  let list=null,fail=0;
+  let list=null,asking=null,fail=0;
   return async(origin,buildings,radius=620)=>{
     if(!base||Date.now()<fail)return 0;
-    try{list||=await fetchJson(`${base}/spis.json?v=${version}`,{timeout:9000})}catch(e){fail=Date.now()+12e4;return 0}
+    try{list=await(asking||=fetchJson(`${base}/spis.json?v=${version}`,{timeout:9000}))}catch(e){asking=null;fail=Date.now()+12e4;return 0}
     const z=2**list.z,X=l=>Math.floor((l+180)/360*z),Y=l=>Math.floor((1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*z),kx=Math.cos(origin[1]*Math.PI/180)*111320,ky=110574,r=radius+60,want=[];
     for(let x=X(origin[0]-r/kx);x<=X(origin[0]+r/kx);x++)for(let y=Y(origin[1]+r/ky);y<=Y(origin[1]-r/ky);y++)if(list.k[x]?.includes(y))want.push(`${list.z}/${x}/${y}`);
     if(!want.length)return 0;
     const get=p=>{const load=()=>fetchJson(`${base}/${p}.json?v=${version}`,{timeout:12000});return cache?cache.get(`dachy/${version}/${p}`,load,90*864e5).then(q=>q.data):load()};
+    if(!buildings.length){await Promise.allSettled(want.map(get));return 0} // samo pobranie na zapas
     const tiles=(await Promise.allSettled(want.map(get))).filter(q=>q.status==='fulfilled').flatMap(q=>unpackRoofs(q.value)),G=new Map(),key=(x,y)=>Math.floor(x/60)+':'+Math.floor(y/60);
     for(const [lon,lat,P] of tiles){const x=(lon/1e6-origin[0])*kx,y=(lat/1e6-origin[1])*ky;if(Math.hypot(x,y)>radius+90)continue;
       const m={x,y,polys:P.map(f=>{const o=[];for(let i=0;i<f.length;i+=3)o.push([x+f[i]/10,y+f[i+1]/10,f[i+2]/10]);return o})},b=box(m.polys.flat());

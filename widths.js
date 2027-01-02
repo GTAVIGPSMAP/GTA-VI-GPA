@@ -10,10 +10,10 @@ export function applyWidths(elements,table){
   return n;
 }
 export function createWidths({base,fetchJson,cache=null,version=''}){
-  let list=null,fail=0;
+  let list=null,asking=null,fail=0;
   return async(origin,elements,radius=620)=>{
     if(!base||Date.now()<fail)return 0;
-    try{list||=await fetchJson(`${base}/spis.json?v=${version}`,{timeout:9000})}catch(e){fail=Date.now()+12e4;return 0}
+    try{list=await(asking||=fetchJson(`${base}/spis.json?v=${version}`,{timeout:9000}))}catch(e){asking=null;fail=Date.now()+12e4;return 0}
     const z=2**list.z,X=l=>Math.floor((l+180)/360*z),Y=l=>Math.floor((1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*z),a=radius/(Math.cos(origin[1]*Math.PI/180)*111320),b=radius/110574,want=[];
     for(let x=X(origin[0]-a);x<=X(origin[0]+a);x++)for(let y=Y(origin[1]+b);y<=Y(origin[1]-b);y++)if(list.k[x]?.includes(y))want.push(`${list.z}/${x}/${y}`);
     const get=p=>{const load=()=>fetchJson(`${base}/${p}.json?v=${version}`,{timeout:12000});return cache?cache.get(`szer/${version}/${p}`,load,90*864e5).then(q=>q.data):load()};

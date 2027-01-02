@@ -8,10 +8,10 @@ export function unpackTrees({d},x,y,z=K){
 }
 /** Zwraca listę drzew wokół miejsca albo null, gdy dla tej okolicy nie ma danych (wtedy lasy sadzimy umownie). */
 export function createRealTrees({base,fetchJson,cache=null,version=''}){
-  let list=null,fail=0;
+  let list=null,asking=null,fail=0;
   return async(origin,radius=430)=>{
     if(!base||Date.now()<fail)return null;
-    try{list||=await fetchJson(`${base}/spis.json?v=${version}`,{timeout:9000})}catch(e){fail=Date.now()+12e4;return null}
+    try{list=await(asking||=fetchJson(`${base}/spis.json?v=${version}`,{timeout:9000}))}catch(e){asking=null;fail=Date.now()+12e4;return null}
     const kx=Math.cos(origin[1]*Math.PI/180)*111320,ky=110574,a=radius/kx,b=radius/ky;
     if(!list.pola.some(p=>origin[0]-a>=p[0]&&origin[0]+a<=p[2]&&origin[1]-b>=p[1]&&origin[1]+b<=p[3]))return null;
     const k=2**list.z,X=l=>Math.floor((l+180)/360*k),Y=l=>Math.floor((1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*k),want=[];
