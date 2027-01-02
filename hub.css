@@ -92,6 +92,7 @@ body.nav:not(.three) #top{left:calc(12px + env(safe-area-inset-left));display:gr
 #hud{left:calc(12px + env(safe-area-inset-left));bottom:calc(var(--bhr) + 12px)!important}body.three.nav #nav{left:calc(12px + env(safe-area-inset-left))}
 #mini{border:1px solid rgba(255,255,255,.55);border-radius:12px;box-shadow:var(--ui-shadow)}body.three.nav #mini,body.three.nav #blips{border-radius:0 0 12px 12px}body.three.nav #mini{border-top:0}body.three.nav.open :is(#mini,#blips){border-radius:12px}
 #blips i .ic{width:11px;height:11px;margin:1px;stroke-width:3}#blips i{width:17px;height:17px}
+#nav #lanes.show:not(:empty){max-height:66px;opacity:1;margin-bottom:6px}#nav #lanes[data-note]{flex-wrap:wrap}#nav #lanes[data-note]::before{content:attr(data-note);flex:0 0 100%;color:#cdd4df;font-size:12.5px;font-weight:600;line-height:1.2}
 #nav .lane{background:rgba(255,255,255,.14);stroke:#fff;border-radius:6px;opacity:.55}#nav .lane.use{background:#fff;opacity:1;box-shadow:none}#nav .lane.use g{stroke:#a9b2bf}#nav .lane.use g.on{stroke:#142420}
 #nav #alert{color:#171b20;background:var(--yellow);border:0;border-radius:6px;font-size:13px;font-weight:600;line-height:1.25}body[data-stage] #nav #alert:not(:empty){max-height:52px;padding:6px 9px}
 #nav #alert:is([data-kind=ban],[data-kind=closure],[data-kind=accident]){background:#fff;color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}#nav #alert[data-kind=police]{background:var(--blue);color:#fff}

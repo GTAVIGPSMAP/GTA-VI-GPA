@@ -1,5 +1,5 @@
 // Lektor: treść i moment komunikatów. Bez DOM i mapy; wszystko pochodzi z danych trasy, niczego nie dopowiadamy.
-import {lanesOf} from './drive-ui.js?v=148';
+import {lanesOf} from './drive-ui.js?v=149';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ORD=['','pierwszym','drugim','trzecim','czwartym','piątym','szóstym','siódmym','ósmym'];
 /** „300 metrów”, „półtora kilometra”, „5 kilometrów” */
@@ -45,8 +45,8 @@ export function laneText(step){
   const l=lanesOf(step),use=l.map((x,i)=>x.use?i:-1).filter(i=>i>=0),n=use.length;
   if(!n||n===l.length||use[n-1]-use[0]!==n-1)return '';
   const left=use[0]===0,right=use[n-1]===l.length-1;
-  if(n===1)return left?'zajmij lewy pas':right?'zajmij prawy pas':l.length===3?'zajmij środkowy pas':'';
-  return n<=3&&(left||right)?`jedź jednym z ${n===2?'dwóch':'trzech'} ${left?'lewych':'prawych'} pasów`:'';
+  if(n===1)return left?'zajmij lewy pas':right?'zajmij prawy pas':l.length===3?'zajmij środkowy pas':use[0]===1?'zajmij drugi pas od lewej':use[0]===l.length-2?'zajmij drugi pas od prawej':'';
+  return n<=3&&(left||right)?`jedź jednym z ${n===2?'dwóch':'trzech'} ${left?'lewych':'prawych'} pasów`:!left&&!right?'zajmij jeden ze środkowych pasów':'';
 }
 const cap=s=>s.replace(/^./,c=>c.toUpperCase());
 const keyOf=s=>(s.maneuver.location?.map(v=>v.toFixed(4)).join('/')||Math.round(s.at))+s.maneuver.type;

@@ -2,7 +2,7 @@
 // Nagrania robi właściciel na stronie narzedzia/glos.html (ElevenLabs, jego konto). Plik: „GLO1”, długość JSON, JSON {nazwa, t:{tekst:[od, ile]}}, dźwięki mp3.
 const DO=['skręć w lewo','skręć w prawo','skręć lekko w lewo','skręć lekko w prawo','skręć ostro w lewo','skręć ostro w prawo','na końcu drogi skręć w lewo','na końcu drogi skręć w prawo','na rondzie skręć w lewo','na rondzie skręć w prawo','jedź prosto','na rondzie jedź prosto','wjedź w lewo','wjedź w prawo','zjedź w lewo','zjedź w prawo','włącz się do ruchu w lewo','włącz się do ruchu w prawo','trzymaj się lewej strony','trzymaj się prawej strony','zawróć','zjedź z ronda','wjedź na rondo',
   ...['pierwszym','drugim','trzecim','czwartym','piątym','szóstym'].map(s=>`na rondzie zjedź ${s} zjazdem`),'cel podróży','cel podróży będzie po lewej stronie','cel podróży będzie po prawej stronie','przystanek','przystanek będzie po lewej stronie','przystanek będzie po prawej stronie'];
-const LANE=['zajmij lewy pas','zajmij prawy pas','zajmij środkowy pas',...['dwóch','trzech'].flatMap(n=>['lewych','prawych'].map(s=>`jedź jednym z ${n} ${s} pasów`))];
+const LANE=['zajmij drugi pas od lewej','zajmij drugi pas od prawej','zajmij jeden ze środkowych pasów','zajmij lewy pas','zajmij prawy pas','zajmij środkowy pas',...['dwóch','trzech'].flatMap(n=>['lewych','prawych'].map(s=>`jedź jednym z ${n} ${s} pasów`))];
 const ROADS=['A1','A2','A4','A6','A8','A18','S1','S2','S3','S5','S6','S7','S8','S10','S11','S12','S14','S17','S19','S22','S51','S52','S61','S74','S79','S86'];
 const kmWord=k=>{const t=k%10,h=k%100;return t>1&&t<5&&!(h>11&&h<15)?'kilometry':'kilometrów'};
 /** Wszystkie nagrania, z których składają się komunikaty. */

@@ -696,3 +696,8 @@ Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, at
 
 ## Start mimo zerwanego pobrania (v148)
 Kod to ponad 140 plików. Gdy jeden nie dojdzie, przeglądarka nie uruchamia żadnego. `navRescue` w `mapbox.html` dociąga wtedy brakujące pliki i wczytuje stronę ponownie (najwyżej dwa razy), potem pokazuje nazwę pliku i przycisk. `sw.js` ponawia pobranie pliku kodu do czterech razy. Workflow `strona.yml` po każdej publikacji porównuje pliki na serwerze z repozytorium (`scripts/strona.py`).
+
+## Prowadzenie po pasach i zjazd z trasy (v149)
+- `prowadzenie.js`: `passSpots` wybiera skrzyżowania, przez które jedziemy prosto, ale nie każdym pasem; karta pokazuje wtedy strzałki z dopiskiem „Prosto za …”, a auto 3D i wstęga jadą właściwym pasem. Lektor mówi o nich tylko, gdy prawy pas tu skręca. Przy zjazdach z szybkich dróg pasy widać od ok. 1 km.
+- Gdy trasa nie opisuje pasów, `lanesFromMap` bierze strzałki `turn:lanes` z OpenStreetMap (tylko w okolicy już wczytanej do 3D i tylko, gdy opis zgadza się z liczbą pasów). Przed rondami nie zgadujemy.
+- Zjazd: `onOther` przełącza na inną znaną trasę do tego samego celu bez pytania serwera; `prepareRoute` pyta o trasę już przy pierwszym podejrzanym odczycie (najwyżej raz na 20 s); `hedge` wysyła drugie zapytanie, gdy pierwsze milczy 3,5 s.
