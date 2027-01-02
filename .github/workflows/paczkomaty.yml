@@ -1,0 +1,31 @@
+# Automaty paczkowe z OpenStreetMap. Co tydzień i ręcznie. Wynik: gałąź polska-paczkomaty, budowana od nowa.
+name: Automaty paczkowe
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * 2'
+permissions:
+  contents: write
+concurrency: paczkomaty
+jobs:
+  paczkomaty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zbuduj
+        run: |
+          set -eu
+          pip install -q osmium; mkdir -p /tmp/p
+          for r in dolnoslaskie kujawsko-pomorskie lodzkie lubelskie lubuskie malopolskie mazowieckie opolskie podkarpackie podlaskie pomorskie slaskie swietokrzyskie warminsko-mazurskie wielkopolskie zachodniopomorskie; do
+            curl -fsSL --connect-timeout 25 --retry 8 --retry-delay 25 --retry-all-errors --max-time 2400 -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf"
+            python3 scripts/paczkomaty.py /tmp/r.osm.pbf --out /tmp/p; rm /tmp/r.osm.pbf
+          done
+          python3 scripts/paczkomaty.py --spis --out /tmp/p; rm -rf /tmp/p/tmp
+          test "$(find /tmp/p/12 -name '*.json' | wc -l)" -gt 1000
+          printf 'Dane: © OpenStreetMap contributors, licencja ODbL 1.0.\n' > /tmp/p/LICENCJA.txt; du -sh /tmp/p
+      - name: Wyślij na gałąź polska-paczkomaty
+        run: |
+          cd /tmp/p; git init -q -b polska-paczkomaty; git add -A
+          git -c user.name=mapa-bot -c user.email=mapa-bot@users.noreply.github.com commit -qm "Automaty paczkowe [skip ci]"; du -sh .git
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" polska-paczkomaty
