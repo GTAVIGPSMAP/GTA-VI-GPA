@@ -57,7 +57,7 @@ def eipa(link):
     return {n:get(n) for n in W}
 def z_eipa(E):
     D=lambda n:E[n]['data'] if isinstance(E[n],dict) and 'data' in E[n] else E[n]
-    slow={x['id']:(x.get('name') or '').upper() for x in E['dictionary'].get('connector_interface',[])};op={x['id']:x for x in D('operator')};pool={x['id']:x for x in D('pool')};cena={x['point_id']:x for x in D('dynamic')}
+    slow={x['id']:(x.get('name') or '').upper() for x in E['dictionary'].get('connector_interface',[])};U=collections.Counter((c.get('unit'),'cena' if c.get('price') is not None else 'bez ceny') for x in D('dynamic') for c in x.get('prices') or []);print('ceny',U.most_common(12),'przykłady',[x.get('prices') for x in D('dynamic')[::2500]]);op={x['id']:x for x in D('operator')};pool={x['id']:x for x in D('pool')};cena={x.get('point_id'):x for x in D('dynamic')}
     def zl(i):
         v=slow.get(i,'');return 'ccs' if 'COMBO' in v or 'CCS' in v else 'chademo' if 'CHADEMO' in v else 'tesla' if 'TESLA' in v else 'type2' if 'T2' in v or 'TYPE-2' in v or 'TYPE2' in v else None
     G=collections.defaultdict(lambda:{'n':0,'kw':0,'c':set(),'zl':[]});st={}
@@ -66,30 +66,31 @@ def z_eipa(E):
     for p in D('point'):
         s=st.get(p.get('station_id'))
         if not s:continue
-        g=G[s['pool_id']];g['n']+=1;g.setdefault('st',[]).append(s)
+        g=G[s.get('pool_id')];g['n']+=1;g.setdefault('st',[]).append(s)
         for k in (p.get('connectors') or []):
-            g['kw']=max(g['kw'],k.get('power') or 0)
+            g['kw']=max(g['kw'],float(k.get('power') or 0))
             for i in k.get('interfaces') or []:
                 if zl(i):g['c'].add(zl(i))
-        for k in (p.get('charging_solutions') or []):g['kw']=max(g['kw'],k.get('power') or 0)
+        for k in (p.get('charging_solutions') or []):g['kw']=max(g['kw'],float(k.get('power') or 0))
         for c in (cena.get(p['id'],{}).get('prices') or []):
             if (c.get('unit') or '').lower()=='kwh':
-                try:g['zl'].append(float(str(c['price']).replace(',','.')))
+                try:g['zl'].append(float(str(c.get('price')).replace(',','.')))
                 except ValueError:pass
     out=[]
     for i,g in G.items():
         b=pool.get(i)
         if not b:continue
-        s=next((q for q in g['st'] if q.get('latitude')),None);lon,lat=(s or b).get('longitude'),(s or b).get('latitude')
+        b={**b,'latitude':float(b.get('latitude') or 0),'longitude':float(b.get('longitude') or 0)}
+        s=next((q for q in g['st'] if q.get('latitude')),None);lon,lat=float((s or b).get('longitude') or 0),float((s or b).get('latitude') or 0)
         if not lon or not lat or not(14<lon<24.3 and 48.9<lat<55):continue
         o0=op.get(b.get('operator_id'),{});nz=b.get('operator_name') or o0.get('short_name') or o0.get('name') or '';o={'s':siec(nz,b.get('name')),'f':nz[:40],'n':g['n'],'r':1}
         if g['c']:o['c']=sorted(g['c'])
         if g['kw']:o['kw']=round(min(g['kw'],400))
         if g['c']&{'ccs','chademo','tesla'} or g['kw']>43:o['dc']=1
-        if b.get('street'):o['a']=(b['street']+' '+(b.get('house_number') or '')).strip()
+        if b.get('street'):o['a']=(str(b['street'])+' '+str(b.get('house_number') or '')).strip()
         if b.get('city'):o['m']=b['city']
         h=b.get('operating_hours') or []
-        if len(h)==7 and all(x.get('from_time')=='00:00' and x.get('to_time') in('24:00','23:59','00:00') for x in h):o['g']='24/7'
+        if len(h)>=7 and all(x.get('from_time')=='00:00' and x.get('to_time') in('24:00','23:59','00:00') for x in h):o['g']='24/7'
         z=[x for x in g['zl'] if .3<x<9]
         if z:o['zl']=[min(z),max(z)]
         out.append(['ladowarka',round(lon,6),round(lat,6),o])
