@@ -1,10 +1,15 @@
 # Ładowarki samochodów: OpenStreetMap i rejestr EIPA (sekret EIPA_LINK: link do pobierania z wiadomości po rejestracji; bez niego sama mapa).
-# Co tydzień i ręcznie. Wynik: gałąź polska-ladowarki, budowana od nowa.
+# Mapa co tydzień, rejestr (ceny, nowe stacje) codziennie. Wynik: gałąź polska-ladowarki, budowana od nowa.
 name: Ładowarki
 on:
   workflow_dispatch:
+    inputs:
+      tryb:
+        description: pelny (mapa i rejestr) albo szybki (sam rejestr na danych z poprzedniego wydania)
+        default: szybki
   schedule:
     - cron: '41 3 * * 3'
+    - cron: '12 4 * * 0,1,2,4,5,6'
 permissions:
   contents: write
 concurrency: ladowarki
@@ -17,14 +22,21 @@ jobs:
       - name: Zbuduj
         env:
           EIPA_LINK: ${{ secrets.EIPA_LINK }}
+          PELNY: ${{ github.event.schedule == '41 3 * * 3' || inputs.tryb == 'pelny' }}
         run: |
           set -eu
-          pip install -q osmium; mkdir -p /tmp/p
+          mkdir -p /tmp/p
+          if [ "$PELNY" = true ]; then
+          pip install -q osmium
           for r in dolnoslaskie kujawsko-pomorskie lodzkie lubelskie lubuskie malopolskie mazowieckie opolskie podkarpackie podlaskie pomorskie slaskie swietokrzyskie warminsko-mazurskie wielkopolskie zachodniopomorskie; do
             curl -fsSL --connect-timeout 25 --retry 8 --retry-delay 25 --retry-all-errors --max-time 2400 -o /tmp/r.osm.pbf "https://download.geofabrik.de/europe/poland/$r-latest.osm.pbf"
             python3 scripts/ladowarki.py /tmp/r.osm.pbf --out /tmp/p; rm /tmp/r.osm.pbf
           done
           python3 scripts/ladowarki.py --spis --out /tmp/p; rm -rf /tmp/p/tmp
+          else
+          git clone -q --depth 1 -b polska-ladowarki "https://github.com/${{ github.repository }}.git" /tmp/stare
+          python3 scripts/ladowarki.py --szybko /tmp/stare --out /tmp/p
+          fi
           test "$(find /tmp/p/10 -name '*.json' | wc -l)" -gt 150
           printf 'Dane: © OpenStreetMap contributors, licencja ODbL 1.0. Rejestr EIPA: Urząd Dozoru Technicznego.\n' > /tmp/p/LICENCJA.txt; du -sh /tmp/p
       - name: Wyślij na gałąź polska-ladowarki

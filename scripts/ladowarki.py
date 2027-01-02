@@ -94,10 +94,15 @@ def z_eipa(E):
         if z:o['zl']=[min(z),max(z)]
         out.append(['ladowarka',round(lon,6),round(lat,6),o])
     return out
-def spis(out):
+def opisz(N):
+    C=collections.Counter(r[3]['s'] for r in N);print('sieci',dict(C));print('inne',collections.Counter(r[3]['f'] for r in N if r[3]['s']=='inna').most_common(45));print('moc',sum('kw' in r[3] for r in N),'złącza',sum('c' in r[3] for r in N),'cena',sum('zl' in r[3] for r in N),'dc',sum('dc' in r[3] for r in N),'moc>=150',sum(r[3].get('kw',0)>=150 for r in N));[print(r) for r in N[::max(1,len(N)//8)]]
+def spis(out,szybko=None):
     R={}
     for f in glob.glob(f'{out}/tmp/*/*.json'):R.update(json.load(open(f)))
     rows=[]
+    if szybko: # bez ponownego czytania mapy: stacje OSM z poprzedniego wydania
+        f=f'{szybko}/osm.json';rows=json.load(open(f)) if os.path.exists(f) else [r for g in glob.glob(f'{szybko}/10/*/*.json') for r in json.load(open(g)) if not r[3].get('r')]
+        assert len(rows)>1500,'za mało stacji z mapy'
     for i,r in sorted(R.items()):
         rows.append(r)
     G=collections.defaultdict(list);C=lambda r:(int(r[1]/.001),int(r[2]/.001));kept=[]
@@ -106,10 +111,10 @@ def spis(out):
         if q:
             o=q[3];o['n']+=r[3]['n'];o['kw']=max(o.get('kw',0),r[3].get('kw',0)) or None;o['kw'] is None and o.pop('kw');c=sorted(set(o.get('c',[]))|set(r[3].get('c',[])));c and o.__setitem__('c',c);r[3].get('dc') and o.__setitem__('dc',1);o.setdefault('q',[q[1:3]]).append(r[1:3]);continue
         G[(x,y)].append(r);kept.append(r)
-    print('OSM',len(R),'po złączeniu',len(kept))
+    print('OSM',len(R) or len(rows),'po złączeniu',len(kept));json.dump(kept,open(f'{out}/osm.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
     link=os.environ.get('EIPA_LINK','').strip();zr='osm'
     if link:
-        E=eipa(link);N=z_eipa(E);zr='osm+eipa';used=set();print('EIPA',len(N));assert len(N)>1500,'rejestr oddał za mało stacji'
+        E=eipa(link);print('złącza',{x['id']:x.get('name') for x in E['dictionary'].get('connector_interface',[])},'rekordy',{k:len(v['data']) for k,v in E.items() if isinstance(v,dict) and 'data' in v});N=z_eipa(E);opisz(N);zr='osm+eipa';used=set();print('EIPA',len(N));assert len(N)>1500,'rejestr oddał za mało stacji'
         for r in N: # rejestr ma pierwszeństwo, z mapy zostaje sklep obok i dokładne stanowiska
             x,y=C(r);z=sorted(((MIASTO(k[1:3],r[1:3]),j,k) for a in(-1,0,1) for b in(-1,0,1) for j,k in enumerate(G[(x+a,y+b)]) if id(k) not in used),key=lambda t:t[0])
             m=next((k for d,_,k in z if d<25 or d<70 and k[3]['s']==r[3]['s']),None)
@@ -126,5 +131,5 @@ def spis(out):
         os.makedirs(f'{out}/10/{x}',exist_ok=True);json.dump(v,open(f'{out}/10/{x}/{y}.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'));Z.setdefault(str(x),[]).append(y)
     import datetime;json.dump({'z':10,'k':{x:sorted(v) for x,v in Z.items()},'n':[],'s':sorted(NS),'ile':dict(S),'zrodlo':zr,'dzien':datetime.date.today().isoformat()},open(f'{out}/spis.json','w'),separators=(',',':'));print('RAZEM',len(kept),dict(S),zr)
 if __name__=='__main__':
-    A=argparse.ArgumentParser();A.add_argument('pbf',nargs='?');A.add_argument('--out',required=True);A.add_argument('--spis',action='store_true');a=A.parse_args()
-    spis(a.out) if a.spis else P.main(a.pbf,a.out,'ladowarka',('charging_station',),moje,opis)
+    A=argparse.ArgumentParser();A.add_argument('pbf',nargs='?');A.add_argument('--out',required=True);A.add_argument('--spis',action='store_true');A.add_argument('--szybko');a=A.parse_args()
+    spis(a.out,a.szybko) if a.spis or a.szybko else P.main(a.pbf,a.out,'ladowarka',('charging_station',),moje,opis)
