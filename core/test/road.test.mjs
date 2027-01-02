@@ -6,8 +6,8 @@ import { CONFIG } from '../../config.js';
 test('strzałki: kształt mieści się w pasie, brak tagu nie rysuje nic', () => {
   for (const d of [['through'], ['left'], ['right'], ['through', 'right'], ['left', 'through', 'right'], ['slight_left']]) for (const poly of arrowShape(d)) for (const [x, y] of poly) assert.ok(Math.abs(x) < 1.65 && y > -.2 && y < 5.2, d + ' ' + [x, y]);
   assert.deepEqual([arrowShape(['none']), arrowShape(['']), arrowShape(['dziwne'])], [[], [], []]);
-  assert.ok(Math.max(...arrowShape(['left']).flat().map((p) => p[0])) < .6 && Math.min(...arrowShape(['left']).flat().map((p) => p[0])) < -1);
-  assert.deepEqual([arrowSpots(12).length, arrowSpots(40).length, arrowSpots(120).length], [0, 1, 2]);
+  { const x = arrowShape(['left']).flat().map((p) => p[0]); assert.ok(Math.max(...x) < 1 && Math.min(...x) > -1 && Math.abs(Math.max(...x) + Math.min(...x)) < 1e-9) };
+  assert.deepEqual([arrowSpots(7).length, arrowSpots(40).length, arrowSpots(120).length], [0, 1, 2]);
 });
 test('kamera: miasto bliżej i stromiej, trasa dalej, manewr przybliża', () => {
   const c = cameraTarget({ speed: 8 }, CONFIG.camera.drive), r = cameraTarget({ speed: 36 }, CONFIG.camera.drive), t = cameraTarget({ speed: 8, toTurn: 20 }, CONFIG.camera.drive);

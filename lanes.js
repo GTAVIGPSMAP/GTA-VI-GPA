@@ -1,8 +1,13 @@
 // Pasy ruchu: ile ich jest w kierunku jazdy i na którym powinno być auto. Czysta logika, bez mapy i three.js.
 const D=Math.PI/180,R=6378137,list=v=>v?v.split('|').map(s=>s.split(';')):null;
 /** Pasy z tagów OSM. fwd/back = liczba pasów zgodnie z kierunkiem linii i przeciwnie; turn* = strzałki od lewej do prawej. */
+/** turn:lanes opisuje też pasy rowerowe; na jezdni aut ich nie ma, więc wypadają z listy. */
+function carLanes(t,key,turns){
+  if(!turns)return turns;const [,side='']=key.match(/^turn:lanes(:.+)?$/),row=k=>(t[k+':lanes'+side]||'').split('|'),bike=row('bicycle'),cars=row('vehicle'),any=row('access'),n=turns.length;
+  const out=turns.filter((_,i)=>!(bike.length===n&&bike[i]==='designated'&&(cars.length!==n||cars[i]!=='yes')||cars.length===n&&cars[i]==='no'&&bike.length===n&&/yes|designated/.test(bike[i])||any.length===n&&any[i]==='no'&&bike.length===n&&bike[i]==='designated'));return out.length?out:turns;
+}
 export function laneInfo(t,{lanes,oneway}){
-  const n=k=>parseInt(t[k],10)||0,against=t.oneway==='-1',turnF=list(t['turn:lanes:forward']||(oneway&&!against?t['turn:lanes']:'')),turnB=list(t['turn:lanes:backward']||(against?t['turn:lanes']:''));
+  const n=k=>parseInt(t[k],10)||0,against=t.oneway==='-1',get=k=>carLanes(t,k,list(t[k])),turnF=t['turn:lanes:forward']?get('turn:lanes:forward'):oneway&&!against?get('turn:lanes'):list(''),turnB=t['turn:lanes:backward']?get('turn:lanes:backward'):against?get('turn:lanes'):list('');
   if(oneway)return {fwd:against?0:lanes,back:against?lanes:0,turnF,turnB};
   let fwd=n('lanes:forward')||turnF?.length||0,back=n('lanes:backward')||turnB?.length||0;
   if(!fwd&&back)fwd=lanes-back;if(!back&&fwd)back=lanes-fwd;

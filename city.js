@@ -1,42 +1,43 @@
 // Szczegóły miasta w 3D: sklepy, kościoły, dachy, boiska, parkingi, latarnie, sygnalizacja, przystanki.
 // Układ lokalny w metrach: x na wschód, z na południe, y w górę.
-import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=139';
-import {offset as offsetOf} from './roadgeom.js?v=139';
-import {laneInfo} from './lanes.js?v=139';
-import {arrowShape,arrowSpots} from './arrows.js?v=139';
-import {parseSign,mountSign} from './signs.js?v=139';
-import {section,shifted,widths} from './highway.js?v=139';
-import {fitsRoad,barrierHeight} from './widths.js?v=139';
-import {drawDetails} from './details.js?v=139';
-import {drawTracks} from './tory.js?v=139';
-import {BAY,bayShare} from './kursy.js?v=139';
-import {cityOf,wallTone,fenceTone,screenTone,isConcrete} from './barwy.js?v=139';
-import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=139';
-import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=139';
-import {CONFIG} from './config.js?v=139';
-import {verifyBuilding} from './buildings/verify.js?v=139';
-import {shapeRoof,eavesOf} from './rooftops.js?v=139';
-import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=139';
-import {isTile,tileColour} from './roofcolor.js?v=139';
-import {pitchedRoof,inset} from './roofs.js?v=139';
-import {materialUniforms,loadMaterials,MAT} from './materials.js?v=139';
-import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=139';
-import {osmBuildings} from './buildings/providers/osm.js?v=139';
+import {ribbon,slice,without,measure,junctions,corners,clean,curved,tapered,between} from './roadgeom.js?v=140';
+import {offset as offsetOf} from './roadgeom.js?v=140';
+import {laneInfo} from './lanes.js?v=140';
+import {linePlan,arrowRoom,flip as flipSpec} from './pasy.js?v=140';
+import {arrowShape,arrowSpots} from './arrows.js?v=140';
+import {parseSign,mountSign} from './signs.js?v=140';
+import {section,shifted,widths} from './highway.js?v=140';
+import {fitsRoad,barrierHeight} from './widths.js?v=140';
+import {drawDetails} from './details.js?v=140';
+import {drawTracks} from './tory.js?v=140';
+import {BAY,bayShare} from './kursy.js?v=140';
+import {cityOf,wallTone,fenceTone,screenTone,isConcrete} from './barwy.js?v=140';
+import {asphaltMaterial,groundDetail,paintMaterial,signMaterial,reflectorMaterial,driveUniforms} from './surface.js?v=140';
+import {elevateSteps,isBridge,isTunnel,layerOf as levelOf,heightAlong,nodeKey,LONG,RAMP} from './bridges.js?v=140';
+import {CONFIG} from './config.js?v=140';
+import {verifyBuilding} from './buildings/verify.js?v=140';
+import {shapeRoof,eavesOf} from './rooftops.js?v=140';
+import {gantryOf,exitBoard,paintBoard} from './gantry.js?v=140';
+import {isTile,tileColour} from './roofcolor.js?v=140';
+import {pitchedRoof,inset} from './roofs.js?v=140';
+import {materialUniforms,loadMaterials,MAT} from './materials.js?v=140';
+import {STYLES,SHOP_LAYER,TILE_LAYER,FELT_LAYER,CHURCH_LAYER,CHURCH_BRICK,LAMPS,layerOf,sections,facadeMesh,facadeMaterial,HAZE,GROW} from './facade.js?v=140';
+import {osmBuildings} from './buildings/providers/osm.js?v=140';
 import * as THREE from 'three';
-import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=139';
-import {splitMesh} from './sectors.js?v=139';
-import {thin,guessShape} from './realtrees.js?v=139';
-import {makeTrees,treeHint,leafAtlas} from './trees.js?v=139';
-import {plant} from './woods.js?v=139';
-import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=139';
-import {LIGHT} from './atmosphere.js?v=139';
-import {createClock} from './clock.js?v=139';
-import {districtSteps} from './districts.js?v=139';
-import * as lm from './landmarks.js?v=139';
-import {wallColourOf} from './wallcolors.js?v=139';
-import {churchPlan,isChurch,inscribed} from './church.js?v=139';
-import {brandOf,isShop} from './brands.js?v=139';
-import {makeCars} from './traffic.js?v=139';
+import {placeSignals,roundaboutEntries,roundaboutSvg,stationSpot,pushOff} from './roadside.js?v=140';
+import {splitMesh} from './sectors.js?v=140';
+import {thin,guessShape} from './realtrees.js?v=140';
+import {makeTrees,treeHint,leafAtlas} from './trees.js?v=140';
+import {plant} from './woods.js?v=140';
+import {makeSun,sunUniforms,groundShade,sunVector,sunPower} from './sun.js?v=140';
+import {LIGHT} from './atmosphere.js?v=140';
+import {createClock} from './clock.js?v=140';
+import {districtSteps} from './districts.js?v=140';
+import * as lm from './landmarks.js?v=140';
+import {wallColourOf} from './wallcolors.js?v=140';
+import {churchPlan,isChurch,inscribed} from './church.js?v=140';
+import {brandOf,isShop} from './brands.js?v=140';
+import {makeCars} from './traffic.js?v=140';
 
 const D=Math.PI/180,R=6378137;
 const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -1280,19 +1281,25 @@ function* citySteps({origin,elements,buildings=[],roads,land=[],prepared=null,st
     const lw=s.w/s.lanes,info=laneInfo(t,s);
     for(const d of [-1,1])for(const g of pulled(r,d,cum)){side[d].push(g);for(let v=g[0];v<g[1]-.6;v+=2)stroke(v,Math.min(g[1],v+1),v=>rim(d,v)-d*.12,.24)} // wjazd do zatoki: linia przerywana
     for(const d of [-1,1])for(const [a,b] of without(total,[...side[d],...walkers]))stroke(a,b,v=>rim(d,v)-d*.3,.12,paint,.09,PAINT,kin);
-    // oś jezdni: przed dodatkowym pasem przesuwa się łagodnie, zamiast przeskakiwać na styku odcinków
-    const axis=(q,f)=>!q.s.oneway&&f.fwd+f.back===q.s.lanes?-q.half+f.back*q.s.w/q.s.lanes:null,mine=axis(r,info),goal=on.map((q,e)=>{const o=q?.next;if(!o||o.sec||mine===null)return null;const v=axis(o,laneInfo(o.t,o.s));if(v===null||o.s.lanes<s.lanes)return null;const same=nodeKey(e?o.pts[0]:o.pts.at(-1))===nodeKey(e?pts.at(-1):pts[0]),w=same?v:-v;return Math.abs(w-mine)<.25?null:o.s.lanes===s.lanes?(w+mine)/2:w});
-    const bend=v=>{let o=mine;for(const e of [0,1])if(goal[e]!==null){const L=Math.min(28,total*.45),t=Math.min(1,(e?total-v:v)/L);o+=(goal[e]-mine)*(1-t*t*(3-2*t))}return o};
+    // linie na styku odcinków (pasy.js): zmiana położenia jest krótka i prosta, tak jak maluje się ją na drodze
+    const specOf=(q,f)=>({n:q.s.lanes,lw:q.s.w/q.s.lanes,half:q.half,back:f.fwd+f.back===q.s.lanes?f.back:0,oneway:q.s.oneway,turnF:f.turnF,turnB:f.turnB}),spec=specOf(r,info);
+    const beside=on.map((q,e)=>{const o=q?.next;if(!o||o.sec||o.s.service||o.s.oneway!==s.oneway)return null;const same=nodeKey(e?o.pts[0]:o.pts.at(-1))===nodeKey(e?pts.at(-1):pts[0]);if(!same&&s.oneway)return null;const f=specOf(o,laneInfo(o.t,o.s));return same?f:flipSpec(f)});
+    const plans=Array.from({length:s.lanes-1},(_,k)=>linePlan(spec,beside,total,k+1)),mid=!s.oneway&&info.fwd+info.back===s.lanes?info.back:0;
     for(let i=1;i<s.lanes;i++){
-      const off=-half+i*lw;
-      if(!s.oneway&&(s.lanes>=3&&info.fwd+info.back===s.lanes&&i===info.back||t.overtaking==='no'&&s.lanes===2)){for(const [a,b] of solid)for(const k of [-.14,.14])stroke(a,b,v=>bend(v)+k,.13,paint,.09,PAINT,null,goal.some(g=>g!==null)?1.5:6)}
-      else if(i===info.back&&goal.some(g=>g!==null)){for(const [a,b] of spans)for(let v=a;v<b-.8;v+=s.oneway?9:7.5)stroke(v,Math.min(b,v+3),bend,.13)}
-      else if(goal.some(g=>g!==null)){for(const [a,b] of spans)for(let v=a;v<b-.8;v+=7.5)if((bend(v+1.5)-off)*(mine-off)>0&&Math.abs(bend(v+1.5)-off)>1.1)stroke(v,Math.min(b,v+3),()=>off,.13)} // linia pasa ustępuje przesuwającej się osi
-      else mark(r,spans,off,3,s.oneway?6:4.5);
+      const plan=plans[i-1],axis=plans[mid-1];
+      if(mid&&i===mid&&s.lanes>=3||!s.oneway&&t.overtaking==='no'&&s.lanes===2){for(const [a,b] of solid)for(const k of [-.14,.14])stroke(a,b,v=>plan.at(v)+k,.13,paint,.09,PAINT,null,plan.moves?1.5:6);continue}
+      const gap=s.oneway?6:4.5,fore=s.oneway||mid&&i>mid?1:mid&&i<mid?-1:0,turns=fore>0?info.turnF:fore<0?info.turnB:null,told=turns&&turns.length===(fore>0?info.fwd:info.back);
+      const clear=v=>!(plan.ends[0]&&v<total/2||plan.ends[1]&&v>=total/2)||!axis||axis===plan||Math.abs(axis.at(v)-plan.at(v))>1.5&&Math.sign(axis.at(v)-plan.at(v))===Math.sign(axis.own-plan.own); // linia pasa ustępuje przesuwającej się osi
+      for(const [a,b] of spans){
+        // między pasami do różnych kierunków tuż przed skrzyżowaniem linia jest ciągła
+        const stop=told&&b-a>12&&(fore>0?b<total-.5:a>.5)?Math.min(18,(b-a)*.6):0,lo=fore<0?a+stop:a,hi=fore>0?b-stop:b;
+        if(stop){const [c,d]=fore>0?[hi,b]:[a,lo];if(clear((c+d)/2))stroke(c,d,plan.at,.13)}
+        for(let v=lo;v<hi-.8;v+=3+gap)if(clear(v+1.5))stroke(v,Math.min(hi,v+3),plan.at,.13);
+      }
     }
     if(open.length)for(const [turns,count,dir] of [[info.turnF,info.fwd,1],[info.turnB,info.back,-1]]){ // strzałki z turn:lanes, tylko gdy opis zgadza się z liczbą pasów
       if(!turns||turns.length!==count)continue;
-      const [a,b]=dir>0?open.at(-1):open[0];
+      const [a,b]=arrowRoom(...(dir>0?open.at(-1):open[0]),total,plans);
       for(const d of arrowSpots(b-a)){
         let m=dir>0?a+d:b-d;const c=cross.find(c=>(c-m)*dir>-3&&(c-m)*dir<9);if(c!==undefined)m=c-9*dir;if(m<a+1||m>b-1)continue; // strzałka staje przed pasami
         const [p,q]=slice(pts,m-.5,m+.5,cum);if(!q||Math.hypot(...p)>330)continue;

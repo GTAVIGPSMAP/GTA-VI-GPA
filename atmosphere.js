@@ -9,6 +9,16 @@ export const LIGHT={
 };
 /** elevation: wysokość słońca w stopniach, hour: godzina lokalna 0–24. */
 export function lighting(elevation,hour,tunnel=false){
-  const name=tunnel?'tunnel':elevation<=-6?'night':elevation>=15?'midday':hour<12?'morning':'golden';
-  return {name,...LIGHT[name]};
+  if(tunnel||elevation<=-6){const name=tunnel?'tunnel':'night';return {name,...LIGHT[name]}}
+  // zimą słońce w południe jest nisko (w Polsce 14–17°), a światło wciąż dzienne: złoto wchodzi stopniowo, pełne dopiero pod 5°
+  const low=hour<12?'morning':'golden',t=Math.max(0,Math.min(1,(elevation-5)/7)),name=t>.5?'midday':low;
+  return {name,...(t<=0?LIGHT[low]:t>=1?LIGHT.midday:blend(LIGHT[low],LIGHT.midday,t))};
+}
+const mix=(a,b,t)=>{let v=0;for(const s of [16,8,0])v|=Math.round((a>>s&255)+((b>>s&255)-(a>>s&255))*t)<<s;return v};
+const isHex=v=>typeof v==='string'&&v[0]==='#';
+function blend(a,b,t,key=''){
+  if(Array.isArray(a))return a.map((v,i)=>v+(b[i]-v)*t);
+  if(isHex(a))return '#'+mix(parseInt(a.slice(1),16),parseInt(b.slice(1),16),t).toString(16).padStart(6,'0');
+  if(typeof a==='number')return /^(sun|sky|ground)$/.test(key)?mix(a,b,t):a+(b-a)*t;
+  return Object.fromEntries(Object.keys(b).map(k=>[k,k in a?blend(a[k],b[k],t,k):b[k]]));
 }

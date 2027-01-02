@@ -644,3 +644,12 @@ Przystanek pod istniejącym zadaszeniem dworca nie dostaje drugiej wiaty.
 - **Test wczytywania** w menu: odświeża stronę raz bez pobranych danych i raz z nimi, potem pokazuje czasy (`wczytywanie.js`).
 
 Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, atrapa mapy Mapbox): pierwszy widok 16,9 → 7,9 s bez pamięci i 16,0 → 6,9 s z pamięcią; całe miasto 16,9 → 14,1 s i 16,0 → 12,8 s.
+
+## v140: pasy na styku odcinków
+
+- **`pasy.js`** łączy linie sąsiednich odcinków: oś z osią, linie pasów od osi na zewnątrz, na jednokierunkowej od strony, po której nie przybywa pasa. Przy równej liczbie pasów odcinki spotykają się w połowie (12 m prostego skosu z każdej strony), węższy dochodzi do szerszego na 22 m. Krótki węższy kawałek w środku skrzyżowania prowadzi linię prosto.
+- Strzałki stoją na środku pasa i poza skosem. Przed skrzyżowaniem, gdy znane są kierunki pasów, linia między nimi jest ciągła (założenie z przepisów, nie z danych). Pasy rowerowe z `turn:lanes` są pomijane.
+- Audyt próbki kraju (1080 kafli, 19 721 odcinków z liniami): pary linii oddalone na styku o ponad 0,5 m 13 731, po zmianie 8 styków z przeskokiem ponad 0,3 m; 108 opisów skrętów nie zgadza się z liczbą pasów i zostaje bez strzałek.
+- **Światło:** złota godzina wchodzi stopniowo od 12° do 5° wysokości słońca, więc zimą o 14:00 jest dzień.
+- **Jakość:** wolne klatki w trakcie wczytywania nie obniżają jakości (`hold`); pamięć poziomu pod nowym kluczem `navJakosc2`.
+- **Wczytywanie:** na kolory dachów czekamy 1,2 s zamiast 5 s, spóźnione dochodzą później; wynik testu pokazuje czas każdego rodzaju danych.
