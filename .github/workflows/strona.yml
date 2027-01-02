@@ -1,0 +1,16 @@
+# Po każdej publikacji sprawdza, czy wszystkie pliki aplikacji naprawdę są na serwerze.
+name: Sprawdzenie strony
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [pages build and deployment]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  strona:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sleep 20; python3 scripts/strona.py https://gtavigpsmap.github.io/Neonav/

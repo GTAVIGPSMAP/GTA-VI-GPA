@@ -693,3 +693,6 @@ Pomiar w symulacji (procesor 4 razy wolniejszy, 120 ms opóźnienia, Knurów, at
 - **Rodzaje (`ladowarki.js`):** zwykła AC, szybka DC (od 44 kW albo ze złączem CCS/CHAdeMO), bardzo szybka od 150 kW, Tesla Supercharger, moc nieznana.
 - Pobieranie i szukanie to ten sam kod co przy automatach paczkowych (`createLockers`, `key:'prad'`). Plan ładowania na trasie (`energy.js`) też bierze te dane.
 - 3D: miejsce i liczba stanowisk z danych, ustawienie w rzędzie i kształt typowe. Barwy tylko sieci, których jestem pewien; reszta ma pas w kolorze rodzaju.
+
+## Start mimo zerwanego pobrania (v148)
+Kod to ponad 140 plików. Gdy jeden nie dojdzie, przeglądarka nie uruchamia żadnego. `navRescue` w `mapbox.html` dociąga wtedy brakujące pliki i wczytuje stronę ponownie (najwyżej dwa razy), potem pokazuje nazwę pliku i przycisk. `sw.js` ponawia pobranie pliku kodu do czterech razy. Workflow `strona.yml` po każdej publikacji porównuje pliki na serwerze z repozytorium (`scripts/strona.py`).
