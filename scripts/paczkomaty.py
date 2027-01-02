@@ -116,7 +116,7 @@ def spis(out):
         os.makedirs(f'{out}/12/{x}',exist_ok=True);json.dump(rows,open(f'{out}/12/{x}/{y}.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'));K.setdefault(x,[]).append(int(y))
     os.makedirs(f'{out}/n',exist_ok=True)
     for k,v in N.items():json.dump(v,open(f'{out}/n/{k}.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-    json.dump({'z':12,'k':{x:sorted(v) for x,v in K.items()},'n':sorted(N),'ile':dict(C)},open(f'{out}/spis.json','w'),separators=(',',':'))
+    json.dump({'z':12,'k':{x:sorted(v) for x,v in K.items()},'n':sorted(N),'ile':dict(C),'dzien':__import__('datetime').date.today().isoformat()},open(f'{out}/spis.json','w'),separators=(',',':'))
     print('RAZEM',sum(C.values()),dict(C),'z numerem',dict(R),'z adresem',A)
 if __name__=='__main__':
     P=argparse.ArgumentParser();P.add_argument('pbf',nargs='?');P.add_argument('--out',required=True);P.add_argument('--spis',action='store_true');a=P.parse_args();spis(a.out) if a.spis else main(a.pbf,a.out)

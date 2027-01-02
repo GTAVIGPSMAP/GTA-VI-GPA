@@ -35,8 +35,8 @@ export function lockerQuery(q){
 }
 export function createLockers({base,getJson,cache=null,key='paczki'}){ // key: osobna pamięć; tego samego kodu używają ładowarki (ladowarki.js)
   let list=null,asking=null,fail=0;const memory=new Map();
-  const spis=async()=>{if(list||!base||Date.now()<fail)return list;try{const load=()=>getJson(base+'/spis.json',{timeout:9000});list=await(asking||=cache?cache.get(key+'/spis',load,864e5).then(r=>r.data):load())}catch(e){asking=null;fail=Date.now()+6e4}return list};
-  const file=p=>{if(!memory.has(p)){if(memory.size>80)memory.delete(memory.keys().next().value);const load=()=>getJson(`${base}/${p}.json`,{timeout:12000});memory.set(p,(cache?cache.get(key+'/'+p,load,5*864e5).then(r=>r.data):load()).catch(()=>{memory.delete(p);return []}))}return memory.get(p)};
+  const spis=async()=>{if(list||!base||Date.now()<fail)return list;try{const load=()=>getJson(base+'/spis.json',{timeout:9000});list=await(asking||=cache?cache.get(key+'/spis',load,216e5).then(r=>r.data):load())}catch(e){asking=null;fail=Date.now()+6e4}return list};
+  const file=p=>{if(!memory.has(p)){if(memory.size>80)memory.delete(memory.keys().next().value);const load=()=>getJson(`${base}/${p}.json`,{timeout:12000});memory.set(p,(cache?cache.get(key+'/'+p+'@'+(list?.dzien||''),load,5*864e5).then(r=>r.data):load()).catch(()=>{memory.delete(p);return []}))}return memory.get(p)};
   /** Wszystkie automaty w prostokącie [zachód, południe, wschód, północ]. */
   async function box([w,s,e,n],most=40){
     const L=await spis();if(!L)return [];const k=2**L.z,X=l=>Math.floor((l+180)/360*k),Y=l=>Math.floor((1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*k),want=[];

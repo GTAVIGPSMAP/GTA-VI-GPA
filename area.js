@@ -1,17 +1,17 @@
 // Dane jednej okolicy: ulice i miejsca z OSM + gotowa lista budynków, przycięte do tego, co miasto naprawdę rysuje.
 // Czyste funkcje: działają w wątku roboczym (area-worker.js), a gdy go nie ma, na głównym wątku.
-import {createCache} from './buildings/cache.js?v=145';
-import {createBuildings,sourceFromUrl} from './buildings/index.js?v=145';
-import {getJson} from './buildings/net.js?v=145';
-import {roofColours,roofKey} from './roofcolor.js?v=145';
-import {createRealTrees} from './realtrees.js?v=145';
-import {createRooftops} from './rooftops.js?v=145';
-import {createWidths} from './widths.js?v=145';
-import {createDetails} from './details.js?v=145';
-import {trackPoints} from './tory.js?v=145';
-import {createLockers} from './paczkomaty.js?v=145';
-import {createRegions,createPacks,packDb,crop as cropMap} from './regions.js?v=145';
-import {CONFIG} from './config.js?v=145';
+import {createCache} from './buildings/cache.js?v=146';
+import {createBuildings,sourceFromUrl} from './buildings/index.js?v=146';
+import {getJson} from './buildings/net.js?v=146';
+import {roofColours,roofKey} from './roofcolor.js?v=146';
+import {createRealTrees} from './realtrees.js?v=146';
+import {createRooftops} from './rooftops.js?v=146';
+import {createWidths} from './widths.js?v=146';
+import {createDetails} from './details.js?v=146';
+import {trackPoints} from './tory.js?v=146';
+import {createLockers} from './paczkomaty.js?v=146';
+import {createRegions,createPacks,packDb,crop as cropMap} from './regions.js?v=146';
+import {CONFIG} from './config.js?v=146';
 export const NEAR=620,FAR=1000,TALL=14,SKETCH=270;
 /** Blisko wszystko, dalej tylko wysokie sylwetki. Jeden kafel Overture ma kilka tysięcy budynków, a rysujemy kilkaset. */
 export function crop(buildings,[lon,lat]){
@@ -36,7 +36,7 @@ export function createAreaLoader({search='',cache=createCache({maxBytes:CONFIG.b
   const boxes=lockers===undefined?createLockers({base:CONFIG.services.lockers&&new URL(CONFIG.services.lockers,import.meta.url).href,getJson,cache}):lockers; // automaty paczkowe
   const volts=chargers===undefined?createLockers({base:CONFIG.services.chargers&&new URL(CONFIG.services.chargers,import.meta.url).href,getJson,cache,key:'prad'}):chargers; // ładowarki
   // przystanki GZM (zadaszenie z rozkładu) i przystanki z zatoką rozpoznane na ortofotomapie
-  const lists=new Map(),near2=async(file,o,r=620)=>{if(!lists.has(file))lists.set(file,fetchJson1(new URL('./dane/'+file+'?v=145',import.meta.url).href).catch(()=>{setTimeout(()=>lists.delete(file),6e4);return []}));const k=Math.cos(o[1]*Math.PI/180)*111320;return (await lists.get(file)).filter(q=>Math.hypot((q[0]-o[0])*k,(q[1]-o[1])*110574)<r)};
+  const lists=new Map(),near2=async(file,o,r=620)=>{if(!lists.has(file))lists.set(file,fetchJson1(new URL('./dane/'+file+'?v=146',import.meta.url).href).catch(()=>{setTimeout(()=>lists.delete(file),6e4);return []}));const k=Math.cos(o[1]*Math.PI/180)*111320;return (await lists.get(file)).filter(q=>Math.hypot((q[0]-o[0])*k,(q[1]-o[1])*110574)<r)};
   const within=(p,ms,v)=>Promise.race([p.catch(()=>v),new Promise(f=>setTimeout(()=>f(v),ms))]);
   /** Szkic: ulice i domy tuż przy aucie, bez czekania na dachy, drzewa i drobiazgi. null, gdy nie mamy tu własnych danych. */
   async function sketch(origin){

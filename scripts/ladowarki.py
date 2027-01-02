@@ -9,7 +9,7 @@ Wiersz: ["ladowarka", lon, lat, {s:sieć, f:operator, kw, dc, c:[złącza], n:st
 """
 import argparse,json,os,re,math,glob,collections,urllib.request
 import paczkomaty as P
-SIEC=[('tesla',r'tesla|supercharger'),('ionity',r'ionity'),('greenway',r'green ?way'),('orlen',r'orlen|lotos|energa'),('powerdot',r'power ?dot'),('ekoen',r'eko ?en'),('evplus',r'\bev ?\+|evplus'),('goeauto',r'go ?\+ ?e ?auto'),('shell',r'shell'),('bp',r'\bbp\b|aral'),('elocity',r'elocity'),('tauron',r'tauron'),('pge',r'\bpge\b'),('enea',r'\benea\b'),('eon',r'e\.?on\b|innogy|stoen'),('polenergia',r'polenergia'),('lidl',r'lidl'),('kaufland',r'kaufland'),('noxo',r'noxo'),('eleport',r'eleport'),('zepto',r'zepto')]
+SIEC=[('tesla',r'tesla|supercharger'),('ionity',r'ionity'),('greenway',r'green ?way'),('orlen',r'orlen|lotos'),('powerdot',r'power ?dot'),('ekoen',r'eko ?en'),('evplus',r'\bev ?\+|\bev ?plus'),('goeauto',r'go ?\+ ?e ?auto'),('shell',r'shell'),('bp',r'\bbp\b|aral'),('elocity',r'elocity'),('tauron',r'tauron'),('pge',r'\bpge\b'),('enea',r'\benea\b'),('eon',r'e\.?on\b|innogy|stoen'),('polenergia',r'polenergia'),('lidl',r'lidl'),('kaufland',r'kaufland'),('noxo',r'noxo'),('eleport',r'eleport'),('zepto',r'zepto')]
 def siec(*v):
     for x in v:
         x=(x or '').lower()
@@ -17,6 +17,12 @@ def siec(*v):
             for s,r in SIEC:
                 if re.search(r,x):return s
     return 'inna'
+def firma(n):
+    n=re.sub(r'[,.]?\s*\b(sp(ółka|\.)?\s*z\s*(o\.?\s*o\.?|ograniczoną odpowiedzialnością)|sp\.?\s*[jk]\.?|s\.?\s?a\.?|spółka akcyjna|sp z o o)(?=\W|$)\.?','',n or '',flags=re.I).strip(' .,-')
+    if len(n)>5 and n.upper()==n and ' ' in n:n=' '.join(w if len(w)<4 else w.capitalize() for w in n.split())
+    return n[:40]
+def adres(u,nr):
+    u=re.sub(r'^(ul\.?|ulica)\s+','',str(u or '').strip(),flags=re.I);nr=re.sub(r'(^|\s)(n/?a|b/?n|brak)(?=\s|$)','',str(nr or ''),flags=re.I).strip(' -/');return (u+' '+nr).strip()
 def kw(v):
     m=[float(x.replace(',','.')) for x in re.findall(r'\d+(?:[.,]\d+)?',v or '')]
     if not m:return 0
@@ -83,11 +89,11 @@ def z_eipa(E):
         b={**b,'latitude':float(b.get('latitude') or 0),'longitude':float(b.get('longitude') or 0)}
         s=next((q for q in g['st'] if q.get('latitude')),None);lon,lat=float((s or b).get('longitude') or 0),float((s or b).get('latitude') or 0)
         if not lon or not lat or not(14<lon<24.3 and 48.9<lat<55):continue
-        o0=op.get(b.get('operator_id'),{});nz=b.get('operator_name') or o0.get('short_name') or o0.get('name') or '';o={'s':siec(nz,b.get('name')),'f':nz[:40],'n':g['n'],'r':1}
+        o0=op.get(b.get('operator_id'),{});nz=b.get('operator_name') or o0.get('short_name') or o0.get('name') or '';o={'s':siec(nz,b.get('name')),'f':firma(nz),'n':g['n'],'r':1}
         if g['c']:o['c']=sorted(g['c'])
         if g['kw']:o['kw']=round(min(g['kw'],400))
         if g['c']&{'ccs','chademo','tesla'} or g['kw']>43:o['dc']=1
-        if b.get('street'):o['a']=(str(b['street'])+' '+str(b.get('house_number') or '')).strip()
+        if b.get('street'):o['a']=adres(b['street'],b.get('house_number'))
         if b.get('city'):o['m']=b['city']
         h=b.get('operating_hours') or []
         if len(h)>=7 and all(x.get('from_time')=='00:00' and x.get('to_time') in('24:00','23:59','00:00') for x in h):o['g']='24/7'
@@ -120,7 +126,11 @@ def spis(out,szybko=None):
             x,y=C(r);z=sorted(((MIASTO(k[1:3],r[1:3]),j,k) for a in(-1,0,1) for b in(-1,0,1) for j,k in enumerate(G[(x+a,y+b)]) if id(k) not in used),key=lambda t:t[0])
             m=next((k for d,_,k in z if d<25 or d<70 and k[3]['s']==r[3]['s']),None)
             if m:used.add(id(m));[r[3].setdefault(k,m[3][k]) for k in('p','q','a','m','z','free') if k in m[3]];r[3]['s']=m[3]['s'] if r[3]['s']=='inna' else r[3]['s']
-        kept=N+[r for r in kept if id(r) not in used]
+        H=collections.defaultdict(list)
+        for r in N:x,y=int(r[1]/.005),int(r[2]/.005);H[(x,y)].append(r)
+        def podwojna(r): # rejestr stawia punkt czasem po drugiej stronie parkingu
+            x,y=int(r[1]/.005),int(r[2]/.005);return any(MIASTO(q[1:3],r[1:3])<(350 if q[3]['s']==r[3]['s'] and r[3]['s']!='inna' else 120) for a in(-1,0,1) for b in(-1,0,1) for q in H[(x+a,y+b)])
+        rest=[r for r in kept if id(r) not in used];one=[r for r in rest if not podwojna(r)];print('z samej mapy',len(one),'odrzucone jako podwójne',len(rest)-len(one));kept=N+one
     K=collections.defaultdict(list);S=collections.Counter()
     for r in kept:K[P.kafel(r[1],r[2],10)].append(r);o=r[3];S[o['s']]+=1;S['_dc' if o.get('dc') else '_ac' if o.get('c') or o.get('kw') else '_?']+=1;S['_150']+=o.get('kw',0)>=150
     os.makedirs(f'{out}/s',exist_ok=True);NS=collections.defaultdict(list)
