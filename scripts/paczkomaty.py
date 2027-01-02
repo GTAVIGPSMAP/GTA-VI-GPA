@@ -27,7 +27,12 @@ def numer(t,s):
     return r if re.fullmatch(r'[A-Z0-9][A-Z0-9 ./_-]{1,23}',r) else ''
 def kafel(lon,lat,z=12):
     n=2**z;return int((lon+180)/360*n),int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
-def main(pbf,out):
+def opis(t):
+    k=siec(t);o={'s':k};r=numer(t,k)
+    if r:o['n']=r
+    if k=='inna' and (t.get('brand') or t.get('operator') or t.get('name')):o['f']=(t.get('brand') or t.get('operator') or t.get('name'))[:40]
+    return o
+def main(pbf,out,nazwa='paczkomat',rodzaje=('parcel_locker','vending_machine'),automat=automat,opis=opis):
     import osmium
     L={};G=collections.defaultdict(list);S=.0015;C=lambda x,y:(int(x/S),int(y/S))
     def dist(a,b):return math.hypot((a[0]-b[0])*math.cos(math.radians(a[1]))*111320,(a[1]-b[1])*110574)
@@ -37,10 +42,7 @@ def main(pbf,out):
         Q=P[:-1] if len(P)>2 and P[0]==P[-1] else P;return (sum(p[0] for p in Q)/len(Q),sum(p[1] for p in Q)/len(Q)),P
     class A(osmium.SimpleHandler):
         def add(s,i,p,t,P=None):
-            k=siec(t);o={'s':k}
-            r=numer(t,k)
-            if r:o['n']=r
-            if k=='inna' and (t.get('brand') or t.get('operator') or t.get('name')):o['f']=(t.get('brand') or t.get('operator') or t.get('name'))[:40]
+            o=opis(t)
             if t.get('opening_hours'):o['g']=t['opening_hours'][:60]
             if t.get('indoor')=='yes' or t.get('location')=='indoor':o['w']=1
             if t.get('colour'):o['k']=t['colour'][:20]
@@ -54,11 +56,11 @@ def main(pbf,out):
             if d is not None:o['o']=d
             L[i]=[p,o,[1e9,None],[1e9,None]]
         def node(s,n):
-            if n.tags and n.tags.get('amenity') in('parcel_locker','vending_machine'):
+            if n.tags and n.tags.get('amenity') in rodzaje:
                 t=dict(n.tags)
                 if automat(t):s.add('n%d'%n.id,(n.location.lon,n.location.lat),t)
         def way(s,w):
-            if w.tags.get('amenity') in('parcel_locker','vending_machine'):
+            if w.tags.get('amenity') in rodzaje:
                 t=dict(w.tags)
                 if automat(t):
                     p,P=srodek(w)
@@ -89,7 +91,7 @@ def main(pbf,out):
             o.setdefault('a',a[1][0])
             if a[1][1]:o.setdefault('m',a[1][1])
         if sh[1]:o['p']=sh[1]
-        T[kafel(*p)][i]=['paczkomat',round(p[0],6),round(p[1],6),o]
+        T[kafel(*p)][i]=[nazwa,round(p[0],6),round(p[1],6),o]
     for (x,y),M in T.items():
         d=f'{out}/tmp/{x}';os.makedirs(d,exist_ok=True);f=f'{d}/{y}.json';old=json.load(open(f)) if os.path.exists(f) else {}
         for i,r in M.items(): # na granicy województw zostaje pełniejszy opis
